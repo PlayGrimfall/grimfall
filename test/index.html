@@ -829,7 +829,7 @@ function celebrating(){return S.level==='town'&&won()&&(FW.party>0||(DN.day||0)<
 // the crowd waiting outside the castle gate, in an arc facing the hero
 // the party crowd: three groups lined up across the road facing the hero
 const PARTY={figs:[],want:false};
-const PGROUPS=[{x:-26,z:2.2,men:['tp2','mage','smith','paladin'],girls:['girl','adventf']},{x:16,z:1.5,men:['paladin','tp2','mage'],girls:['girl']},{x:44,z:1.5,men:['smith','tp2','paladin'],girls:['adventf','girl']}];
+const PGROUPS=[{x:-26,z:2.2,men:['tp2','mage','smith','paladin'],girls:['girl','adventf']},{x:16,z:1.5,men:['paladin','tp2','mage'],girls:['tp8']},{x:44,z:1.5,men:['smith','tp2','paladin'],girls:['tp8','girl']}];
 const DOCK_SPOT={x:-47.95,z:-2.4,fx:1,fz:0,ship:true}; // the warship's raised stern deck, facing the town and castle
 // the King and Queen, freed from beneath the Lich Queen's throne, stand at the front of the party
 const ROYALS=[{f:'king',x:-34,z:-0.6,tall:1.97},{f:'queen',x:-34,z:1.2,tall:1.86}];
@@ -3587,7 +3587,7 @@ function nestRoyals(){if(S.level!=='dungeon'||!MZ)return;const C=MZ.cocoons||[];
 function makeNpcs(){
   const cols=['#b85a4a','#4a7ab8','#8a6ab0','#c9a03a','#4a9a6a','#a87a4a','#6a6a8a','#c96a8a'];
   for(let i=0;i<10;i++){const n={x:rnd(-34,40),z:rnd(-6,8),tx:0,tz:0,vx:1,pause:0,anim:ri(0,99),col:cols[i%cols.length],hat:i%3,skin:['#f1c8a5','#d9a07a','#a8714e','#f6d5b8'][i%4],face:1,fx:1,fz:0,spr:makeSprite(512,512,256,472,2)};
-    n.rm=['girl','mage','smith','tp2','paladin','mage','tp2','girl','paladin','adventf'][i];n.tint=['#ffffff','#d9c4a6','#c4d4e6','#e6c4c0','#cfdcc0','#d6c8e6','#ffffff','#e0d0b0','#bcc8d0','#ffffff'][i];n.tall=[1.72,1.8,1.76,1.84,1.66,1.74,1.8,1.7,1.86,1.72][i];n.pace=[1,1.08,0.92,1.04,0.96,1.12,0.88,1.02,0.94,1][i];
+    n.rm=['girl','mage','smith','tp2','paladin','tp8','tp2','girl','paladin','tp8'][i];n.tint=['#ffffff','#d9c4a6','#c4d4e6','#e6c4c0','#cfdcc0','#d6c8e6','#ffffff','#e0d0b0','#bcc8d0','#ffffff'][i];n.tall=[1.72,1.8,1.76,1.84,1.66,1.74,1.8,1.7,1.86,1.72][i];n.pace=[1,1.08,0.92,1.04,0.96,1.12,0.88,1.02,0.94,1][i];
     n.dancer=i%2===0;n.dclip=i%4===0?'samba':'gangnam';n.dspot=[Math.cos(i*0.75)*6.2,1+Math.sin(i*0.75)*6.2];
     clampPos(n);pickNpcTarget(n);S.npcs.push(n);}
   makeHarborFolk();makeRoyals();
