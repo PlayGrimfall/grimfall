@@ -5258,7 +5258,7 @@ function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
 const HDM={};window.HDM_part=(name,i,n,str)=>{const m=HDM[name]||(HDM[name]={parts:[]});m.n=n;m.parts[i]=str;};
 const loadJs=src=>new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});
 /* townsfolk made in the Creation Station take the place of the old bought models, under the same names */
-const TOWN_FILE={girl:'tp6',mage:'tp10',smith:'tp7',paladin:'tp9'};
+const TOWN_FILE={girl:'tp6',mage:'tp10',smith:'tp7',paladin:'tp9',guard:'tp11'};
 async function loadModelData(name){name=TOWN_FILE[name]||name;const MD=document.body.classList.contains('phone')?'../play/models/m/':'../play/models/';await loadJs(MD+name+'.0.js');const m=HDM[name];for(let i=1;i<m.n;i++)await loadJs(MD+name+'.'+i+'.js');const txt=m.parts.join('');m.parts=[];return await new Promise((res,rej)=>new THREE.GLTFLoader().parse(txt,'',res,rej));}
 const REALS={};
 // every hero shares one male and one female body; the armor set (its own file) and the attacks set them apart
