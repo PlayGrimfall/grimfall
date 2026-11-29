@@ -5267,7 +5267,7 @@ const HERO_BODY={f:'hero_m',arm:'arm_pal_m',tall:1.85,tierLook:1,slots:1,grip:1,
 const heroArm=(m,f,cloth,keepHead)=>Object.assign({},HERO_BODY,{arm:m,cloth:!!cloth,keepHead:!!keepHead,outfits:[Object.assign({},HERO_BODY.outfits[0],{arm:f})]});
 /* each class has its own hero, made in the Creation Station: a whole outfit, moved by the same shared moves */
 const OWN_HERO=(f,tall)=>({f,tall,ownBody:1});
-const MODEL_FOR={barbarian:OWN_HERO('h_barb',1.9),archer:OWN_HERO('h_assn',1.8),elf:HERO_BODY,necromancer:OWN_HERO('h_necro',1.88),healer:OWN_HERO('h_heal',1.86)};
+const MODEL_FOR={barbarian:OWN_HERO('h_barb',1.9),archer:OWN_HERO('h_arch',1.84),elf:OWN_HERO('h_assn',1.78),necromancer:OWN_HERO('h_necro',1.88),healer:OWN_HERO('h_heal',1.86)};
 // a hero can change outfit as their armor improves: each outfit is a complete model, so nothing pokes through
 // the Necromancer's red hood and tunic turn deep purple
 const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return t;if(HOODT.has(t))return HOODT.get(t);const im=t.image,w=im.width,hh=im.height;if(!w)return t;const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,w,hh);}catch(e){return t;}const a=d.data;
