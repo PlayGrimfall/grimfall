@@ -829,7 +829,7 @@ function celebrating(){return S.level==='town'&&won()&&(FW.party>0||(DN.day||0)<
 // the crowd waiting outside the castle gate, in an arc facing the hero
 // the party crowd: three groups lined up across the road facing the hero
 const PARTY={figs:[],want:false};
-const PGROUPS=[{x:-26,z:2.2,men:['guard','guard','guard','guard'],girls:['girl','hero_f']},{x:16,z:1.5,men:['paladin','paladin','paladin'],girls:['hero_f']},{x:44,z:1.5,men:['guard','guard','guard'],girls:['hero_f','girl']}];
+const PGROUPS=[{x:-26,z:2.2,men:['tp2','mage','smith','paladin'],girls:['girl','adventf']},{x:16,z:1.5,men:['paladin','tp2','mage'],girls:['girl']},{x:44,z:1.5,men:['smith','tp2','paladin'],girls:['adventf','girl']}];
 const DOCK_SPOT={x:-47.95,z:-2.4,fx:1,fz:0,ship:true}; // the warship's raised stern deck, facing the town and castle
 // the King and Queen, freed from beneath the Lich Queen's throne, stand at the front of the party
 const ROYALS=[{f:'king',x:-34,z:-0.6,tall:1.97},{f:'queen',x:-34,z:1.2,tall:1.86}];
@@ -1503,10 +1503,10 @@ function cyFire(q,s){let b=CY.bolts.find(x=>!x.live);if(!b){const m=new THREE.Me
   if(H&&Math.hypot(H.x-q.e.x,H.z-q.e.z)<28)playSample('shoot',0.35);}
 function cyReset(s){const e=s.e;Object.assign(e,{x:rnd(82,87),z:rnd(-12,14),y:0,state:'walk',moving:true,t:0,flash:0});s.stopX=rnd(59,66);s.spd=rnd(0.016,0.028);s.tz=rnd(-11,13);s.hidden=false;
   for(const m of s.R.mats){m.opacity=1;if(m.transparent){m.transparent=false;m.needsUpdate=true;}}}
-function cyTick(){const town=S.level==='town'&&GATE.guards.length&&loadReal(null,'skel2')==='ready';
+function cyTick(){const town=S.level==='town'&&GATE.guards.length&&loadReal(null,'skelss')==='ready';
   for(const s of CY.sk)s.R.root.visible=town&&!s.hidden;for(const b of CY.bolts)if(!town){b.live=false;b.m.visible=false;}if(!town)return;
   const want=won()?0:Math.max(2,9-2*story()),now=performance.now();
-  if(CY.sk.length<want&&now>CY.next){CY.next=now+1500;const e={x:0,z:0,y:0,fx:-1,fz:0,state:'walk',moving:true,t:0,flash:0,def:{wind:30}},R=buildRealMon(e,{f:'skel2',tall:1.8});R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});const s={R,e};cyReset(s);CY.sk.push(s);}
+  if(CY.sk.length<want&&now>CY.next){CY.next=now+1500;const e={x:0,z:0,y:0,fx:-1,fz:0,state:'walk',moving:true,t:0,flash:0,def:{wind:30}},R=buildRealMon(e,Object.assign({},REALMON.skeleton));R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});const s={R,e};cyReset(s);CY.sk.push(s);}
   CY.sk.forEach((s,i)=>{const e=s.e;if(i>=want){s.hidden=true;s.R.root.visible=false;return;}
     if(s.hidden){if(now>s.back){cyReset(s);s.R.root.visible=true;}return;}
     if(e.state==='dead'){if(--e.t<=0){s.hidden=true;s.R.root.visible=false;s.back=now+rnd(1500,4500);}}
@@ -1832,7 +1832,7 @@ function makeHarborFolk(){
            [[-49,-7.6],[-42.4,-7.6],[-42.3,1.4],[-41.5,1.6],[-36.6,1.6],[-8,1.6],[-5.5,7.2],[5.5,7.2],[8,1.6],[47.6,1.6],[48.2,3.4]],
            [[-48.2,-8.4],[-42.6,-8.4],[-42.5,1.2],[-41.5,1.3],[-36.6,1.3],[-8,1.3],[-5.8,7.6],[5.8,7.6],[8,1.3],[47.2,1.3],[47.6,3.2]]];
   R.forEach((route,i)=>{const p=route[0];S.npcs.push({x:p[0],z:p[1],tx:p[0],tz:p[1],vx:1,pause:ri(0,200),anim:ri(0,99),col:'#7a5a3a',hat:0,skin:'#c98a62',face:1,fx:1,fz:0,
-    rm:['guard','mage','guard','guard','guard'][i],tint:['#c8a888','#a8a090','#9aa8b0','#b8c4dc','#a8b8d4'][i],tall:[1.78,1.7,1.82,1.84,1.8][i],pace:[1,0.92,1.06,1.12,1.04][i],route,ri:1,dir:i>2?-1:1,ri0:0,carry:false,load:['crate','sack','crate','arms','bolts'][i],keeper:true,spr:sp()});});
+    rm:['tp2','mage','paladin','tp2','smith'][i],tint:['#c8a888','#a8a090','#9aa8b0','#b8c4dc','#a8b8d4'][i],tall:[1.78,1.7,1.82,1.84,1.8][i],pace:[1,0.92,1.06,1.12,1.04][i],route,ri:1,dir:i>2?-1:1,ri0:0,carry:false,load:['crate','sack','crate','arms','bolts'][i],keeper:true,spr:sp()});});
   for(const n of S.npcs)if(n.route&&n.dir<0){n.ri=n.route.length-2;n.x=n.route[n.route.length-1][0];n.z=n.route[n.route.length-1][1];} // the soldiers start at the gate
 }
 function workerTick(n){const p=n.route[n.ri],dx=p[0]-n.x,dz=p[1]-n.z,d=Math.hypot(dx,dz);
@@ -3151,6 +3151,15 @@ function bossThink(e,dist){
   if(e.tele>0)e.tele--;
   if((e.type==='lich'||e.type==='frostWraith')&&!(e.tele>0)&&dist<2.4&&e.state==='walk'){poof(e.x,e.y,e.z,1.5);{const p=mzRoomSpot(H.x,H.z,6);e.x=p[0];e.z=p[1];}poof(e.x,e.y,e.z,1.5);e.tele=200;e.cd=Math.min(e.cd,30);}
 }
+/* the archer's arrows: the red arrow made in the Creation Station, flying in 3D */
+const ARROW3={st:0,pool:[]};
+function loadArrow3(){if(ARROW3.st)return;ARROW3.st=1;loadModelData('arrow3').then(g=>{let me=null;g.scene.traverse(x=>{if(x.isMesh)me=x;});const geo=me.geometry.clone();
+  geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-0.6505,-0.005,0.7594).normalize(),new THREE.Vector3(0,0,1))));geo.center();geo.scale(0.62,0.62,0.62);
+  const mat=me.material;mat.emissive=new THREE.Color(0x3a0c0c);ARROW3.geo=geo;ARROW3.mat=mat;ARROW3.st=2;}).catch(e=>{console.warn('arrow',e);ARROW3.st=3;});}
+function arrow3Sync(){let k=0;if(ARROW3.st===2){for(const p of S.proj){if(p.kind!=='arrow'||p.dead)continue;let m=ARROW3.pool[k];if(!m){m=new THREE.Mesh(ARROW3.geo,ARROW3.mat);m.castShadow=true;ARROW3.pool.push(m);}if(!m.parent)scene.add(m);
+    m.visible=true;m.position.set(p.x,p.y,p.z);m.lookAt(p.x+p.vx,p.y,p.z+p.vz);k++;}}
+  else if(!ARROW3.st&&S.proj.some(p=>p.kind==='arrow'))loadArrow3();
+  for(;k<ARROW3.pool.length;k++)ARROW3.pool[k].visible=false;}
 const PJC={lbolt:'#9dff8a',frost:'#9fe3ff',water:'#7fd8ff',web:'#ece8f6'};
 function chillHero(n){if(!H)return;if(!(H.chill>0))floatText(H.x,2.6,H.z,'Chilled!','#bfe6ff',16);H.chill=Math.max(H.chill||0,n);}
 function iceSpikes(x,z){const G=new THREE.Group(),m=lam({color:0xcfe8ff,emissive:0x2a5a80,transparent:true,opacity:0.88});for(let k=0;k<7;k++){const a=k/7*Math.PI*2+Math.random(),d=k?rnd(0.4,1.1):0,h=rnd(0.9,1.8),c=mesh(new THREE.ConeGeometry(rnd(0.14,0.26),h,6),m,x+Math.cos(a)*d,h/2-1.6,z+Math.sin(a)*d,true,false);c.rotation.set(rnd(-0.25,0.25),0,rnd(-0.25,0.25));G.add(c);}
@@ -3578,7 +3587,7 @@ function nestRoyals(){if(S.level!=='dungeon'||!MZ)return;const C=MZ.cocoons||[];
 function makeNpcs(){
   const cols=['#b85a4a','#4a7ab8','#8a6ab0','#c9a03a','#4a9a6a','#a87a4a','#6a6a8a','#c96a8a'];
   for(let i=0;i<10;i++){const n={x:rnd(-34,40),z:rnd(-6,8),tx:0,tz:0,vx:1,pause:0,anim:ri(0,99),col:cols[i%cols.length],hat:i%3,skin:['#f1c8a5','#d9a07a','#a8714e','#f6d5b8'][i%4],face:1,fx:1,fz:0,spr:makeSprite(512,512,256,472,2)};
-    n.rm=['girl','mage','smith','guard','hero_f','mage','smith','girl','guard','adventf'][i];n.tint=['#ffffff','#d9c4a6','#c4d4e6','#e6c4c0','#cfdcc0','#d6c8e6','#ffffff','#e0d0b0','#bcc8d0','#ffffff'][i];n.tall=[1.72,1.8,1.76,1.84,1.66,1.74,1.8,1.7,1.86,1.72][i];n.pace=[1,1.08,0.92,1.04,0.96,1.12,0.88,1.02,0.94,1][i];
+    n.rm=['girl','mage','smith','tp2','paladin','mage','tp2','girl','paladin','adventf'][i];n.tint=['#ffffff','#d9c4a6','#c4d4e6','#e6c4c0','#cfdcc0','#d6c8e6','#ffffff','#e0d0b0','#bcc8d0','#ffffff'][i];n.tall=[1.72,1.8,1.76,1.84,1.66,1.74,1.8,1.7,1.86,1.72][i];n.pace=[1,1.08,0.92,1.04,0.96,1.12,0.88,1.02,0.94,1][i];
     n.dancer=i%2===0;n.dclip=i%4===0?'samba':'gangnam';n.dspot=[Math.cos(i*0.75)*6.2,1+Math.sin(i*0.75)*6.2];
     clampPos(n);pickNpcTarget(n);S.npcs.push(n);}
   makeHarborFolk();makeRoyals();
@@ -3670,12 +3679,12 @@ const HAIRS={
   girl:[null,{n:'Blonde',rules:[{rect:[0.71,0.68,0.995,0.995],sMax:0.6,to:46,sat:1.6,val:1.2,add:0.08}]},{n:'Red',rules:[{rect:[0.71,0.68,0.995,0.995],sMax:0.6,to:14,sat:2.2,val:0.72}]}],
   hero_f:[null,{n:'Blonde',rules:[{rect:[0.015,0.51,0.44,0.78],lMax:0.42,sMin:0.12,to:42,sat:0.85,val:1.9,add:0.18}]},{n:'Red',rules:[{rect:[0.015,0.51,0.44,0.78],lMax:0.42,sMin:0.12,to:12,sat:1.35,val:1.45,add:0.04}]}]};
 const OUTFIT_TEX={};
-function applyOutfit(R,f,k,hk){const o=OUTFITS[f]&&OUTFITS[f][k],hr=HAIRS[f]&&HAIRS[f][hk||0];if(!o&&!hr)return;const rules=(hr?hr.rules:[]).concat(o?o.rules:[]);for(const m of R.mats){if(!m.map)continue;const key=f+k+'_'+(hk||0)+m.map.uuid;OUTFIT_TEX[key]=OUTFIT_TEX[key]||recolorTex(m.map,rules);if(m.emissiveMap===m.map)m.emissiveMap=OUTFIT_TEX[key];m.map=OUTFIT_TEX[key];m.needsUpdate=true;}}
+function applyOutfit(R,f,k,hk){if(TOWN_FILE[f])return; /* the new townsfolk keep their own colors */const o=OUTFITS[f]&&OUTFITS[f][k],hr=HAIRS[f]&&HAIRS[f][hk||0];if(!o&&!hr)return;const rules=(hr?hr.rules:[]).concat(o?o.rules:[]);for(const m of R.mats){if(!m.map)continue;const key=f+k+'_'+(hk||0)+m.map.uuid;OUTFIT_TEX[key]=OUTFIT_TEX[key]||recolorTex(m.map,rules);if(m.emissiveMap===m.map)m.emissiveMap=OUTFIT_TEX[key];m.map=OUTFIT_TEX[key];m.needsUpdate=true;}}
 const LOOKN={};function nextLook(f){const k=LOOKN[f]=(LOOKN[f]||0)+1,i=k%12;return [i%4,(i+Math.floor(i/4))%3];} // walks all 12 outfit+hair combos, never the same twice in a row
 function realNpc(n,tall){const rm=SET.style==='real'&&n.rm;if(!rm||loadReal(null,rm)!=='ready'||animState!=='ready')return false;
   if(n.spr.fig){disposeMon(n.spr.fig);n.spr.fig=null;}if(!n.spr.rfig){n.spr.rfig=buildRealMon(n,{f:rm,tall:n.tall||tall});if(rm==='smith')sheathSword(n.spr.rfig);
     if(OUTFITS[rm]&&!n.keeper){n.look=n.look||nextLook(rm);applyOutfit(n.spr.rfig,rm,n.look[0],n.look[1]);}
-    else if(n.tint&&n.tint!=='#ffffff'){const tc=new THREE.Color(n.tint);for(const m of n.spr.rfig.mats)if(m.color)m.color.multiply(tc);}}const R=n.spr.rfig,dt=Math.min(0.05,R.clock.getDelta());
+    else if(n.tint&&n.tint!=='#ffffff'&&!TOWN_FILE[rm]&&!/^tp\d/.test(rm)){const tc=new THREE.Color(n.tint);for(const m of n.spr.rfig.mats)if(m.color)m.color.multiply(tc);}}const R=n.spr.rfig,dt=Math.min(0.05,R.clock.getDelta());
   R.root.position.set(n.x,n.y||0,n.z);let dd=Math.atan2(n.fx,n.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.15;R.root.rotation.y=R.yaw;
   const hasW=!!R.act.walk,P=townPanic();
   if(n.royal)R.play('idle');else if(n.rush&&R.act.run)R.play('run',false,1.15);else if(n.home&&R.act.walk)R.play('walk');else if(n.dancing&&R.act.samba)R.play(n.dclip);else if(FW.party>0&&n.cheer&&n.cspot&&won())R.play('jump',false,1.25);else if(n.pause>0||S.level==='house')R.play('idle');else if(n.route&&n.carry&&n.load==='crate'&&R.act.carry)R.play('carry',false,(n.pace||1)*1.05);else if(hasW&&(n.route||P<0.35))R.play('walk',false,n.route?(n.pace||1)*1.05:(0.025+0.04*P)/0.026*(n.pace||1));else R.play('run',false,n.route?0.5*(n.pace||1):(0.42+0.65*P)*(n.pace||1));R.mixer.update(dt);if(n.route)cargoShow(n,R);n.spr.mesh.visible=false;return true;}
@@ -5248,13 +5257,17 @@ function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
 // ---- realistic motion-captured hero (Mixamo model + animations) ----
 const HDM={};window.HDM_part=(name,i,n,str)=>{const m=HDM[name]||(HDM[name]={parts:[]});m.n=n;m.parts[i]=str;};
 const loadJs=src=>new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});
-async function loadModelData(name){const MD=document.body.classList.contains('phone')?'../play/models/m/':'../play/models/';await loadJs(MD+name+'.0.js');const m=HDM[name];for(let i=1;i<m.n;i++)await loadJs(MD+name+'.'+i+'.js');const txt=m.parts.join('');m.parts=[];return await new Promise((res,rej)=>new THREE.GLTFLoader().parse(txt,'',res,rej));}
+/* townsfolk made in the Creation Station take the place of the old bought models, under the same names */
+const TOWN_FILE={girl:'tp5',mage:'tp1',smith:'tp4',paladin:'tp3'};
+async function loadModelData(name){name=TOWN_FILE[name]||name;const MD=document.body.classList.contains('phone')?'../play/models/m/':'../play/models/';await loadJs(MD+name+'.0.js');const m=HDM[name];for(let i=1;i<m.n;i++)await loadJs(MD+name+'.'+i+'.js');const txt=m.parts.join('');m.parts=[];return await new Promise((res,rej)=>new THREE.GLTFLoader().parse(txt,'',res,rej));}
 const REALS={};
 // every hero shares one male and one female body; the armor set (its own file) and the attacks set them apart
 const HERO_BODY={f:'hero_m',arm:'arm_pal_m',tall:1.85,tierLook:1,slots:1,grip:1,outfits:[{min:0,sex:'f',f:'hero_f',arm:'arm_pal_f',tall:1.8}]};
 // each hero's own armor set (Dark Fantasy Protagonist Pack), fitted to both bodies
 const heroArm=(m,f,cloth,keepHead)=>Object.assign({},HERO_BODY,{arm:m,cloth:!!cloth,keepHead:!!keepHead,outfits:[Object.assign({},HERO_BODY.outfits[0],{arm:f})]});
-const MODEL_FOR={barbarian:heroArm('arm_or_m','arm_or_f'),archer:heroArm('arm_lg_m','arm_lg_f'),elf:HERO_BODY,necromancer:Object.assign(heroArm('arm_mana_m','arm_mana_f',1,1),{hood:1}),healer:heroArm('arm_bh_m','arm_bh_f',1)};
+/* each class has its own hero, made in the Creation Station: a whole outfit, moved by the same shared moves */
+const OWN_HERO=(f,tall)=>({f,tall,ownBody:1});
+const MODEL_FOR={barbarian:OWN_HERO('h_barb',1.9),archer:OWN_HERO('h_assn',1.8),elf:HERO_BODY,necromancer:OWN_HERO('h_necro',1.88),healer:OWN_HERO('h_heal',1.86)};
 // a hero can change outfit as their armor improves: each outfit is a complete model, so nothing pokes through
 // the Necromancer's red hood and tunic turn deep purple
 const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return t;if(HOODT.has(t))return HOODT.get(t);const im=t.image,w=im.width,hh=im.height;if(!w)return t;const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,w,hh);}catch(e){return t;}const a=d.data;
@@ -5500,7 +5513,7 @@ function buildReal(h){
   if(mi.grip){const GA=window.GRIPT||[new THREE.Vector3(1,0,0),1.1];R.grip=[];model.traverse(o=>{if(!o.isBone)return;const nm=o.name.replace(/_\d+$/,'');const m=/RightHand(Index|Middle|Ring|Pinky)([123])$/.exec(nm),t=/RightHandThumb([123])$/.exec(nm);
     if(m)R.grip.push([o,GA[0],GA[1]*(m[2]==='1'?0.9:1.0)]);else if(t&&t[1]!=='1')R.grip.push([o,GA[0],GA[1]*0.35]);});}
   if(mi.tierLook){const L=ARM_LOOK[Math.max(0,Math.min(4,h.armor.tier|0))];model.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.wpn&&o.material.map&&(!mi.slots||/^arm_/.test(o.name))){o.material.color.setHex(mi.cloth?0xffffff:L.c);o.material.emissive.setHex(L.e);o.material.emissiveIntensity=L.i+0.08;}});}
-  R.mi=mi;R.mixer=new G.AnimationMixer(model);R.act={};for(const cl of (ANIMS||g.animations))R.act[cl.name]=R.mixer.clipAction(cl);
+  R.mi=mi;R.mixer=new G.AnimationMixer(model);R.act={};for(const cl of (mi.ownBody&&ANIMS?clipsFor(REAL):(ANIMS||g.animations)))R.act[cl.name]=R.mixer.clipAction(cl);
   scene.add(root);R.play=(n,once,ts=1)=>{const a=R.act[n];if(!a)return;if(R.cur===n&&!once)return;const prev=R.cur&&R.act[R.cur];a.reset();a.setLoop(once?G.LoopOnce:G.LoopRepeat,Infinity);a.clampWhenFinished=!!once;a.timeScale=ts;a.enabled=true;a.setEffectiveWeight(1);
     if(prev&&prev!==a)a.crossFadeFrom(prev,0.12,false);a.play();R.cur=n;};
   R.play('idle');return R;}
@@ -5931,7 +5944,8 @@ function drawHUD(){
   for(const f of S.fx){const tgt=toScreen(f.x,0.05,f.z);if(tgt){g.strokeStyle=`rgba(255,90,40,${0.5+0.4*Math.sin(S.frame*0.5)})`;g.lineWidth=3;g.beginPath();g.ellipse(tgt.x,tgt.y,1.5*tgt.s,0.6*tgt.s,0,0,Math.PI*2);g.stroke();}
     const m=toScreen(f.x,f.y,f.z);if(m){g.save();g.shadowColor='#5aff7a';g.shadowBlur=22;circ(g,m.x,m.y,0.35*m.s);g.fillStyle='#4fd16a';g.fill();circ(g,m.x+0.07*m.s,m.y-0.07*m.s,0.16*m.s);g.fillStyle='#ffe08a';g.fill();g.restore();}}
   // projectiles
-  for(const p of S.proj){const a=toScreen(p.x,p.y,p.z),b=toScreen(p.x+p.vx*4,p.y,p.z+p.vz*4);if(!a||!b)continue;const ang=Math.atan2(b.y-a.y,b.x-a.x),s=a.s;
+  arrow3Sync();
+  for(const p of S.proj){if(p.kind==='arrow'&&ARROW3.st===2)continue;const a=toScreen(p.x,p.y,p.z),b=toScreen(p.x+p.vx*4,p.y,p.z+p.vz*4);if(!a||!b)continue;const ang=Math.atan2(b.y-a.y,b.x-a.x),s=a.s;
     g.save();g.translate(a.x,a.y);
     switch(p.kind){
       case 'arrow':g.rotate(ang);g.lineWidth=Math.max(1.5,0.05*s);g.strokeStyle='#e8d6a8';g.beginPath();g.moveTo(-0.4*s,0);g.lineTo(0.2*s,0);g.stroke();g.fillStyle='#dfe6ee';g.beginPath();g.moveTo(0.3*s,0);g.lineTo(0.15*s,-0.08*s);g.lineTo(0.15*s,0.08*s);g.closePath();g.fill();g.fillStyle='#d94a3a';g.fillRect(-0.45*s,-0.06*s,0.1*s,0.12*s);break;
