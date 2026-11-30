@@ -5561,20 +5561,75 @@ function pinBackSword(R){R.model.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.us
   si.needsUpdate=sw.needsUpdate=true;g.userData.pinned=true;});}
 /* Rigs made in the Creation Station rest with their spine and limbs tilted differently from the rig the shared moves were recorded on.
    Played straight, every bend lands on top of that tilt and the back folds. Here each move is turned into the same pose, measured from the rig's own rest. */
-function retargetRest(clips,dst){if(!ANIMG||!clips||!clips.length)return clips;const Q=THREE.Quaternion;
+/* The palm's flat side, measured from the hand's own vertices (the thinnest direction of the hand), in the hand bone's rest frame */
+function palmAxis(dst,hand,dRh){let sk=null;dst.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.includes(hand))sk=o;});if(!sk)return null;
+  const bi=sk.skeleton.bones.indexOf(hand),g=sk.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,pts=[];
+  const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
+  for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(I.array[i*4+k]===bi)w+=W.array[i*4+k]/wn;if(w>0.6)pts.push([P.getX(i),P.getY(i),P.getZ(i)]);}
+  if(pts.length<12)return null;const c=[0,0,0];for(const p of pts)for(let k=0;k<3;k++)c[k]+=p[k]/pts.length;
+  const C=[[0,0,0],[0,0,0],[0,0,0]];for(const p of pts)for(let a=0;a<3;a++)for(let b=0;b<3;b++)C[a][b]+=(p[a]-c[a])*(p[b]-c[b]);
+  /* smallest-spread direction: power iteration on (trace*I - C) */const tr=C[0][0]+C[1][1]+C[2][2];let v=[0.3,0.5,0.8];for(let it=0;it<60;it++){const n=[0,1,2].map(a=>tr*v[a]-(C[a][0]*v[0]+C[a][1]*v[1]+C[a][2]*v[2]));const L=Math.hypot(...n)||1;v=n.map(x=>x/L);}
+  /* how flat the hand is: thinnest spread over the middle one (a flat open hand is about 0.5, a fist or round gauntlet near 1) */
+  const Cv=x=>[0,1,2].map(a=>C[a][0]*x[0]+C[a][1]*x[1]+C[a][2]*x[2]),e0=Cv(v).reduce((s,x,i)=>s+x*v[i],0);let u=[v[1],-v[0],0];if(Math.hypot(...u)<0.1)u=[0,v[2],-v[1]];let L=Math.hypot(...u);u=u.map(x=>x/L);
+  for(let it=0;it<60;it++){let n=Cv(u);const d=n.reduce((s,x,i)=>s+x*v[i],0);n=n.map((x,i)=>x-d*v[i]);L=Math.hypot(...n)||1;u=n.map(x=>x/L);}const e1=tr-e0-Cv(u).reduce((s,x,i)=>s+x*u[i],0); /* the middle spread: total minus thinnest minus widest */
+  const ax=new THREE.Vector3(...v).applyQuaternion(dRh.clone().invert());ax.flat=Math.sqrt(Math.max(0,e0)/Math.max(1e-12,e1));return ax;}
+function thighRadius(dst,bone,a,b){let sk=null;dst.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.includes(bone))sk=o;});if(!sk||!a||!b)return 0;
+  const bi=sk.skeleton.bones.indexOf(bone),g=sk.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1,ab=b.clone().sub(a),v=new THREE.Vector3(),ds=[];
+  for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(I.array[i*4+k]===bi)w+=W.array[i*4+k]/wn;if(w>0.6){v.fromBufferAttribute(P,i);const t=Math.max(0,Math.min(1,v.clone().sub(a).dot(ab)/ab.lengthSq()));ds.push(v.distanceTo(a.clone().addScaledVector(ab,t)));}}
+  ds.sort((x,y)=>x-y);return ds.length?ds[Math.floor(ds.length*0.75)]:0;}
+function handTwist(clips,own,S,D,sPar,dPar,sR,dR,names,al,dst){const Q=THREE.Quaternion,idle=clips.find(c=>c.name==='idle');if(!idle)return;
+  const at=(clip,M,P)=>{const ip={};for(const t of clip.tracks){const m=/^(mixamorig[^.]*?)(?:_\d+)?\.quaternion$/.exec(t.name);if(m)ip[m[1]]=t.createInterpolant();}const W={};const w=n=>{if(W[n])return W[n];const p=P[n];const l=ip[n]?new Q().fromArray(ip[n].evaluate(0)):M[n].quaternion.clone();return W[n]=(p?w(p).clone():new Q()).multiply(l);};return w;};
+  for(const side of ['Left','Right']){const f='mixamorig'+side+'ForeArm',h='mixamorig'+side+'Hand';if(!al[f]||!al[f].axis||!D[h]||!S[h])continue;
+    const pa=palmAxis(dst,D[h],dR[h]);if(!pa)continue;let best=0,bd=-1;
+    if(pa.flat>0.75){ /* a fist or round gauntlet has no flat palm to measure: copy the wrist turn of this model's own standing pose instead */
+      if(!own||!idle)continue;const sw=at(idle,S,sPar),ow=at(own,D,dPar),goal=ow(f).clone().invert().multiply(ow(h)),Wf=sw(f).clone().multiply(sR[f].clone().invert().multiply(al[f]).multiply(dR[f]));bd=9;
+      for(let th=-Math.PI;th<=Math.PI;th+=0.02){const a2=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,th));const Wh=sw(h).clone().multiply(sR[h].clone().invert().multiply(a2).multiply(dR[h]));const dd=Wf.clone().invert().multiply(Wh).angleTo(goal);if(dd<bd){bd=dd;best=th;}}
+      al[h]=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,best));al[h].round=1;continue;}
+    const nm=pa.clone().applyQuaternion(dR[h]);
+    /* the recording rig rests arms-out with palms facing straight down: turn this hand until its palm (measured from its own shape) faces down there too.
+       Every move then turns both palms identically, frame by frame. */
+    for(let th=-Math.PI;th<=Math.PI;th+=0.02){const a2=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,th));const sc=Math.abs(nm.clone().applyQuaternion(a2).y);if(sc>bd){bd=sc;best=th;}}
+    al[h]=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,best));}}
+function retargetRest(clips,dst,own){if(!ANIMG||!clips||!clips.length)return clips;const Q=THREE.Quaternion;
   const S={},D={};ANIMG.traverse(o=>{if(o.name&&/^mixamorig/.test(o.name)&&!/_\d+$/.test(o.name))S[o.name]=o;});dst.traverse(o=>{if(o.isBone&&/^mixamorig/.test(o.name))D[o.name.replace(/_\d+$/,'')]=o;});
   const sp='mixamorigSpine2';if(!S[sp]||!D[sp]||S[sp].quaternion.angleTo(D[sp].quaternion)<0.25)return clips; /* this rig already rests like the recording rig */
   const names=Object.keys(D).filter(n=>S[n]),par=(M,o)=>{let p=o.parent;while(p&&!(p.name&&M[p.name.replace(/_\d+$/,'')]===p))p=p.parent;return p?p.name.replace(/_\d+$/,''):null;};
   const sPar={},dPar={};for(const n in S)sPar[n]=par(S,S[n]);for(const n of names)dPar[n]=par(D,D[n]);
   const rest=(M,P,n,c)=>{if(c[n])return c[n];const p=P[n];return c[n]=(p?rest(M,P,p,c).clone():new Q()).multiply(M[n].quaternion);};
   const sR={},dR={};for(const n in S)rest(S,sPar,n,sR);for(const n of names)rest(D,dPar,n,dR);
-  const off={};for(const n of names)off[n]=sR[n].clone().invert().multiply(dR[n]);
+  /* point each bone the way the recording rig's bone points: arms that rest lower (an A-pose) would otherwise swing down through the legs */
+  const pos=(M,P,R,n,c)=>{if(c[n])return c[n];const p=P[n];const v=M[n].position.clone();if(!p)return c[n]=new THREE.Vector3();v.applyQuaternion(R[p]);return c[n]=pos(M,P,R,p,c).clone().add(v);};
+  const sP={},dP={};for(const n of names){pos(S,sPar,sR,n,sP);pos(D,dPar,dR,n,dP);}
+  const kid=n=>{const k=names.filter(c=>dPar[c]===n&&sPar[c]===n);if(!k.length)return null;return k.find(c=>/Spine|Neck/.test(c))||(k.length===1?k[0]:null);};
+  const al={},off={};for(const n of names){const sp=/Spine\d?$|Neck$/.test(n),c=(/(Left|Right)(Arm|ForeArm)$/.test(n)||sp)&&kid(n); /* only the arms: spine joints sit in a zigzag on these rigs, and straightening them folds the body */if(c){const a=dP[c].clone().sub(dP[n]),b=sP[c].clone().sub(sP[n]);if(a.lengthSq()>1e-10&&b.lengthSq()>1e-10){a.normalize();al[n]=new Q().setFromUnitVectors(a,b.normalize());
+    if(/ForeArm$/.test(n))al[n].axis=a.clone();}}}
+  /* turn each hand on the arm's axis so the palms face the hips the way the model's own standing pose holds them */
+  handTwist(clips,own,S,D,sPar,dPar,sR,dR,names,al,dst);
+  /* arms clear the legs: with the arm hanging straight down, the wrist must sit outside the thigh (thigh thickness measured from this model's own mesh).
+     Slim models with narrow shoulders get their arms swung out by exactly the angle that clears it. */
+  /* the recording's standing and walking poses, sampled through each cycle */
+  const poses=[];for(const cn of ['idle','walk']){const cl=clips.find(c=>c.name===cn);if(!cl)continue;const ip={};for(const t of cl.tracks){const m=/^(mixamorig[^.]*?)(?:_\d+)?\.quaternion$/.exec(t.name);if(m)ip[m[1]]=t.createInterpolant();}
+    for(let k=0;k<12;k++){const tm=cl.duration*k/12,W={};const wq=n=>{if(W[n])return W[n];const p=sPar[n];const l=ip[n]?new Q().fromArray(ip[n].evaluate(tm)):S[n].quaternion.clone();return W[n]=(p?wq(p).clone():new Q()).multiply(l);};poses.push(wq);}}
+  {const h0=D.mixamorigHips.position,thR=dP.mixamorigLeftUpLeg&&dP.mixamorigLeftLeg?thighRadius(dst,D.mixamorigLeftUpLeg,dP.mixamorigLeftUpLeg.clone().add(h0),dP.mixamorigLeftLeg.clone().add(h0)):0; /* bone positions above are measured from the hips; the mesh from the ground */
+   if(thR)for(const [s,sg] of [['Left',1],['Right',-1]]){const A='mixamorig'+s+'Arm',F='mixamorig'+s+'ForeArm',H='mixamorig'+s+'Hand',U='mixamorig'+s+'UpLeg',K='mixamorig'+s+'Leg';if(!al[A]||!dP[H]||!dP[U]||!dP[K])continue;
+     const La=dP[F].distanceTo(dP[A]),Lf=dP[H].distanceTo(dP[F]),L=La+Lf,ab=dP[K].clone().sub(dP[U]);let d=9;
+     for(const wq of poses){const dir=(a,b)=>S[b].position.clone().applyQuaternion(wq(a)).normalize();const w=dP[A].clone().addScaledVector(dir(A,F),La).addScaledVector(dir(F,H),Lf); /* the wrist where the recording puts it */
+       const t=Math.max(0,Math.min(1,w.clone().sub(dP[U]).dot(ab)/ab.lengthSq()));d=Math.min(d,w.distanceTo(dP[U].clone().addScaledVector(ab,t)));}
+     const need=thR*1.5; /* wrist centre clears the thigh by half a thigh-width more: the hand itself has thickness */
+     if(d<need){const ang=Math.asin(Math.min(1,(need-d)/L));al[A]=new Q().setFromAxisAngle(new THREE.Vector3(0,0,1),sg*ang).multiply(al[A]);if(al[F])al[F]=new Q().setFromAxisAngle(new THREE.Vector3(0,0,1),sg*ang).multiply(al[F]);if(al[H])al[H]=new Q().setFromAxisAngle(new THREE.Vector3(0,0,1),sg*ang).multiply(al[H]);}}}
+  const alOf=n=>al[n]||(dPar[n]?alOf(dPar[n]):new Q());
+  /* spine, neck and head: keep the model's own shape at rest, and turn each segment about its own direction (pre undoes the alignment) */
+  const pre={};for(const n of names){if(/Spine\d?$|Neck$|Head$/.test(n)){const a=alOf(n);pre[n]=a.clone().invert();}}
+  for(const n of names)off[n]=sR[n].clone().invert().multiply(alOf(n)).multiply(dR[n]);
+  /* the hips too: these rigs put the hip joint in front of the pelvis and the spine well behind it, so a hip turn would slide the whole torso sideways. Turn the hips about the pelvis-to-spine line instead. */
+  if(dP.mixamorigSpine&&dP.mixamorigLeftUpLeg&&dP.mixamorigRightUpLeg){const pm=dP.mixamorigLeftUpLeg.clone().add(dP.mixamorigRightUpLeg).multiplyScalar(0.5),sm=sP.mixamorigLeftUpLeg&&sP.mixamorigRightUpLeg?sP.mixamorigLeftUpLeg.clone().add(sP.mixamorigRightUpLeg).multiplyScalar(0.5):null;
+    if(sm&&sP.mixamorigSpine){const a=dP.mixamorigSpine.clone().sub(pm).normalize(),b=sP.mixamorigSpine.clone().sub(sm).normalize(),h=new Q().setFromUnitVectors(a,b);pre.mixamorigHips=h.clone().invert();off.mixamorigHips=sR.mixamorigHips.clone().invert().multiply(h).multiply(dR.mixamorigHips);}}
   return clips.map(c=>{const qt={},other=[];for(const t of c.tracks){const m=/^(mixamorig[^.]*?)(?:_\d+)?\.quaternion$/.exec(t.name);if(m&&S[m[1]])qt[m[1]]=t;else other.push(t);}
     const ref=qt.mixamorigHips||Object.values(qt)[0];if(!ref)return c;const times=ref.times,out={};for(const n of names)out[n]=new Float32Array(times.length*4);
     const ip={};for(const n in qt)ip[n]=qt[n].createInterpolant();const sW={},q=new Q(),tmp=new Q();
     for(let k=0;k<times.length;k++){const tm=times[k];for(const n in sW)delete sW[n];
       const sw=n=>{if(sW[n])return sW[n];const p=sPar[n];const loc=ip[n]?tmp.fromArray(ip[n].evaluate(tm)).clone():S[n].quaternion.clone();return sW[n]=(p?sw(p).clone():new Q()).multiply(loc);};
-      const dW={};const dw=n=>{if(dW[n])return dW[n];return dW[n]=sw(n).clone().multiply(off[n]);};
+      const dW={};const dw=n=>{if(dW[n])return dW[n];return dW[n]=(pre[n]?pre[n].clone().multiply(sw(n)):sw(n).clone()).multiply(off[n]);};
       for(const n of names){const p=dPar[n];q.copy(p?dw(p):new Q()).invert().multiply(dw(n)).normalize();q.toArray(out[n],k*4);}}
     const tracks=other.filter(t=>!/\.quaternion$/.test(t.name));for(const n of names)tracks.push(new THREE.QuaternionKeyframeTrack(D[n].name+'.quaternion',times,out[n]));
     return new THREE.AnimationClip(c.name,c.duration,tracks);});}
@@ -5596,7 +5651,7 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
   {const run=REAL.clips.find(c=>c.name==='run'),ht=run&&run.tracks.find(t=>/Hips[^.]*\.position$/.test(t.name));
    if(ht){let a=0;for(let i=1;i<ht.values.length;i+=3)a+=ht.values[i];a/=ht.values.length/3;const K={};for(const [sx,hv] of hipN){const k=hv.position.y/a;if(k>0&&(k<0.2||k>5))K[pre+'Hips'+sx]=k;}
      if(Object.keys(K).length)REAL.clips=REAL.clips.map(c=>{const n=c.clone();for(const t of n.tracks){const k=K[t.name.split('.')[0]];if(k&&/\.position$/.test(t.name))t.values=Float32Array.from(t.values,v=>v*k);}return n;});}}
-  REAL.clips=retargetRest(REAL.clips,REAL.gltf.scene);
+  REAL.clips=retargetRest(REAL.clips,REAL.gltf.scene,(REAL.gltf.animations||[]).find(c=>/^idle$/i.test(c.name)));
   return REAL.clips;}
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
