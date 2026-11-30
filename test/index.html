@@ -1493,7 +1493,7 @@ function makeGateGuards(){const G=THREE;
       const R=buildRealMon(e,{f:'guard',tall:1.85});giveBow(R);R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.guards.push({R,e,next:performance.now()+1500+Math.random()*3000,aim:false,tg:null});}}
   GATE.guards.sort((a,b)=>Math.abs(a.e.z-1.5)-Math.abs(b.e.z-1.5));
   // the gate captain stands on the road below the towers: you must talk to him (and put on his armor) before you reach the gate
-  {const e={x:80,y:0,z:INV.gift?3.3:1.5,fx:-1,fz:0,state:'idle',flash:0,moving:false,t:0,def:{}};const R=buildRealMon(e,{f:'hero_f',tall:1.8});giveArmor(R,'arm_pal_f');bossWpn(R,'sword-07',1.0,0.12);R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.cap={R,e};}}  // guards[0] is the one by the road: he hands out the armor
+  {const e={x:80,y:0,z:INV.gift?3.3:1.5,fx:-1,fz:0,state:'idle',flash:0,moving:false,t:0,def:{}};const R=buildRealMon(e,{f:'tp12',tall:1.86});bossWpn(R,'sword-07',1.0,0.12); /* Captain Jordan, made in the Creation Station */R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.cap={R,e};}}  // guards[0] is the one by the road: he hands out the armor
 // the courtyard between town and castle: skeletons stagger out of the castle toward town and the crossbowmen shoot them down.
 // They ignore you, so you just run through them. Fewer come out as you clear deeper floors.
 const CY={sk:[],bolts:[],next:0};
@@ -1520,7 +1520,7 @@ function cyTick(){const town=S.level==='town'&&GATE.guards.length&&loadReal(null
   for(const b of CY.bolts){if(!b.live)continue;b.t+=0.06;b.m.position.lerpVectors(b.a,b.b,Math.min(1,b.t));
     if(b.t>=1){b.live=false;b.m.visible=false;const s=b.s;if(s&&s.e.state!=='dead'&&!s.hidden){if(Math.random()<0.6){s.e.state='dead';s.e.t=60;s.e.moving=false;}else s.e.flash=8;}}}}
 function gateGuards(){if(!GATE.g)return;const inTown=S.level==='town';
-  if(!GATE.guards.length){if(!inTown||GATE.busy||loadReal(null,'guard')!=='ready'||loadReal(null,'erika')!=='ready'||loadReal(null,'hero_f')!=='ready'||loadReal(null,'arm_pal_f')!=='ready'||animState!=='ready')return;GATE.busy=1;makeGateGuards();return;}
+  if(!GATE.guards.length){if(!inTown||GATE.busy||loadReal(null,'guard')!=='ready'||loadReal(null,'erika')!=='ready'||loadReal(null,'tp12')!=='ready'||animState!=='ready')return;GATE.busy=1;makeGateGuards();return;}
   /* two black knights stand watch on either side of the road in front of the gate, beside Captain Jordan */
   if(!GATE.red&&inTown&&GATE.guards.length){GATE.red=[];loadModelData('dknight').then(gl=>{let o=null;gl.scene.traverse(q=>{if(q.isMesh&&!o)o=q;});if(!o)return;for(const z of [-0.3,3.3]){const m=new THREE.Mesh(o.geometry,o.material);m.userData.shared=true;m.castShadow=true;m.position.set(83.6,0,z);m.rotation.y=-Math.PI/2;scene.add(m);GATE.red.push(m);}}).catch(()=>{});}
   if(GATE.red)for(const m of GATE.red)m.visible=inTown;
