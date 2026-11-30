@@ -282,7 +282,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
     <canvas id="gl" aria-label="Grimfall 3D world"></canvas>
     <canvas id="hud" width="960" height="540"></canvas>
     <div id="toast" hidden></div>
-    <div id="intro" hidden><div class="itxt"></div><div class="iwho"><p>You awaken. Who are you?</p><div class="row"><button class="btn alt" type="button" data-sex="m">Male</button><button class="btn alt" type="button" data-sex="f">Female</button></div><input id="introName" maxlength="16" placeholder="Your name" autocomplete="off" aria-label="Your name"><button class="btn" id="introWake" type="button" disabled>Wake up</button></div><div class="ibox"><b>Old Maren, the harbor keeper</b><p></p><small>Click, tap or press Enter</small></div><button id="introSkip" type="button">Skip</button></div>
+    <div id="intro" hidden><div class="itxt"></div><div class="iwho"><p>You awaken. Who are you?</p><div class="row"><button class="btn alt" type="button" data-sex="m">Male</button><button class="btn alt" type="button" data-sex="f">Female</button></div><input id="introName" maxlength="16" placeholder="Your name" autocomplete="off" aria-label="Your name"><button class="btn" id="introWake" type="button" disabled>Wake up</button></div><div class="ibox"><b>Sister Rowan, the nurse</b><p></p><small>Click, tap or press Enter</small></div><button id="introSkip" type="button">Skip</button></div>
     <div id="err" hidden></div>
     <div id="netUI" hidden><button id="chatBtn" type="button">💬 Chat</button><button id="vcBtn" type="button">🎙 Join voice</button><button id="tpBtn" type="button" hidden>✨ Go to leader</button><button id="micBtn" type="button" hidden>🎙 Mic on</button></div>
     <div id="chatLog" aria-live="polite"></div>
@@ -375,7 +375,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
   <div class="panel endbox">
     <h1 class="logo sm">You have fallen</h1>
     <p class="note">Castle Halls was too much this time.</p>
-    <div class="row"><button class="btn" id="retryBtn" type="button">Try again</button><button class="btn alt" id="townBtn" type="button">Back to town</button></div>
+    <div class="row"><button class="btn" id="retryBtn" type="button">Try again</button><button class="btn alt" id="townBtn" type="button">Wake in the Infirmary</button></div>
   </div>
 </div>
 
@@ -3613,9 +3613,31 @@ function updNpc(n){
   if(Math.hypot(n.x-ox,n.z-oz)<0.015){if(++n.stuck>12){n.pause=ri(30,90);pickNpcTarget(n);}}else n.stuck=0;
 }
 
+// ================= the Infirmary: the nurse, your bed, and the wounded =================
+const NURSE_LINES=['Rest when you need to. Your bed is always here while you fight for us.','The guards come back from that gate worse every night. Bring them some good news, would you?','Keep your things in the chest at the foot of your bed. Nobody here will touch them.','If you fall down there, they will carry you back to me. Try not to make a habit of it.','Captain Jordan is at the east gate. He needs every sword he can get.'];
+/* six beds: yours first (back left), then the wounded. ry turns the bed model so its pillow is against the wall */
+const INF_BEDS=[{x:-4.9,z:-3.62,ry:-Math.PI/2,hd:0},{x:-2.9,z:-3.62,ry:-Math.PI/2,hd:0},{x:2.2,z:-3.62,ry:-Math.PI/2,hd:0},{x:4.3,z:-3.62,ry:-Math.PI/2,hd:0},{x:5.25,z:-0.4,ry:Math.PI,hd:-Math.PI/2},{x:5.25,z:2.2,ry:Math.PI,hd:-Math.PI/2}];
+const INF_HURT=['tp11','tp2','tp6','tp11','tp9']; /* guard, townsman, townswoman, guard, townsman */
+const INF={figs:[],busy:false},INF_TOP=0.66;
+function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)return;const need=[...new Set(INF_HURT)];
+  if(animState!=='ready'||need.some(m=>loadReal(null,m)!=='ready')){INF.busy=true;setTimeout(()=>{INF.busy=false;if(S.level==='house'&&S.house==='home')infFill();},400);return;}
+  INF_HURT.forEach((m,i)=>{const b=INF_BEDS[i+1],R=buildRealMon({x:0,z:0,fx:0,fz:1},{f:m,tall:1.72});const piv=new THREE.Group();piv.position.set(b.x,INF_TOP+0.13,b.z);piv.rotation.y=b.hd;
+    piv.add(R.root);g.add(piv);
+    /* the last frame of the fall-down move: lying flat on the back, arms loose. Then placed by measurement: head toward the pillow, centred on the bed, back on the mattress */
+    R.mixer.stopAllAction();const a=R.act.death||R.act.idle;a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;a.play();R.mixer.update(a.getClip().duration-0.02);
+    const bn={};R.model.traverse(o=>{if(o.isBone)bn[o.name.replace(/_\d+$/,'').replace('mixamorig','')]=o;});R.root.rotation.set(0,0,0);R.root.position.set(0,0,0);
+    const loc=n=>{piv.updateMatrixWorld(true);return piv.worldToLocal(bn[n].getWorldPosition(new THREE.Vector3()));},mid=()=>loc('LeftFoot').add(loc('RightFoot')).multiplyScalar(0.5);
+    let f=mid(),h=loc('Head');R.root.rotation.y=Math.PI-Math.atan2(h.x-f.x,h.z-f.z);
+    f=mid();h=loc('Head');const c=f.clone().add(h).multiplyScalar(0.5);R.root.position.x-=c.x;R.root.position.z-=c.z+0.1;
+    const low=Math.min(loc('Hips').y,loc('Spine1').y,loc('Head').y-0.06);R.root.position.y+=0.71-low-(INF_TOP+0.13); /* the hips sit 12 cm above the mattress top (0.59 m), where the back rests */
+    INF.figs.push(R);});}
+function infTick(){}
+/* waking in your bed: at the start, and whenever you fall in the castle */
+function wakeInBed(line){goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:-0.2,fz:1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
+const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
 // ================= houses =================
 const HOUSES=[
- {id:'home',x:-26,get name(){return homeName();},get sign(){return won()?'Your Home':'Guest Hut';},roof:'#6a4a3a'}, // a guest hut while you fight; after the Lich Queen falls it is yours for good
+ {id:'home',x:-26,get name(){return homeName();},get sign(){return 'Infirmary';},roof:'#6a4a3a',npc:{name:'Sister Rowan',x:-3.1,z:-1.2,col:'#e8e0d0',skin:'#e9b58d',hat:0,tall:1.72,lines:NURSE_LINES}}, // the Infirmary: you wake here, your bed and chest are here as long as you fight
  {id:'baker',x:-12,name:"Tolly the Baker's House",roof:'#3e5a6a',npc:{name:'Tolly',x:2.4,z:-1.2,col:'#efe6d8',skin:'#f1c8a5',hat:1,lines:['Fresh bread every morning! Well, most mornings.','Break the old pots you find. Folks hide all sorts of goods in them.','My cousin found a Fairy Amber once. The fairy inside saved him down in the crypt.']}},
  {id:'sailor',x:8,name:"Captain Brin's House",roof:'#7a5a3a',npc:{name:'Captain Brin',x:-2.2,z:-1.4,col:'#3a5a8a',skin:'#d9a07a',hat:0,lines:['When the Lich Queen falls, my ship sails for Kemet. Mind the sea serpents.','I left something in that chest for a brave raider. Go on, take it.','Sell your goods at any shop in town. Golden idols fetch the best price.']}},
  {id:'weaver',x:22,name:"Weaver Nell's House",roof:'#5a3a5a',npc:{name:'Nell',x:-1.8,z:-0.6,col:'#a463f2',skin:'#f6d5b8',hat:2,lines:['Black tourmaline keeps harm away. Set it in your armor, dear.','Citrine draws gold to you, and smoky quartz keeps you on your feet.','If your bag fills up, keep things in the chest at your own house.']}},
@@ -3625,7 +3647,7 @@ const HOUSES=[
  {id:'gems',shop:true,x:-10,name:'Crystals & Jewels',npc:{name:'Olive',x:0,z:-2.7,col:'#a463f2',skin:'#f6d5b8',hat:1,lines:[]}},
  {id:'magic',shop:true,x:-22,name:'Runes & Magic',npc:{name:'Master Wren',x:0,z:-2.7,col:'#3a5a8a',skin:'#e9b58d',hat:1,lines:[]}},
 ];
-const NPC_RM={smith:'smith',armory:'guard',gems:'girl',magic:'mage',baker:'girl',sailor:'smith',weaver:'girl'};
+const NPC_RM={home:'nurse',smith:'smith',armory:'guard',gems:'girl',magic:'mage',baker:'girl',sailor:'smith',weaver:'girl'};
 function sheathSword(R){let sw=null,sp=null;R.model.traverse(o=>{if(o.isMesh&&/sword/i.test(o.name))sw=o;if(o.isBone&&!sp&&/Spine2$/.test(o.name))sp=o;});if(!sw||!sp)return;
   R.model.updateMatrixWorld(true);const g=sw.geometry.clone();g.applyMatrix4(sw.matrixWorld);const P=g.attributes.position,v=new THREE.Vector3(),far=from=>{let b=null,bd=-1;for(let i=0;i<P.count;i+=3){v.fromBufferAttribute(P,i);const d=v.distanceToSquared(from);if(d>bd){bd=d;b=v.clone();}}return b;};
   g.computeBoundingBox();const c0=g.boundingBox.getCenter(new THREE.Vector3()),p1=far(c0),p2=far(p1);let hb=null;R.model.traverse(o=>{if(o.isBone&&!hb&&/RightHand$/.test(o.name))hb=o;});const hp=new THREE.Vector3();if(hb)hb.getWorldPosition(hp);
@@ -3693,7 +3715,7 @@ function realNpc(n,tall){const rm=SET.style==='real'&&n.rm;if(!rm||loadReal(null
 const sailorLoot=p=>{for(const n of ['Old Map Piece','Pearl String'])dropPickup('goods',p.x,p.z,0,goodsNamed(n));dropPickup('crystal',p.x,p.z,0,{t:'fireopal',lv:2});dropPickup('gear',p.x,p.z,0,gearFor(0.35));for(let i=0;i<6;i++)dropPickup('gold',p.x,p.z,10);};
 const emptyLoot=p=>{dropPickup('goods',p.x,p.z,0,goodsNamed('Golden Idol'));dropPickup('crystal',p.x,p.z,0,{t:'amber',lv:1});dropPickup('gear',p.x,p.z,0,gearFor(0.5,'weapon'));for(let i=0;i<8;i++)dropPickup('gold',p.x,p.z,10);};
 const HOUSE_PROPS={
- home:[['stash',3.4,-3.5]],
+ home:[['stash',-4.9,-1.55]], // at the foot of your bed
  baker:[['pot',-4.9,-3.4],['pot',-4.1,-3.6],['pot',4.9,3.0]],
  sailor:[['chest',4.3,-3.4,{loot:sailorLoot}],['pot',-4.9,3.3],['barrel',-4.9,-3.3]],
  weaver:[['pot',4.9,-3.5],['pot',-4.9,3.1]],
@@ -4039,7 +4061,7 @@ function lichRoyals(){if(S.level!=='dungeon'||!LT.g)return;const mk=(f,t,dx)=>{i
   say(k,'Her spell is broken! We are free at last!',3600);schedule(230,()=>say(q,'She kept us chained beneath that throne for so long. Thank you, hero.',4200));
   schedule(500,()=>say(k,'Go home now. Tonight all of Sumera celebrates you!',3800));schedule(760,()=>toast('Walk into the glowing portal and press J to go home.'));}
 // ================= voices: every character who talks has a recorded voice (files in vo/) =================
-const VO_TEXT={"So Old Maren sent you. Good!": "c1", "The Lich Queen's dead are pouring out of that castle.": "c2", "There are too few of us left to hold this gate.": "c3", "You look like you can fight. Take this armor!": "c4", "Now get in there, and good luck!": "c5", "Come back to me. I pay well for work.": "c6", "Come back when they are done.": "c_back", "Your jobs are on your list. Come back when they are done.": "c_list", "No work right now. Go deeper, then come see me.": "c_none", "Find the Bell of Last Rest in the Castle Halls.": "c_bell_a", "The Bell of Last Rest! One ring and the dead lie still.": "c_bell_t", "Bring me the Warding Chalice from the Ash Crypt.": "c_chal_a", "The Warding Chalice! Set in the wall, it keeps the dead out.": "c_chal_t", "The Eye of Ulvareth lies in the Fungal Deep. Get it!": "c_eye_a", "The Eye of Ulvareth! Now I can watch the whole castle.": "c_eye_t", "Hero! Hero! Wait!": "msg1", "From the King and Queen! It came by ship from Kemet!": "msg2", "Her spell is broken! We are free at last!": "king1", "She kept us chained beneath that throne for so long. Thank you, hero.": "queen1", "Go home now. Tonight all of Sumera celebrates you!": "king2", "You saved Sumera from the Fallen, hero. The whole kingdom owes you.": "king3", "Kemet needs you now. Captain Brin will sail when you are ready.": "queen2", "A letter came for you from across the sea. Our messenger is bringing it.": "queen3", "Guards! Guards!": "b_warden", "Rise, my bones!": "b_bking", "Serve me!": "b_lich", "CHARGE!": "b_rider"};
+const VO_TEXT={"The Lich Queen's dead are pouring out of that castle.": "c2", "There are too few of us left to hold this gate.": "c3", "You look like you can fight. Take this armor!": "c4", "Now get in there, and good luck!": "c5", "Come back to me. I pay well for work.": "c6", "Come back when they are done.": "c_back", "Your jobs are on your list. Come back when they are done.": "c_list", "No work right now. Go deeper, then come see me.": "c_none", "Find the Bell of Last Rest in the Castle Halls.": "c_bell_a", "The Bell of Last Rest! One ring and the dead lie still.": "c_bell_t", "Bring me the Warding Chalice from the Ash Crypt.": "c_chal_a", "The Warding Chalice! Set in the wall, it keeps the dead out.": "c_chal_t", "The Eye of Ulvareth lies in the Fungal Deep. Get it!": "c_eye_a", "The Eye of Ulvareth! Now I can watch the whole castle.": "c_eye_t", "Hero! Hero! Wait!": "msg1", "From the King and Queen! It came by ship from Kemet!": "msg2", "Her spell is broken! We are free at last!": "king1", "She kept us chained beneath that throne for so long. Thank you, hero.": "queen1", "Go home now. Tonight all of Sumera celebrates you!": "king2", "You saved Sumera from the Fallen, hero. The whole kingdom owes you.": "king3", "Kemet needs you now. Captain Brin will sail when you are ready.": "queen2", "A letter came for you from across the sea. Our messenger is bringing it.": "queen3", "Guards! Guards!": "b_warden", "Rise, my bones!": "b_bking", "Serve me!": "b_lich", "CHARGE!": "b_rider"};
 const VOLEN={"b_bking":2.4,"b_lich":1.4,"b_rider":1.3,"b_warden":1.6,"c1":2.2,"c2":2.8,"c3":2.7,"c4":2.5,"c5":1.9,"c6":2.4,"c_back":1.8,"c_bell_a":2.8,"c_bell_t":3.9,"c_chal_a":2.4,"c_chal_t":3.5,"c_eye_a":3.1,"c_eye_t":3.2,"c_good":2.1,"c_list":3.0,"c_new":2.2,"c_none":3.2,"c_pay":2.1,"h_wake1_f":1.5,"h_wake1_m":1.4,"h_wake2_f":2.8,"h_wake2_m":2.6,"k_armory_h":9.3,"k_armory_t":8.8,"k_gems_h":7.7,"k_gems_t":6.6,"k_gil_h":11.6,"k_gil_t":6.6,"k_magic_h":11.3,"k_magic_t":9.4,"k_smith_h":7.5,"k_smith_t":5.9,"king1":2.6,"king2":2.9,"king3":3.5,"m1":6.3,"m10":8.9,"m2":6.5,"m3":3.8,"m4":8.3,"m5":11.0,"m6":10.9,"m7":9.0,"m8":6.0,"m9":3.4,"msg1":2.4,"msg2":3.5,"queen1":4.0,"queen2":3.5,"queen3":3.7};
 const VOA={cur:null,q:[]};
 function voStop(){VOA.q=[];if(VOA.cur){try{VOA.cur.pause();}catch(e){}VOA.cur=null;}}
@@ -4056,7 +4078,7 @@ function makeRoyals(){const sp=()=>makeSprite(512,512,256,472,2);
   const k={x:DAIS.x-0.95,z:DAIS.z-0.35,y:DAIS.h,tx:0,tz:0,vx:0,pause:1e9,anim:0,col:'#8a1a2a',hat:0,skin:'#e9b58d',face:1,fx:0,fz:1,rm:'king',tall:1.9,keeper:true,royal:true,spr:sp()};
   const q={x:DAIS.x+0.95,z:DAIS.z-0.35,y:DAIS.h,tx:0,tz:0,vx:0,pause:1e9,anim:0,col:'#6a3a9a',hat:2,skin:'#f6d5b8',face:1,fx:0,fz:1,rm:'queen',tall:1.78,keeper:true,royal:true,spr:sp()};
   S.npcs.push(k,q);DKFX.king=k;DKFX.queen=q;}
-const homeName=()=>won()?'Your Home':'The Guest Hut';
+const homeName=()=>'The Infirmary';
 // ---- the Healer Wizard: always healing. Himself 1% of max health every 2 seconds, and friends close by 2% (+1% per Healing Aura rank) ----
 const HEAL_R=8,HEAL_EVERY=120;
 function healerTick(){if(!H||H.cls!=='healer'||S.level!=='dungeon'||H.state==='down')return;H.healT=(H.healT||0)+1;if(H.healT<HEAL_EVERY)return;H.healT=0;
@@ -4079,7 +4101,7 @@ function lifeDrain(n){const R=5.5,amtMul=0.6*(1+0.15*(spRank(2)-1))*(setN(H)>=4?
   else{scrNet({t:'heal',to:pick.id,amt:heal,x:+H.x.toFixed(2),z:+H.z.toFixed(2),fl:S.floor});floatText(pick.x,2.4,pick.z,'+'+heal,'#9dffb0',18);}}
 function royalTalk(){const k=DKFX.king,q=DKFX.queen;if(!k||S.royalT>performance.now())return;S.royalT=performance.now()+9000;
   if(!won()){say(k,'You cut us out of that web just in time, hero. Now finish it. The Lich Queen waits in her Sanctum.',4600);schedule(150,()=>say(q,'The Widow\'s Crest will open her door. Be careful down there.',4200));return;}
-  say(k,'You saved Sumera from the Fallen, hero. The whole kingdom owes you. The guest hut is yours now. You will always have a home here.',4600);
+  say(k,'You saved Sumera from the Fallen, hero. The whole kingdom owes you. There will always be a bed for you in the Infirmary. You will always have a home here.',4600);
   schedule(150,()=>say(q,INV.letter?'Kemet needs you now. Captain Brin will sail when you are ready.':'A letter came for you from across the sea. Our messenger is bringing it.',4200));}
 function buildDais(T){const G=THREE,g=new G.Group();g.position.set(DAIS.x,0,DAIS.z);g.visible=false;T.add(g);
   const stone=lam({map:TX.stone,color:0xb8b0a8}),dark=lam({color:0x2a2630}),red=new G.MeshStandardMaterial({color:0x26030a,roughness:1}),green=new G.MeshStandardMaterial({color:0x123a1c,roughness:1}),carpet=new G.MeshStandardMaterial({roughness:0.95,map:canvasTex(64,256,(c,w,h)=>{c.fillStyle='#5a0a14';c.fillRect(0,0,w,h);c.fillStyle='#c9a03a';c.fillRect(3,0,5,h);c.fillRect(w-8,0,5,h);c.fillStyle='#1e4a26';c.fillRect(11,0,4,h);c.fillRect(w-15,0,4,h);})}),banM=new G.MeshStandardMaterial({side:G.DoubleSide,roughness:0.95,map:canvasTex(128,384,(c,w,h)=>{c.fillStyle='#5a0a14';c.fillRect(0,0,w,h);c.fillStyle='#1e4a26';c.fillRect(0,h*0.62,w,h*0.16);c.fillStyle='#c9a03a';c.fillRect(0,0,w,10);c.fillRect(0,h*0.6,w,6);c.fillRect(0,h*0.78,w,6);c.fillRect(6,0,6,h);c.fillRect(w-12,0,6,h);c.beginPath();c.moveTo(w/2,70);c.lineTo(w/2+30,130);c.lineTo(w/2,190);c.lineTo(w/2-30,130);c.closePath();c.fill();c.fillStyle='#1e4a26';c.beginPath();c.arc(w/2,130,12,0,7);c.fill();c.fillStyle='#5a0a14';c.beginPath();c.moveTo(0,h);c.lineTo(w/2,h-40);c.lineTo(w,h);c.fill();})}),gold=new G.MeshStandardMaterial({color:0xd4a83a,metalness:0.85,roughness:0.3}),
@@ -4191,16 +4213,17 @@ function buildHouses(){
     const crate=(x,z,s=0.8)=>{g.add(mesh(new THREE.BoxGeometry(s,s,s),M.wood,x,s/2,z));cols.push([x-s/2,x+s/2,z-s/2,z+s/2]);};
     const candle=(x,y,z)=>{g.add(mesh(new THREE.CylinderGeometry(0.05,0.05,0.22,6),lam({color:0xf2ead8}),x,y+0.11,z,false,false));const f=new THREE.Sprite(M.flame);f.scale.set(0.12,0.2,1);f.position.set(x,y+0.3,z);g.add(f);const gl=new THREE.Sprite(M.glow);gl.scale.set(1.1,1.1,1);gl.position.set(x,y+0.3,z);g.add(gl);};
     if(hd.id==='home'){
-      fireplace(-0.6);bed(-4.6,-2.6,0x8a2a2a);table(3.2,1.6);stool(2.3,2.5);stool(4.1,2.5);candle(3.2,0.91,1.6);
-      const rack=new THREE.Group();rack.position.set(5.9,0,0.6);rack.add(mesh(new THREE.BoxGeometry(0.2,1.8,1.8),M.wood,0,0.9,0));
-      for(let k=0;k<3;k++){const wpn=mesh(new THREE.BoxGeometry(0.08,1.4,0.12),M.metal,-0.12,1.1,-0.6+k*0.6);wpn.rotation.x=(k-1)*0.15;rack.add(wpn);rack.add(mesh(new THREE.BoxGeometry(0.1,0.1,0.4),M.gold,-0.12,0.55,-0.6+k*0.6));}g.add(rack);cols.push([5.6,6.3,-0.4,1.6]);
-      const bn=mesh(new THREE.PlaneGeometry(1.1,2.2),M.banner,2.8,2.6,-4.72,false,false);g.add(bn);
+      /* the Infirmary: your bed (back left, your chest at its foot), beds for the wounded, the Creation Station table and shelf */
+      fireplace(-0.6);
+      for(const b of INF_BEDS){smesh('ibed',g,b.x,0.528,b.z,2.2,b.ry);cols.push(b.ry?[b.x-1.1,b.x+1.1,b.z-0.7,b.z+0.7]:[b.x-0.7,b.x+0.7,b.z-1.1,b.z+1.1]);}
+      smesh('itable',g,1.7,0.432,1.5,1.6,0);cols.push([1.2,2.2,0.7,2.3]);candle(1.7,0.86,1.1); /* your table */
+      smesh('ishelf',g,-6.1,1.1,0.2,2.2,Math.PI/2);cols.push([-6.4,-5.8,-0.65,1.05]); /* your shelf, against the wall */
       const wb=new THREE.Group();wb.position.set(-5.55,0,2.5);wb.add(mesh(new THREE.BoxGeometry(1.0,0.12,2.2),M.wood,0,0.9,0));for(const a of [-0.4,0.4])for(const b of [-0.95,0.95])wb.add(mesh(new THREE.BoxGeometry(0.1,0.88,0.1),M.wood,a,0.44,b));
       wb.add(mesh(new THREE.BoxGeometry(0.9,0.08,2.0),M.wood,0,0.3,0));wb.add(mesh(new THREE.BoxGeometry(0.35,0.25,0.5),M.metal,0,1.08,-0.5));wb.add(mesh(new THREE.BoxGeometry(0.5,0.1,0.25),M.metal,0,1.24,-0.5));
       const hm=mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,6),M.wood,0.1,1.0,0.3);hm.rotation.z=Math.PI/2;wb.add(hm);wb.add(mesh(new THREE.BoxGeometry(0.12,0.12,0.22),M.metal,0.35,1.0,0.3));
       for(let k=0;k<3;k++)wb.add(mesh(new THREE.CylinderGeometry(0.08,0.09,0.2,8),lam({color:[0xe8344e,0x6aa8ff,0x5fb04a][k]}),-0.25,1.06,0.6+k*0.2,false,false));g.add(wb);cols.push([-6.1,-5.0,1.35,3.65]);
       spots.push({x:-4.6,z:2.5,r:1.5,y:1.8,label:'Use your workbench',act:showCraft});
-      spots.push({x:-4.6,z:-0.6,r:1.6,y:1.6,label:'Rest in bed',act:rest},{x:3.4,z:-3.5,r:1.8,y:1.8,label:'Open your storage chest',act:showStash});
+      spots.push({x:-3.7,z:-3.4,r:1.4,y:1.6,label:'Rest in your bed',act:rest},{x:-4.9,z:-0.9,r:1.5,y:1.8,label:'Open your storage chest',act:showStash});
     } else if(hd.id==='baker'){
       fireplace(3.4);table(0,0.2,2.4,1.2);for(let k=0;k<5;k++)g.add(mesh(new THREE.SphereGeometry(0.22,10,8),lam({color:0xc98a4a}),-0.9+k*0.45,1.02,0.2+(k%2)*0.2,false,false)).scale.set(1.4,0.7,1);
       for(const [x,z] of [[-5.2,0.8],[-5.2,1.8],[-4.3,1.3]]){g.add(mesh(new THREE.SphereGeometry(0.45,10,8),lam({color:0xd9c49c}),x,0.4,z)).scale.set(1,1.1,1);cols.push([x-0.4,x+0.4,z-0.4,z+0.4]);}
@@ -4265,7 +4288,7 @@ function buildHouses(){
   }
 }
 function goHouse(id){
-  clearLevel();S.house=id;setLevel('house');const hd=HOUSES.find(h=>h.id===id);
+  clearLevel();S.house=id;setLevel('house');if(id==='home')infFill();const hd=HOUSES.find(h=>h.id===id);
   Object.assign(H,{x:0,z:3.4,y:0,vy:0,fx:0,fz:-1,state:'ok',swing:0,castT:0,dash:0,rage:0,inv:0});
   (HOUSE_PROPS[id]||[]).forEach(([k,x,z,ex],i)=>{const key=`${id}-${i}`,looted=INV.looted[key];if(looted&&k!=='chest')return;
     const e=Object.assign({key},ex||{});if(k==='stash'){e.stash=true;e.fancy=true;e.key=null;k='chest';}if(looted)e.open=true;S.props.push(makeProp(k,x,z,houseGroups[id],e));});
@@ -4298,7 +4321,7 @@ function interactables(){
   return L;
 }
 // starter armor: the gate guard asks for help and hands over plain level-1 pieces, so the hero looks armored right away
-const CAP_LINES=['So Old Maren sent you. Good!','The Lich Queen\'s dead are pouring out of that castle.','There are too few of us left to hold this gate.','You look like you can fight. Take this armor!','Now get in there, and good luck!','Come back to me. I pay well for work.'];
+const CAP_LINES=['So Sister Rowan sent you. Good!','The Lich Queen\'s dead are pouring out of that castle.','There are too few of us left to hold this gate.','You look like you can fight. Take this armor!','Now get in there, and good luck!','Come back to me. I pay well for work.'];
 function capTalk(){if(GATE.talk||INV.gift)return;GATE.talk={i:-1,t:0};}
 function capTalkTick(c,vis){const T=GATE.talk;if(!T)return;const now=performance.now();
   if(now>=T.t){T.i++;bubbleKill(T);const LN=T.lines||CAP_LINES;if(T.i>=LN.length){GATE.talk=null;return;}if(!T.lines&&T.i===3)giveStarter();if(T.cb&&T.cb[T.i])T.cb[T.i]();T.bub=bubbleSpr(LN[T.i]);scene.add(T.bub);const vid=T.lines?(T.vo&&T.vo[T.i]):'c'+(T.i+1);voPlay(vid);T.t=now+Math.max(3300,(VOLEN[vid]||0)*1000+500);}
@@ -4403,7 +4426,7 @@ function relicSpawn(fi){if(!MZ)return;MZ.relic=null;jobState();const j=JOBS.find
   MZ.grp.add(g);MZ.relic={j,x,z,g,got:false};}
 function takeRelic(){const R=MZ&&MZ.relic;if(!R||R.got)return;R.got=true;jobState().relics[R.j.id]=1;R.g.visible=false;sfx('chest');sparks(R.x,1.4,R.z,18);floatText(R.x,2.4,R.z,'You found '+R.j.name+'!','#ffd35c',20);save();
   toast(`You have ${R.j.name}. It is not for sale: bring it to the gate captain.`);}
-function guardGift(){if(GATE.cap){if(INV.gift)jobTalk();else capTalk();return;}openDlg(`<h1 class="logo sm"><small>Captain Jordan</small>We need your help</h1><p class="tag">So Old Maren sent you. Good. We are being overrun, stranger. The castle is crawling with the Lich Queen's undead, and every night more of them pour out. There are too few of us left to hold this gate.</p><p class="tag">You look like you can fight. Take this armor. It is plain, but it is better than going down there in rags.</p><div class="row"><button class="btn" type="button" data-act="take">Take the armor</button></div>`,'gift',a=>{if(a!=='take')return;closeDlg();giveStarter();},false);}
+function guardGift(){if(GATE.cap){if(INV.gift)jobTalk();else capTalk();return;}openDlg(`<h1 class="logo sm"><small>Captain Jordan</small>We need your help</h1><p class="tag">So Sister Rowan sent you. Good. We are being overrun, stranger. The castle is crawling with the Lich Queen's undead, and every night more of them pour out. There are too few of us left to hold this gate.</p><p class="tag">You look like you can fight. Take this armor. It is plain, but it is better than going down there in rags.</p><div class="row"><button class="btn" type="button" data-act="take">Take the armor</button></div>`,'gift',a=>{if(a!=='take')return;closeDlg();giveStarter();},false);}
 function giveStarter(){const g=k=>({type:'gear',kind:k,tier:0,grade:0,sockets:[null],aff:[]});for(const k of ['helm','hands','feet'])if(!H[k])H[k]=g(k);if(!H.armor||H.armor.tier<1)H.armor=Object.assign(g('armor'),{tier:1});
   INV.gift=1;recalc(H);save();sfx('go');sparks(H.x,1.4,H.z,14);toast('You put on the guard\'s armor: helmet, chest, gloves and boots. Press H to see your gear.');}
 function openPlace(id){
@@ -4782,7 +4805,7 @@ function portalChoice(){
 
 // ================= main step =================
 function step(){
-  S.frame++;
+  S.frame++;infTick();
   if(S.state!=='play')return;
   if(PREV){prevTick();if(S.state!=='play'||!H)return;}
   const inp=readInput();
@@ -5575,13 +5598,14 @@ function palmAxis(dst,hand,dRh){let sk=null;dst.traverse(o=>{if(!sk&&o.isSkinned
   const ax=new THREE.Vector3(...v).applyQuaternion(dRh.clone().invert());ax.flat=Math.sqrt(Math.max(0,e0)/Math.max(1e-12,e1));return ax;}
 function thighRadius(dst,bone,a,b){let sk=null;dst.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.includes(bone))sk=o;});if(!sk||!a||!b)return 0;
   const bi=sk.skeleton.bones.indexOf(bone),g=sk.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1,ab=b.clone().sub(a),v=new THREE.Vector3(),ds=[];
-  for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(I.array[i*4+k]===bi)w+=W.array[i*4+k]/wn;if(w>0.6){v.fromBufferAttribute(P,i);const t=Math.max(0,Math.min(1,v.clone().sub(a).dot(ab)/ab.lengthSq()));ds.push(v.distanceTo(a.clone().addScaledVector(ab,t)));}}
+  for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(I.array[i*4+k]===bi)w+=W.array[i*4+k]/wn;if(w>0.6){v.fromBufferAttribute(P,i);const t0=v.clone().sub(a).dot(ab)/ab.lengthSq();if(t0<0||t0>0.5)continue; /* the upper half of the thigh, where the wrists pass */ds.push(v.distanceTo(a.clone().addScaledVector(ab,t0)));}}
   ds.sort((x,y)=>x-y);return ds.length?ds[Math.floor(ds.length*0.75)]:0;}
 function handTwist(clips,own,S,D,sPar,dPar,sR,dR,names,al,dst){const Q=THREE.Quaternion,idle=clips.find(c=>c.name==='idle');if(!idle)return;
   const at=(clip,M,P)=>{const ip={};for(const t of clip.tracks){const m=/^(mixamorig[^.]*?)(?:_\d+)?\.quaternion$/.exec(t.name);if(m)ip[m[1]]=t.createInterpolant();}const W={};const w=n=>{if(W[n])return W[n];const p=P[n];const l=ip[n]?new Q().fromArray(ip[n].evaluate(0)):M[n].quaternion.clone();return W[n]=(p?w(p).clone():new Q()).multiply(l);};return w;};
   for(const side of ['Left','Right']){const f='mixamorig'+side+'ForeArm',h='mixamorig'+side+'Hand';if(!al[f]||!al[f].axis||!D[h]||!S[h])continue;
     const pa=palmAxis(dst,D[h],dR[h]);if(!pa)continue;let best=0,bd=-1;
-    if(pa.flat>0.75){ /* a fist or round gauntlet has no flat palm to measure: copy the wrist turn of this model's own standing pose instead */
+    (dst.userData.round=dst.userData.round||{})[side]=pa.flat>0.6; /* recorded so the checker reads the same decision */
+    if(pa.flat>0.6){ /* not clearly flat (an open hand measures 0.4-0.5): its palm direction can't be read reliably */ /* a fist or round gauntlet has no flat palm to measure: copy the wrist turn of this model's own standing pose instead */
       if(!own||!idle)continue;const sw=at(idle,S,sPar),ow=at(own,D,dPar),goal=ow(f).clone().invert().multiply(ow(h)),Wf=sw(f).clone().multiply(sR[f].clone().invert().multiply(al[f]).multiply(dR[f]));bd=9;
       for(let th=-Math.PI;th<=Math.PI;th+=0.02){const a2=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,th));const Wh=sw(h).clone().multiply(sR[h].clone().invert().multiply(a2).multiply(dR[h]));const dd=Wf.clone().invert().multiply(Wh).angleTo(goal);if(dd<bd){bd=dd;best=th;}}
       al[h]=al[f].clone().multiply(new Q().setFromAxisAngle(al[f].axis,best));al[h].round=1;continue;}
@@ -6125,11 +6149,13 @@ document.getElementById('joinCode').addEventListener('keydown',e=>{e.stopPropaga
 document.getElementById('goBtn').addEventListener('click',()=>{
   if(H){killSprite(H.spr);}H=makeHero(S.cls);
   Object.assign(INV,{gold:60,gems:{},bag:[],stash:[],belt:{hp:2,mp:2},looted:{},ingr:{},tps:3});
-  document.getElementById('start').hidden=true;goTown();sfx('go');startIntro();
+  document.getElementById('start').hidden=true;goHouse('home');sfx('go');startIntro();
 });
 // ================= opening story: washed up on the dock =================
-const INTRO_BLACK=['"Ugh... where am I?"','Cold water. The creak of old wood. Gulls crying somewhere above.','"How did I get here? I can\'t remember anything."'],INTRO_BLACK_VO=['h_wake1','','h_wake2'];
-const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Our best folk tried to stop her. Borin the armorer went first, sure his steel could hold the halls. Then Hilda the smith, to forge a blade that could cut the dead.','Olive took her crystals down there, and old Master Wren went with his runes to break the curse. Even Gil the fishmonger rowed off to help. Not one of them came back.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','You hold that weapon like you know how to use it. Maybe the sea brought you to us for a reason.','We have a guest hut for you. Keep your things there while you help us fight the Lich Queen.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
+const INTRO_BLACK=['"Ugh... where am I?"','Rough linen. The smell of herbs and smoke. Someone groans in the dark.','"How did I get here? I can\'t remember anything."'],INTRO_BLACK_VO=['h_wake1','','h_wake2'];
+/* Sister Rowan speaks with Old Maren's recorded voice: every line Maren already recorded is reused word for word (m1-m8, m10); only n_inf and n_bed are new */
+const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Our best folk tried to stop her. Borin the armorer went first, sure his steel could hold the halls. Then Hilda the smith, to forge a blade that could cut the dead.','Olive took her crystals down there, and old Master Wren went with his runes to break the curse. Even Gil the fishmonger rowed off to help. Not one of them came back.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','You hold that weapon like you know how to use it. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
+const INTRO_VO=['m1','n_inf','m2','m3','m4','m5','m6','m7','m8','n_bed','m10'];
 let INTRO=null;
 function introEl(){return document.getElementById('intro');}
 // ================= hero preview: about 9 seconds of the real game, played by itself: basic attacks, the special, then the big special on a fresh wave =================
@@ -6165,12 +6191,12 @@ function endPreview(){const P=PREV;if(!P)return;PREV=null;S.timers=[];S.eproj=[]
   setLevel(P.lvl==='dungeon'?'town':P.lvl);camera.position.copy(P.camP);camera.quaternion.copy(P.camQ);S.banner=null;
   const bar=document.getElementById('prevBar');if(bar)bar.hidden=true;S.state='start';document.getElementById('start').hidden=false;buildStart();updateTouch();}
 function startIntro(){const el=introEl();INTRO={i:0,phase:'who',t0:performance.now()};S.state='intro';S.banner=null;
-  Object.assign(H,{x:-44.6,z:2.2,y:0,fx:1,fz:0,state:'down'});if(SET.cam==='free')CAM.yaw=0.35;camUpdate(true);
-  const n={x:-41.9,z:2.9,tx:-41.9,tz:2.9,vx:-1,pause:1e9,anim:0,col:'#5a6a7a',hat:0,skin:'#d9a07a',face:-1,fx:-1,fz:-0.2,rm:'girl',keeper:true,spr:makeSprite(512,512,256,472,2)};S.npcs.push(n);INTRO.npc=n;
-  el.hidden=false;el.classList.add('black');el.querySelector('.ibox').classList.remove('on');introWaves(true);setTimeout(()=>{if(INTRO&&INTRO.phase==='who')el.querySelector('.iwho').classList.add('on');},700);}
+  Object.assign(H,{x:-3.75,z:-2.9,y:0,fx:-1,fz:0.2,state:'down'});if(SET.cam==='free')CAM.yaw=0.35;camUpdate(true); /* you come round beside your bed in the Infirmary, Sister Rowan standing over you */
+  if(S.hnpc){S.hnpc.fx=-0.6;S.hnpc.fz=-0.8;}INTRO.npc=null;
+  el.hidden=false;el.classList.add('black');el.querySelector('.ibox').classList.remove('on');setTimeout(()=>{if(INTRO&&INTRO.phase==='who')el.querySelector('.iwho').classList.add('on');},700);}
 function introShow(){const el=introEl(),tx=el.querySelector('.itxt'),bx=el.querySelector('.ibox');
   if(INTRO.phase==='black'){tx.classList.remove('on');setTimeout(()=>{if(!INTRO)return;tx.textContent=INTRO_BLACK[INTRO.i];tx.classList.add('on');const v=INTRO_BLACK_VO[INTRO.i];if(v)voPlay(v+'_'+(H.sex==='f'?'f':'m'));},INTRO.i?450:700);}
-  else{tx.classList.remove('on');bx.classList.add('on');bx.querySelector('p').textContent=INTRO_TALK[INTRO.i].replace('{n}',H.name||HEROES[H.cls].name);voPlay('m'+(INTRO.i+1));}}
+  else{tx.classList.remove('on');bx.classList.add('on');bx.querySelector('p').textContent=INTRO_TALK[INTRO.i].replace(/\{n\}/g,H.name||HEROES[H.cls].name);voPlay(INTRO_VO[INTRO.i]);}}
 function introNext(){if(!INTRO||performance.now()-INTRO.t0<500)return;INTRO.t0=performance.now();const el=introEl();
   if(INTRO.phase==='black'){if(++INTRO.i<INTRO_BLACK.length){introShow();return;}
     el.querySelector('.itxt').classList.remove('on');introWakeUp();return;}
@@ -6182,11 +6208,11 @@ function introWake(){if(!INTRO||INTRO.phase!=='who'||!INTRO.sex)return;const el=
 function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';INTRO.i=0;const t0=performance.now();
   // stay dark until the chosen body has loaded, so the old model never flashes up
   const go=()=>{if(!INTRO)return;if(performance.now()-t0<9000&&(loadReal(H.cls)!=='ready'||animState!=='ready')){setTimeout(go,250);return;}el.classList.remove('black');
-    setTimeout(()=>{if(!INTRO)return;H.state='ok';H.fx=1;H.fz=0.25;INTRO.phase='talk';introShow();},2200);};go();}
+    setTimeout(()=>{if(!INTRO)return;H.state='ok';H.fx=0.6;H.fz=0.8;INTRO.phase='talk';introShow();},2200);};go();}
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
-  Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Sumera',text:'Town of Grimfall',t:170};camUpdate(true);updateTouch();save();
-  schedule(120,()=>toast(INV.gift?'Press H to change your name or look. The guest hut is the first one across the street. Keep your things there.':'Old Maren sent you to the guards at the east gate. Follow the path east.'));}
+  Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
+  schedule(120,()=>toast(INV.gift?'Your bed and your chest are here in the Infirmary. Walk out the door to go into town.':'Sister Rowan sent you to Captain Jordan. Walk out the door, then follow the path east to the gate.'));}
 function introWaves(on){try{if(!on){if(INTRO_W){const w=INTRO_W;INTRO_W=null;w.g.gain.setTargetAtTime(0,AC.currentTime,0.6);setTimeout(()=>{try{w.src.stop();}catch(e){}},2500);}return;}
   if(muted)return;musStart();const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
   const b=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=v*0.97+(Math.random()*2-1)*0.03;d[i]=v*6;}src.buffer=b;src.loop=true;
@@ -6195,7 +6221,7 @@ let INTRO_W=null;
 document.getElementById('intro').addEventListener('click',e=>{if(e.target.id==='introSkip'){endIntro();return;}if(e.target.closest('.iwho')){const b=e.target.closest('[data-sex]');if(b)introPick(b.dataset.sex);else if(e.target.id==='introWake')introWake();return;}introNext();});
 addEventListener('keydown',e=>{if(!INTRO)return;if(INTRO.phase==='who'&&e.key!=='Escape'){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();introWake();}return;}if(e.key==='Enter'||e.key===' '||e.key==='j'||e.key==='J'){e.preventDefault();e.stopPropagation();introNext();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endIntro();}},true);
 
-document.getElementById('contBtn').addEventListener('click',()=>{if(loadGame()){document.getElementById('start').hidden=true;goTown();sfx('go');}});
+document.getElementById('contBtn').addEventListener('click',()=>{if(loadGame()){document.getElementById('start').hidden=true;wakeInBed();S.banner={top:'Grimfall',text:'The Infirmary',t:150};sfx('go');}});
 document.getElementById('bBag').addEventListener('click',()=>{if(S.state==='play')openInv();});
 document.getElementById('bHero').addEventListener('click',()=>{if(S.state==='play')openHero();});
 // ================= accounts, age groups and cloud saves (Supabase) =================
@@ -6345,7 +6371,7 @@ document.getElementById('styleOpt').addEventListener('click',()=>{SET.style={'3d
 document.getElementById('bSet').addEventListener('click',()=>{if(S.state==='play')openSettings();else if(S.state==='settings')closeSettings();});
 document.getElementById('bCam').addEventListener('click',()=>{toggleCam();});
 document.getElementById('retryBtn').addEventListener('click',()=>{document.getElementById('dead').hidden=true;goDungeon(S.floor);});
-document.getElementById('townBtn').addEventListener('click',()=>{document.getElementById('dead').hidden=true;goTown(GATE_SPOT);});
+document.getElementById('townBtn').addEventListener('click',()=>{document.getElementById('dead').hidden=true;wakeInBed(WAKE_LINES[Math.floor(Math.random()*WAKE_LINES.length)]);});
 function toggleMute(){muted=!muted;document.getElementById('bSound').textContent='Sound: '+(muted?'off':'on');}
 document.getElementById('bSound').addEventListener('click',toggleMute);
 {const bm=document.getElementById('bMusic');const lb=()=>bm.textContent='Music: '+(SET.music===false?'off':'on');lb();bm.addEventListener('click',()=>{SET.music=SET.music===false;saveSet();lb();musStart();});}
