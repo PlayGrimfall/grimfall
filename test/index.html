@@ -1480,7 +1480,9 @@ function giveBow(R){const E=REALS.erika&&REALS.erika.gltf.scene;if(!E)return;let
   const li=bow.skeleton.bones.findIndex(b=>/LeftHand(_\d+)?$/.test(b.name));if(li<0)return;
   const geo=bow.geometry.clone();geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.applyMatrix4(new THREE.Matrix4().copy(bow.skeleton.boneInverses[li]).multiply(bow.bindMatrix));
   const mat=(Array.isArray(bow.material)?bow.material[0]:bow.material).clone();mat.skinning=false;const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.frustumCulled=false;
-  let lh=null;R.model.traverse(o=>{if(!lh&&o.isBone&&/LeftHand(_\d+)?$/.test(o.name))lh=o;});if(lh){lh.add(m);R.mats.push(mat);}}
+  let lh=null;R.model.traverse(o=>{if(!lh&&o.isBone&&/LeftHand(_\d+)?$/.test(o.name))lh=o;});if(lh){lh.add(m);R.mats.push(mat);
+    /* size the bow by the world, not by the bone: new rigs measure in meters, the old ones in centimeters */
+    R.root.updateMatrixWorld(true);geo.computeBoundingBox();const bb=geo.boundingBox,len=Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z),ws=lh.getWorldScale(new THREE.Vector3()).x;if(len>0&&ws>0)m.scale.setScalar(1.25/(len*ws));}}
 // Captain Jordan wears the hero's paladin plate: bind the armor file's pieces to her own bones
 function giveArmor(R,arm){const AR=REALS[arm];if(!AR||AR.state!=='ready')return;const bones={};R.model.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});
   const ac=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(AR.gltf.scene):AR.gltf.scene,list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
@@ -5240,7 +5242,7 @@ function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null
     if(o.userData.cardArm&&mi.tierLook&&o.material.map){o.material.color.setHex(mi.cloth?0xffffff:armL.c);o.material.emissive.setHex(armL.e);o.material.emissiveIntensity=armL.i*0.7;}}});
   // like the hero in the world: each armor piece shows once it is worn (the start screen shows the whole set)
   if(mi.slots){const on=eq||{helm:1,armor:1,hands:1,feet:1};m.traverse(o=>{if(!o.isMesh)return;const r=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name);if(r)o.visible=r[1]==='arm'?!!on[r[2]]:(!on[r[2]]||(mi.keepHead&&r[2]==='helm'));});}
-  const mx=new THREE.AnimationMixer(m);const cl=(ANIMS||[]).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk};}
+  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk};}
 function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
   const RC=cardReal(cls);if(RC){for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=k===cls;if(PFIG)PFIG.root.visible=false;
     RC.root.rotation.y=ang;RC.mx.setTime((performance.now()/1000)%10);const hh=RC.h;PR.setPixelRatio(1);PR.setSize(cv.width,cv.height,false);PC.aspect=1;PC.fov=27;PC.position.set(0,hh*0.56,hh*2.75);PC.lookAt(0,hh*0.5,0);PC.updateProjectionMatrix();PR.render(PS,PC);
@@ -5274,8 +5276,8 @@ const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return
   for(let i=0;i<a.length;i+=4){const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);if(mx<30||r!==mx)continue;const s=(mx-mn)/mx;if(s<0.5||(gg-b)>(mx-mn)*0.45)continue;const v=mx*0.78;a[i]=v*0.52;a[i+1]=v*0.22;a[i+2]=v*0.86;}
   g.putImageData(d,0,0);const nt=new THREE.CanvasTexture(c);nt.flipY=t.flipY;nt.encoding=t.encoding;nt.wrapS=t.wrapS;nt.wrapT=t.wrapT;nt.anisotropy=t.anisotropy;HOODT.set(t,nt);HOODR.set(nt,t);return nt;}
 const hoodSwap=(o,mi)=>{if(!/^body_/.test(o.name)||!o.material||!o.material.map)return;const base=HOODR.get(o.material.map)||o.material.map,want=mi.hood?hoodMap(base):base;if(o.material.map!==want){o.material.map=want;o.material.needsUpdate=true;}};
-const modelInfo=(cls,h)=>{const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,animState='none';
-function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
+const modelInfo=(cls,h)=>{const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,ANIMG=null,animState='none';
+function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations;ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
   if(animState==='fail')return 'fail';
   if(!fOverride){const m=modelInfo(cls||(H&&H.cls)||S.cls);if(m.arm){const a=loadReal(null,m.f),b=loadReal(null,m.arm);return a==='ready'&&b==='loading'?'loading':a;}}
   const mi=fOverride?{f:fOverride}:modelInfo(cls||(H&&H.cls)||S.cls);const REAL=REALS[mi.f]||(REALS[mi.f]={state:'none'});
@@ -5557,6 +5559,25 @@ function pinBackSword(R){R.model.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.us
   const ax=-0.36,ay=1.8,bx=0.33,by=0.55,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
   for(let i=0;i<P.count;i++){if(P.getZ(i)>-0.15)continue;const x=P.getX(i),y=P.getY(i),t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)),ex=ax+dx*t-x,ey=ay+dy*t-y;if(ex*ex+ey*ey>0.07*0.07)continue;si.setXYZW(i,sp,0,0,0);sw.setXYZW(i,1,0,0,0);}
   si.needsUpdate=sw.needsUpdate=true;g.userData.pinned=true;});}
+/* Rigs made in the Creation Station rest with their spine and limbs tilted differently from the rig the shared moves were recorded on.
+   Played straight, every bend lands on top of that tilt and the back folds. Here each move is turned into the same pose, measured from the rig's own rest. */
+function retargetRest(clips,dst){if(!ANIMG||!clips||!clips.length)return clips;const Q=THREE.Quaternion;
+  const S={},D={};ANIMG.traverse(o=>{if(o.name&&/^mixamorig/.test(o.name)&&!/_\d+$/.test(o.name))S[o.name]=o;});dst.traverse(o=>{if(o.isBone&&/^mixamorig/.test(o.name))D[o.name.replace(/_\d+$/,'')]=o;});
+  const sp='mixamorigSpine2';if(!S[sp]||!D[sp]||S[sp].quaternion.angleTo(D[sp].quaternion)<0.25)return clips; /* this rig already rests like the recording rig */
+  const names=Object.keys(D).filter(n=>S[n]),par=(M,o)=>{let p=o.parent;while(p&&!(p.name&&M[p.name.replace(/_\d+$/,'')]===p))p=p.parent;return p?p.name.replace(/_\d+$/,''):null;};
+  const sPar={},dPar={};for(const n in S)sPar[n]=par(S,S[n]);for(const n of names)dPar[n]=par(D,D[n]);
+  const rest=(M,P,n,c)=>{if(c[n])return c[n];const p=P[n];return c[n]=(p?rest(M,P,p,c).clone():new Q()).multiply(M[n].quaternion);};
+  const sR={},dR={};for(const n in S)rest(S,sPar,n,sR);for(const n of names)rest(D,dPar,n,dR);
+  const off={};for(const n of names)off[n]=sR[n].clone().invert().multiply(dR[n]);
+  return clips.map(c=>{const qt={},other=[];for(const t of c.tracks){const m=/^(mixamorig[^.]*?)(?:_\d+)?\.quaternion$/.exec(t.name);if(m&&S[m[1]])qt[m[1]]=t;else other.push(t);}
+    const ref=qt.mixamorigHips||Object.values(qt)[0];if(!ref)return c;const times=ref.times,out={};for(const n of names)out[n]=new Float32Array(times.length*4);
+    const ip={};for(const n in qt)ip[n]=qt[n].createInterpolant();const sW={},q=new Q(),tmp=new Q();
+    for(let k=0;k<times.length;k++){const tm=times[k];for(const n in sW)delete sW[n];
+      const sw=n=>{if(sW[n])return sW[n];const p=sPar[n];const loc=ip[n]?tmp.fromArray(ip[n].evaluate(tm)).clone():S[n].quaternion.clone();return sW[n]=(p?sw(p).clone():new Q()).multiply(loc);};
+      const dW={};const dw=n=>{if(dW[n])return dW[n];return dW[n]=sw(n).clone().multiply(off[n]);};
+      for(const n of names){const p=dPar[n];q.copy(p?dw(p):new Q()).invert().multiply(dw(n)).normalize();q.toArray(out[n],k*4);}}
+    const tracks=other.filter(t=>!/\.quaternion$/.test(t.name));for(const n of names)tracks.push(new THREE.QuaternionKeyframeTrack(D[n].name+'.quaternion',times,out[n]));
+    return new THREE.AnimationClip(c.name,c.duration,tracks);});}
 function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf='';const hips=[];REAL.gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const b of o.skeleton.bones)if(/Hips(_\d+)?$/.test(b.name)&&b.name.length<30)hips.push(b.name);});
   {const hn=hips.find(n=>/Hips$/.test(n))||hips[0];if(hn){const m=/^(.*)Hips(_\d+)?$/.exec(hn);pre=m[1];suf=m[2]||'';}} // skinned bones decide; a plain Hips wins (files with copied skeletons are rebound to it), else the only one there is, like a skeleton's Hips_2
   // aim the shared Mixamo clips at this rig's bone names (some skeletons were exported with a prefix, or a _2 on every bone)
@@ -5575,6 +5596,7 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
   {const run=REAL.clips.find(c=>c.name==='run'),ht=run&&run.tracks.find(t=>/Hips[^.]*\.position$/.test(t.name));
    if(ht){let a=0;for(let i=1;i<ht.values.length;i+=3)a+=ht.values[i];a/=ht.values.length/3;const K={};for(const [sx,hv] of hipN){const k=hv.position.y/a;if(k>0&&(k<0.2||k>5))K[pre+'Hips'+sx]=k;}
      if(Object.keys(K).length)REAL.clips=REAL.clips.map(c=>{const n=c.clone();for(const t of n.tracks){const k=K[t.name.split('.')[0]];if(k&&/\.position$/.test(t.name))t.values=Float32Array.from(t.values,v=>v*k);}return n;});}}
+  REAL.clips=retargetRest(REAL.clips,REAL.gltf.scene);
   return REAL.clips;}
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
