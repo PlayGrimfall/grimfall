@@ -4271,7 +4271,8 @@ function buildHouses(){
         let tn=0;const cas=(x,z)=>{const iron=tn===1||tn===2;tn++;const top=iron?0.95:0.874;smesh(iron?'igemtab2':'igemtab',g,x,top/2,z,1.6,iron?Math.PI/2:0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);}); /* the user's two glass-topped display tables, crossed from corner to corner */
           for(let k=0;k<5;k++)crys(GK[ci++%GK.length],x-0.56+k*0.28,top+0.146,z+rnd(-.12,.12),0.34,rnd(0,6.28));cols.push([x-0.8,x+0.8,z-0.45,z+0.45]);};
         cas(-4.4,-0.6);cas(4.4,-0.6);cas(-4.4,1.8);cas(4.4,1.8);glowL(0,2.6,0,0xc8a0ff,1.0,10);
-        for(let k=0;k<GK.length;k++){const s=0.85+(k%3)*0.15;crys(GK[k],-5.85+k*1.3,s/2,-4.3,s,k*0.7);} /* one big crystal of every kind along the back wall */
+        {let gi=0;for(const [x,iron,n] of [[-4.3,0,4],[0,1,3],[4.3,0,3]]){const top=iron?0.95:0.874;smesh(iron?'igemtab2':'igemtab',g,x,top/2,-4.2,1.6,iron?Math.PI/2:0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([x-0.8,x+0.8,-4.75,-3.65]);
+          for(let k=0;k<n;k++)crys(GK[gi++],x+(k-(n-1)/2)*0.38,top+0.19,-4.2,0.44,k*0.7);}} /* one bigger crystal of every kind, on three tables along the back wall */
       } else {
         sign('RUNES & MAGIC','#9dff8a');counter(3.6);shelf(-4.6,-4.4);shelf(4.6,-4.4);
         const cau=new THREE.Group();cau.position.set(-3.4,0,1.4);cau.add(mesh(new THREE.SphereGeometry(0.6,14,10,0,Math.PI*2,Math.PI*0.35,Math.PI*0.65),lam({color:0x2a2a30}),0,0.65,0));
