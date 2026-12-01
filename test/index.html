@@ -4265,6 +4265,7 @@ function buildHouses(){
         for(let k=0;k<3;k++){const sh=mesh(new THREE.CylinderGeometry(0.5,0.5,0.08,18),lam({color:[0xc9a03a,0x5a2a7a,0x2a4a3a][k]}),6.2-0.08,2.3,-2+k*1.9,true,false);sh.rotation.z=Math.PI/2;g.add(sh);}
       } else if(hd.id==='gems'){
         sign('CRYSTALS & JEWELS','#d8a8ff');smesh('igemctr2',g,-1.15,0.748,-2.3,1.5,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([-1.87,-0.43,-2.69,-1.91]); /* the user's crystal counter, shelves to the customer; Olive stands beside it */
+        smesh('igemctr3',g,1.15,0.748,-2.3,1.5,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([0.55,1.75,-2.69,-1.91]); /* and the iron cabinet on her other side */
         const cols8=Object.values(GEMS).map(gm=>new THREE.Color(gm.c)),GK=Object.keys(GEMS);let ci=0;
         /* the user's crystals: one model per stone, lit from inside in its own color */
         const crys=(k,x,y,z,s,ry)=>smesh('cr_'+k,g,x,y,z,s,ry,m=>{const mt=m.material;mt.metalness=0.1;mt.roughness=0.25;mt.emissive=new THREE.Color(GEMS[k].c);if(mt.map)mt.emissiveMap=mt.map;mt.emissiveIntensity=k==='tourmaline'?0.15:0.4;m.castShadow=false;});
