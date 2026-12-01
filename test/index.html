@@ -4238,9 +4238,9 @@ function buildHouses(){
       spots.push({x:-4.6,z:2.5,r:1.5,y:1.8,label:'Use your workbench',act:showCraft});
       spots.push({x:-3.7,z:-3.4,r:1.4,y:1.6,label:'Rest in your bed',act:rest},{x:-4.9,z:-0.9,r:1.5,y:1.8,label:'Open your storage chest',act:showStash});
     } else if(hd.id==='baker'){
-      smesh('ioven',g,3.4,1.1,-3.85,2.2,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([2.5,4.3,-4.7,-3.0]); /* the user's bread oven, where the fireplace was */
-      smesh('ifire',g,3.4,0.25,-3.3,0.5,0,ovenFire); /* the user's fire, in the firebox at the bottom of the oven */
-      {const f=new THREE.Sprite(M.flame);const L=new THREE.PointLight(0xff9a40,1.8,12,2);L.position.set(3.4,0.45,-2.4);g.add(L);FLAMES.push({f,L,base:1.8,ph:1.3});}
+      for(const ox of [3.4,0.9]){smesh('ioven',g,ox,1.1,-3.85,2.2,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([ox-0.9,ox+0.9,-4.7,-3.0]); /* two of the user's bread ovens along the back wall */
+        smesh('ifire',g,ox,0.25,-3.6,0.5,0,ovenFire); /* each with the user's fire deep in its firebox */
+        const f=new THREE.Sprite(M.flame),L=new THREE.PointLight(0xff9a40,1.3,10,2);L.position.set(ox,0.45,-2.5);g.add(L);FLAMES.push({f,L,base:1.3,ph:ox});}
       table(0,0.2,2.4,1.2);for(let k=0;k<3;k++)g.add(mesh(new THREE.SphereGeometry(0.17,10,8),lam({color:0xc98a4a}),-0.4+k*0.4,0.95,0.2+(k%2)*0.15,false,false)).scale.set(1.4,0.7,1);
       for(const [x,z] of [[-5.2,0.8],[-5.2,1.8],[-4.3,1.3]]){g.add(mesh(new THREE.SphereGeometry(0.45,10,8),lam({color:0xd9c49c}),x,0.4,z)).scale.set(1,1.1,1);cols.push([x-0.4,x+0.4,z-0.4,z+0.4]);}
       shelf(-2.6,-4.4);stool(-1,1.3);candle(0.75,0.86,0.0);
