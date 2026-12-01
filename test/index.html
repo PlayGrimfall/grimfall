@@ -4266,8 +4266,8 @@ function buildHouses(){
       } else if(hd.id==='gems'){
         sign('CRYSTALS & JEWELS','#d8a8ff');counter(3.6);
         const cols8=Object.values(GEMS).map(gm=>new THREE.Color(gm.c)),GK=Object.keys(GEMS);let ci=0;
-        /* the user's crystals: one model per stone (Smoky Quartz is the clear crystal tinted smoky), lit from inside in its own color */
-        const crys=(k,x,y,z,s,ry)=>smesh(k==='smoky'?'cr_diamond':'cr_'+k,g,x,y,z,s,ry,m=>{if(k==='smoky'){m.material=m.material.clone();m.material.color.set(GEMS.smoky.c);}const mt=m.material;mt.metalness=0.1;mt.roughness=0.25;mt.emissive=new THREE.Color(GEMS[k].c);if(mt.map)mt.emissiveMap=mt.map;mt.emissiveIntensity=k==='tourmaline'?0.15:0.4;m.castShadow=false;});
+        /* the user's crystals: one model per stone, lit from inside in its own color */
+        const crys=(k,x,y,z,s,ry)=>smesh('cr_'+k,g,x,y,z,s,ry,m=>{const mt=m.material;mt.metalness=0.1;mt.roughness=0.25;mt.emissive=new THREE.Color(GEMS[k].c);if(mt.map)mt.emissiveMap=mt.map;mt.emissiveIntensity=k==='tourmaline'?0.15:0.4;m.castShadow=false;});
         const cas=(x,z)=>{g.add(mesh(new THREE.BoxGeometry(1.6,0.9,0.9),M.wood,x,0.45,z));g.add(mesh(new THREE.BoxGeometry(1.5,0.5,0.8),new THREE.MeshStandardMaterial({color:0xcfe9ff,transparent:true,opacity:0.18,roughness:0.05,metalness:0.1,depthWrite:false}),x,1.15,z,false,false));
           for(let k=0;k<5;k++)crys(GK[ci++%GK.length],x-0.56+k*0.28,1.07,z+rnd(-.12,.12),0.34,rnd(0,6.28));cols.push([x-0.8,x+0.8,z-0.45,z+0.45]);};
         cas(-4.4,-0.6);cas(4.4,-0.6);cas(-4.4,1.8);cas(4.4,1.8);glowL(0,2.6,0,0xc8a0ff,1.0,10);
