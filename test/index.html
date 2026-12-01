@@ -4240,6 +4240,7 @@ function buildHouses(){
       const cloth=canvasTex(64,64,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=['#a463f2','#e1b23d','#3a8a9a','#e8344e'][i%4];c.fillRect(0,i*8,w,8);}});loom.add(mesh(new THREE.PlaneGeometry(1.8,1.4),lam({map:cloth,side:THREE.DoubleSide}),0,1.3,0.02,false,false));g.add(loom);cols.push([1.4,3.8,-3.6,-2.8]);
       for(let k=0;k<6;k++)g.add(mesh(new THREE.SphereGeometry(0.2,10,8),lam({color:[0xa463f2,0xe1b23d,0x3a8a9a,0xe8344e,0x6ab04a,0xf2a6c8][k]}),4.4+(k%3)*0.4,0.2+(k>2?0.35:0),2.6+(k%2)*0.3));
       shelf(5.6,0.2);desk(-1.4,1.6);stool(-2.4,2.4);
+      smesh('isofa',g,-3.6,0.67,-1.7,1.5,Math.PI,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-4.35,-2.85,-2.22,-1.18]); /* the user's red loveseat, facing the fire */
     } else if(hd.shop){
       const counter=(w=4.4)=>{g.add(mesh(new THREE.BoxGeometry(w,0.85,0.8),M.wood,0,0.425,-1.6));g.add(mesh(new THREE.BoxGeometry(w+0.2,0.1,0.95),lam({color:0x5a3a22}),0,0.9,-1.6));cols.push([-w/2,w/2,-2.0,-1.2]);};
       const sign=(txt,col)=>{const t=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#2a1a10';c.fillRect(0,0,w,h);c.strokeStyle='#c9a03a';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.fillStyle=col;c.font='700 58px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);});g.add(mesh(new THREE.PlaneGeometry(3.2,0.8),lam({map:t}),0,3.5,-4.72,false,false));};
