@@ -3719,7 +3719,7 @@ const HOUSE_PROPS={
  home:[['stash',-4.9,-1.55]], // at the foot of your bed
  baker:[['pot',-4.9,-3.4],['pot',-4.1,-3.6],['pot',4.9,3.0]],
  sailor:[['chest',4.3,-3.4,{loot:sailorLoot}],['pot',-4.9,3.3],['barrel',-4.9,-3.3]],
- weaver:[['pot',4.9,-3.5],['pot',-5.8,4.2]],
+ weaver:[['pot',5.85,-4.25],['pot',-5.8,4.2]],
  empty:[['chest',-3.6,-3.4,{loot:emptyLoot,fancy:true}],['pot',4.6,-3.5],['pot',5.0,-2.6],['pot',-4.9,3.3],['barrel',4.8,3.1],['barrel',-1.2,-3.5]],
 };
 const SHOP_IDS=['smith','armory','gems','magic'];
@@ -4241,8 +4241,9 @@ function buildHouses(){
       smesh('isofa',g,-5.75,0.67,-1.0,1.5,Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-6.3,-5.2,-1.75,-0.25]); /* the user's red loveseat, back to the left wall */
       smesh('ibench',g,-4.45,0.268,-1.0,1.4,Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-4.78,-4.12,-1.7,-0.3]); /* its matching bench in front of it */
       smesh('ibed',g,-5.2,0.528,2.2,2.2,Math.PI/2);cols.push([-6.3,-4.1,1.5,2.9]); /* Nell's own bed, headboard to the wall */
-      smesh('iclothrack',g,5.85,1.0,-1.6,2.0,Math.PI,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([5.4,6.3,-2.55,-0.65]); /* the user's rack of cloth bolts, against the right wall */
-      smesh('iclothrack2',g,2.6,1.0,-4.15,2.0,-Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([1.8,3.4,-4.7,-3.6]); /* her second rack, against the back wall where the loom stood */
+      for(const z of [-1.6,0.4]){smesh('iclothrack',g,5.85,1.0,z,2.0,Math.PI,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([5.4,6.3,z-0.95,z+0.95]);} /* two of the user's racks of cloth bolts, against the right wall */
+      for(const x of [2.6,4.3]){smesh('iclothrack2',g,x,1.0,-4.15,2.0,-Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([x-0.8,x+0.8,-4.7,-3.6]);} /* and two of her other racks, against the back wall where the loom stood */
+      smesh('idyerack',g,-0.6,0.815,-4.36,1.8,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-1.5,0.3,-4.7,-4.0]); /* the user's shelf of dye bottles, between the fire and the racks */
     } else if(hd.shop){
       const counter=(w=4.4)=>{g.add(mesh(new THREE.BoxGeometry(w,0.85,0.8),M.wood,0,0.425,-1.6));g.add(mesh(new THREE.BoxGeometry(w+0.2,0.1,0.95),lam({color:0x5a3a22}),0,0.9,-1.6));cols.push([-w/2,w/2,-2.0,-1.2]);};
       const sign=(txt,col)=>{const t=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#2a1a10';c.fillRect(0,0,w,h);c.strokeStyle='#c9a03a';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.fillStyle=col;c.font='700 58px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);});g.add(mesh(new THREE.PlaneGeometry(3.2,0.8),lam({map:t}),0,3.5,-4.72,false,false));};
