@@ -2594,7 +2594,7 @@ function screenFace(fx,fz,cur){const d=fx*Math.cos(CAM.yawC)-fz*Math.sin(CAM.yaw
 const S={floor:0,eproj:[],level:'town',state:'start',frame:0,enemies:[],npcs:[],pickups:[],props:[],proj:[],parts:[],texts:[],fx:[],timers:[],queue:[],
   wave:0,waves:[],gold:0,banner:null,boss:null,shake:0,hitStop:0,exitOpen:false,kills:0,near:null,cls:'barbarian'};
 let H=null;
-const CAM={yaw:0.35,pitch:0.48,dist:12.5,distD:14,distB:4.6,yawC:0,pitchC:0.4,distC:13,tx:0,ty:1.3,tz:0};
+const CAM={yaw:0.35,pitch:0.48,dist:12.5,distD:14,distB:7.5,yawC:0,pitchC:0.4,distC:13,tx:0,ty:1.3,tz:0};
 function camMode(){return S.level==='dungeon'&&SET.cam!=='behind'?'diablo':SET.cam;}
 const U=0.019;
 const EN={
@@ -2764,7 +2764,7 @@ function msInput(r){
     if(dist<0.3||MS.stuck>12){if(!MS.down){MS.tx=null;if(S.near&&dist<3.5)r.attack=true;}return;} // arrived: use a door or talk if one is right here
     r.mv=[dx/dist,dz/dist];}
 }
-glc.addEventListener('wheel',e=>{const m=camMode();if(m==='side'||S.state!=='play')return;e.preventDefault();if(m==='behind')CAM.distB=clamp(CAM.distB+e.deltaY*0.006,2.2,9);else if(m==='diablo')CAM.distD=clamp(CAM.distD+e.deltaY*0.01,11,24);else CAM.dist=clamp(CAM.dist+e.deltaY*0.01,6,19);},{passive:false});
+glc.addEventListener('wheel',e=>{const m=camMode();if(m==='side'||S.state!=='play')return;e.preventDefault();if(m==='behind')CAM.distB=clamp(CAM.distB+e.deltaY*0.006,2.2,14);else if(m==='diablo')CAM.distD=clamp(CAM.distD+e.deltaY*0.01,11,24);else CAM.dist=clamp(CAM.dist+e.deltaY*0.01,6,19);},{passive:false});
 
 // ================= fx helpers =================
 function addPart(o){const p=Object.assign({x:0,y:0,z:0,vx:0,vy:0,vz:0,g:0.006,life:30,size:0.06,color:'#fff',kind:'dot',drag:0.96,grow:0},o);p.max=p.life;S.parts.push(p);}
@@ -3408,7 +3408,7 @@ function isUpgrade(it){return it.type==='gear'&&gearScore(it)>gearScore(worn(it.
 function pushStack(arr,it,max){if(it.type==='goods'){const s0=arr.find(o=>o.type==='goods'&&o.n===it.n&&(o.q||1)+(it.q||1)<=STACK);if(s0){s0.q=(s0.q||1)+(it.q||1);return true;}}if(arr.length>=max)return false;arr.push(it);return true;}
 function addToBag(it){return pushStack(INV.bag,it,BAG_MAX);}
 const TAP2={i:-1,t:0};
-function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.kind,cur=H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum};
+function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.kind,cur=H[k]&&H[k].none?null:H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum};
   if(cur)INV.bag[i]={type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum};else{INV.bag.splice(i,1);invSel=null;}recalc(H);sfx('chest');}
 function unequip(k){if(!EXTRA.includes(k)||!H[k])return;if(INV.bag.length>=BAG_MAX){toast('Your bag is full.');return;}const cur=H[k];INV.bag.push({type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum});H[k]=null;recalc(H);sfx('door');}
 function gearLines(it){const k=it.kind,out=[];
@@ -4200,13 +4200,13 @@ function buildHouses(){
     for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
     const rug=mesh(new THREE.PlaneGeometry(4.2,2.6),lam({map:TX.rug,color:dusty?0x8a8070:0xffffff}),0,0.02,0.4,false,true);rug.rotation.x=-Math.PI/2;g.add(rug);
     g.add(new THREE.AmbientLight(dusty?0x2a2830:0x4a3a30,dusty?0.55:0.65));g.add(new THREE.HemisphereLight(0xffd8a8,0x2a2020,dusty?0.2:0.35));
-    const fireplace=(x)=>{g.add(mesh(new THREE.BoxGeometry(2.4,2.6,0.9),M.stone,x,1.3,-4.4));g.add(mesh(new THREE.BoxGeometry(1.4,1.1,0.1),new THREE.MeshBasicMaterial({color:0x140c08}),x,0.6,-3.94,false,false));
-      g.add(mesh(new THREE.BoxGeometry(2.7,0.2,1.1),M.stone,x,2.65,-4.35));g.add(mesh(new THREE.BoxGeometry(1.2,1.6,0.7),M.stone,x,3.5,-4.55));
+    const fireplace=(x,bare)=>{g.add(mesh(new THREE.BoxGeometry(2.4,2.6,0.9),M.stone,x,1.3,-4.4));g.add(mesh(new THREE.BoxGeometry(1.4,1.1,0.1),new THREE.MeshBasicMaterial({color:0x140c08}),x,0.6,-3.94,false,false));
+      if(!bare)g.add(mesh(new THREE.BoxGeometry(2.7,0.2,1.1),M.stone,x,2.65,-4.35)); /* the mantel shelf (left off in the Infirmary) */g.add(mesh(new THREE.BoxGeometry(1.2,1.6,0.7),M.stone,x,3.5,-4.55));
       for(const a of [-0.25,0.25]){const lg=mesh(new THREE.CylinderGeometry(0.1,0.1,1,6),M.wood,x,0.22,-4.2);lg.rotation.z=Math.PI/2;lg.rotation.y=a;g.add(lg);}
       if(!dusty){const f=new THREE.Sprite(M.flame);f.scale.set(0.8,1.0,1);f.position.set(x,0.75,-4.1);g.add(f);const gl=new THREE.Sprite(M.glow);gl.scale.set(3.4,3.4,1);gl.position.set(x,0.8,-3.9);g.add(gl);
         const L=new THREE.PointLight(0xff9a40,1.9,14,2);L.position.set(x,1.2,-3.2);g.add(L);FLAMES.push({f,L,base:1.9,ph:Math.random()*9});}
       cols.push([x-1.3,x+1.3,-5,-3.9]);};
-    const table=(x,z,w=1.9,d=1.1)=>{g.add(mesh(new THREE.BoxGeometry(w,0.12,d),M.wood,x,0.85,z));for(const a of [-1,1])for(const b of [-1,1])g.add(mesh(new THREE.BoxGeometry(0.1,0.82,0.1),M.wood,x+a*(w/2-0.12),0.41,z+b*(d/2-0.12)));cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);};
+    const table=(x,z,w=1.9,d=1.1)=>{const lx=w>=d;smesh('itable',g,x,0.432,z,1.6,lx?Math.PI/2:0);cols.push(lx?[x-0.8,x+0.8,z-0.5,z+0.5]:[x-0.5,x+0.5,z-0.8,z+0.8]);}; /* the user's own table, top at 0.86 */
     const stool=(x,z)=>{g.add(mesh(new THREE.CylinderGeometry(0.26,0.24,0.08,10),M.wood,x,0.5,z));for(let k=0;k<3;k++){const a=k*2.1;g.add(mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,5),M.wood,x+Math.cos(a)*0.16,0.25,z+Math.sin(a)*0.16));}};
     const bed=(x,z,col)=>{g.add(mesh(new THREE.BoxGeometry(1.5,0.45,2.5),M.wood,x,0.3,z));g.add(mesh(new THREE.BoxGeometry(1.35,0.22,2.3),lam({color:0xefe6d0}),x,0.62,z));
       g.add(mesh(new THREE.BoxGeometry(1.4,0.16,1.5),lam({color:col}),x,0.74,z+0.45));g.add(mesh(new THREE.BoxGeometry(0.9,0.2,0.45),lam({color:0xffffff}),x,0.8,z-0.85));g.add(mesh(new THREE.BoxGeometry(1.5,1.1,0.12),M.wood,x,0.7,z-1.25));cols.push([x-0.75,x+0.75,z-1.3,z+1.25]);};
@@ -4215,7 +4215,7 @@ function buildHouses(){
     const candle=(x,y,z)=>{g.add(mesh(new THREE.CylinderGeometry(0.05,0.05,0.22,6),lam({color:0xf2ead8}),x,y+0.11,z,false,false));const f=new THREE.Sprite(M.flame);f.scale.set(0.12,0.2,1);f.position.set(x,y+0.3,z);g.add(f);const gl=new THREE.Sprite(M.glow);gl.scale.set(1.1,1.1,1);gl.position.set(x,y+0.3,z);g.add(gl);};
     if(hd.id==='home'){
       /* the Infirmary: your bed (back left, your chest at its foot), beds for the wounded, the Creation Station table and shelf */
-      fireplace(-0.6);
+      fireplace(-0.6,1);
       for(const b of INF_BEDS){smesh('ibed',g,b.x,0.528,b.z,2.2,b.ry);cols.push(b.ry?[b.x-1.1,b.x+1.1,b.z-0.7,b.z+0.7]:[b.x-0.7,b.x+0.7,b.z-1.1,b.z+1.1]);}
       smesh('itable',g,1.7,0.432,1.5,1.6,0);cols.push([1.2,2.2,0.7,2.3]);candle(1.7,0.86,1.1); /* your table */
       smesh('ishelf',g,-6.1,1.1,0.2,2.2,Math.PI/2);cols.push([-6.4,-5.8,-0.65,1.05]); /* your shelf, against the wall */
@@ -4226,18 +4226,18 @@ function buildHouses(){
       spots.push({x:-4.6,z:2.5,r:1.5,y:1.8,label:'Use your workbench',act:showCraft});
       spots.push({x:-3.7,z:-3.4,r:1.4,y:1.6,label:'Rest in your bed',act:rest},{x:-4.9,z:-0.9,r:1.5,y:1.8,label:'Open your storage chest',act:showStash});
     } else if(hd.id==='baker'){
-      fireplace(3.4);table(0,0.2,2.4,1.2);for(let k=0;k<5;k++)g.add(mesh(new THREE.SphereGeometry(0.22,10,8),lam({color:0xc98a4a}),-0.9+k*0.45,1.02,0.2+(k%2)*0.2,false,false)).scale.set(1.4,0.7,1);
+      fireplace(3.4);table(0,0.2,2.4,1.2);for(let k=0;k<3;k++)g.add(mesh(new THREE.SphereGeometry(0.17,10,8),lam({color:0xc98a4a}),-0.4+k*0.4,0.95,0.2+(k%2)*0.15,false,false)).scale.set(1.4,0.7,1);
       for(const [x,z] of [[-5.2,0.8],[-5.2,1.8],[-4.3,1.3]]){g.add(mesh(new THREE.SphereGeometry(0.45,10,8),lam({color:0xd9c49c}),x,0.4,z)).scale.set(1,1.1,1);cols.push([x-0.4,x+0.4,z-0.4,z+0.4]);}
-      shelf(-2.6,-4.4);stool(-1,1.3);candle(0.9,0.91,0.0);
+      shelf(-2.6,-4.4);stool(-1,1.3);candle(0.75,0.86,0.0);
     } else if(hd.id==='sailor'){
-      fireplace(-4.2);table(1.6,0.6);const mp=mesh(new THREE.PlaneGeometry(1.2,0.8),lam({map:TX.pick.goods.clone()}),1.6,0.92,0.6,false,false);mp.rotation.x=-Math.PI/2;g.add(mp);
+      fireplace(-4.2);table(1.6,0.6);const mp=mesh(new THREE.PlaneGeometry(1.2,0.8),lam({map:TX.pick.goods.clone()}),1.6,0.875,0.6,false,false);mp.rotation.x=-Math.PI/2;g.add(mp);
       const wheel=new THREE.Group();wheel.position.set(1.0,2.4,-4.68);wheel.add(mesh(new THREE.TorusGeometry(0.7,0.07,8,20),M.wood,0,0,0));for(let k=0;k<8;k++){const sp=mesh(new THREE.CylinderGeometry(0.035,0.035,1.8,5),M.wood,0,0,0);sp.rotation.z=k*Math.PI/4;wheel.add(sp);}g.add(wheel);
-      bed(5.0,1.6,0x3a5a8a);stool(0.6,1.6);candle(2.2,0.91,0.8);crate(-5.4,1.4);crate(-5.4,2.3,0.6);
+      bed(5.0,1.6,0x3a5a8a);stool(0.6,1.6);candle(2.2,0.86,0.8);crate(-5.4,1.4);crate(-5.4,2.3,0.6);
     } else if(hd.id==='weaver'){
       fireplace(-3.6);const loom=new THREE.Group();loom.position.set(2.6,0,-3.2);for(const x of [-1,1])loom.add(mesh(new THREE.BoxGeometry(0.15,2.2,0.15),M.wood,x,1.1,0));loom.add(mesh(new THREE.BoxGeometry(2.2,0.15,0.15),M.wood,0,2.1,0));loom.add(mesh(new THREE.BoxGeometry(2.2,0.15,0.15),M.wood,0,0.5,0));
       const cloth=canvasTex(64,64,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=['#a463f2','#e1b23d','#3a8a9a','#e8344e'][i%4];c.fillRect(0,i*8,w,8);}});loom.add(mesh(new THREE.PlaneGeometry(1.8,1.4),lam({map:cloth,side:THREE.DoubleSide}),0,1.3,0.02,false,false));g.add(loom);cols.push([1.4,3.8,-3.6,-2.8]);
       for(let k=0;k<6;k++)g.add(mesh(new THREE.SphereGeometry(0.2,10,8),lam({color:[0xa463f2,0xe1b23d,0x3a8a9a,0xe8344e,0x6ab04a,0xf2a6c8][k]}),4.4+(k%3)*0.4,0.2+(k>2?0.35:0),2.6+(k%2)*0.3));
-      shelf(5.6,0.2);table(-1.4,1.6,1.6,1);stool(-2.4,2.4);candle(-1.4,0.91,1.6);
+      shelf(5.6,0.2);table(-1.4,1.6,1.6,1);stool(-2.4,2.4);candle(-1.4,0.86,1.6);
     } else if(hd.shop){
       const counter=(w=4.4)=>{g.add(mesh(new THREE.BoxGeometry(w,0.85,0.8),M.wood,0,0.425,-1.6));g.add(mesh(new THREE.BoxGeometry(w+0.2,0.1,0.95),lam({color:0x5a3a22}),0,0.9,-1.6));cols.push([-w/2,w/2,-2.0,-1.2]);};
       const sign=(txt,col)=>{const t=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#2a1a10';c.fillRect(0,0,w,h);c.strokeStyle='#c9a03a';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.fillStyle=col;c.font='700 58px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);});g.add(mesh(new THREE.PlaneGeometry(3.2,0.8),lam({map:t}),0,3.5,-4.72,false,false));};
@@ -4730,7 +4730,8 @@ function showStash(){
     <div class="row"><button class="btn" type="button" data-act="close">Close the chest</button><button class="btn alt" type="button" data-act="allgoods">Store all goods</button></div>`,'stash',(act)=>{
       const [k,x]=act.split('-');
       if(k==='in'){const it=INV.bag[+x];if(it&&pushStack(INV.stash,it,STASH_MAX)){INV.bag.splice(+x,1);sfx('door');}}
-      if(k==='out'){const it=INV.stash[+x];if(it&&pushStack(INV.bag,it,BAG_MAX)){INV.stash.splice(+x,1);sfx('door');}}
+      if(k==='out'){const it=INV.stash[+x];if(it&&it.type==='gear'&&it.kind==='weapon'&&H.weapon&&H.weapon.none){H.weapon={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum};INV.stash.splice(+x,1);recalc(H);save();sfx('chest');toast('You take your weapon out of the chest and sling it on your back.');}
+        else if(it&&pushStack(INV.bag,it,BAG_MAX)){INV.stash.splice(+x,1);sfx('door');}}
       if(k==='allgoods'){for(let i=INV.bag.length-1;i>=0;i--)if(INV.bag[i].type==='goods'&&pushStack(INV.stash,INV.bag[i],STASH_MAX))INV.bag.splice(i,1);sfx('door');}
       showStash();});
 }
@@ -4785,7 +4786,7 @@ function showCraft(){
       for(const [n,k] of Object.entries(r.need))takeGood(n,k);recalc(H);const msg=r.out();sfx('chest');toast(msg);showCraft();});
 }
 const gateOk=(i,max)=>{const f=FLOORS[i];if(f.id==='nest')return false;if(f.id==='sanctum'&&!INV.crest)return false;return i<=max||(f.id==='sanctum'&&INV.crest&&INV.fcl&&INV.fcl.nest);};
-function showGate(){
+function showGate(){if(H&&H.weapon&&H.weapon.none){toast('You have no weapon! It is in the chest at the foot of your bed in the Infirmary.');return;}
   INV.deepest=floorReach();const max=Math.min(INV.deepest||0,lastF());
   const rk=myRank(),lead=NET.on&&!NET.host;
   openDlg(`<h1 class="logo sm"><small>Castle Grimfall</small>Down into the dungeon</h1><p class="tag">Pick a floor. You can start at any floor you have reached.</p>
@@ -5301,7 +5302,12 @@ const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return
   g.putImageData(d,0,0);const nt=new THREE.CanvasTexture(c);nt.flipY=t.flipY;nt.encoding=t.encoding;nt.wrapS=t.wrapS;nt.wrapT=t.wrapT;nt.anisotropy=t.anisotropy;HOODT.set(t,nt);HOODR.set(nt,t);return nt;}
 const hoodSwap=(o,mi)=>{if(!/^body_/.test(o.name)||!o.material||!o.material.map)return;const base=HOODR.get(o.material.map)||o.material.map,want=mi.hood?hoodMap(base):base;if(o.material.map!==want){o.material.map=want;o.material.needsUpdate=true;}};
 const modelInfo=(cls,h)=>{const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,ANIMG=null,animState='none';
-function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations;ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
+/* standing still: the recorded idle glances around and shifts its weight a lot, so every bone keeps only a fifth of its swing around its average pose */
+function calmClip(c,f){const n=c.clone();for(const t of n.tracks){const v=t.values,s=t.getValueSize(),k=v.length/s;if(k<2)continue;
+  if(/quaternion$/.test(t.name)){const m=new THREE.Quaternion(0,0,0,0),q=new THREE.Quaternion(),r=new THREE.Quaternion(v[0],v[1],v[2],v[3]);for(let i=0;i<k;i++){q.fromArray(v,i*4);if(q.dot(r)<0)q.set(-q.x,-q.y,-q.z,-q.w);m.x+=q.x;m.y+=q.y;m.z+=q.z;m.w+=q.w;}m.normalize();
+    for(let i=0;i<k;i++){q.fromArray(v,i*4);q.copy(m.clone().slerp(q,f));q.toArray(v,i*4);}}
+  else{const m=new Array(s).fill(0);for(let i=0;i<k;i++)for(let j=0;j<s;j++)m[j]+=v[i*s+j]/k;for(let i=0;i<k;i++)for(let j=0;j<s;j++)v[i*s+j]=m[j]+(v[i*s+j]-m[j])*f;}}return n;}
+function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?calmClip(c,0.2):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
   if(animState==='fail')return 'fail';
   if(!fOverride){const m=modelInfo(cls||(H&&H.cls)||S.cls);if(m.arm){const a=loadReal(null,m.f),b=loadReal(null,m.arm);return a==='ready'&&b==='loading'?'loading':a;}}
   const mi=fOverride?{f:fOverride}:modelInfo(cls||(H&&H.cls)||S.cls);const REAL=REALS[mi.f]||(REALS[mi.f]={state:'none'});
@@ -5563,6 +5569,14 @@ function setFx(R,h){const G=THREE,L=heroSetLook(h),id=CLASS_SET[h.cls],F=SET_FX[
     else if(id==='bloodbear')addPart({x,y:h.y+0.2+Math.random()*0.9,z,vx:(Math.random()-0.5)*0.02,vy:0.025,vz:(Math.random()-0.5)*0.02,g:0.0002,life:30,size:0.05,color:c,kind:'star'});
     else if(id==='windrunner')addPart({x,y:h.y+0.05+Math.random()*0.5,z,vx:-Math.sin(a)*0.05,vz:Math.cos(a)*0.05,vy:0.008,g:0,life:22,size:0.05,color:c,drag:0.97});
     else addPart({x,y:h.y+0.4+Math.random()*1.2,z,vy:0.006,g:-0.0002,life:36,size:0.05,color:c,kind:'star'});}}
+/* weapons come out only in the dungeon (or for a swing): in town and indoors they ride on the hero's back, and a first weapon still in the chest is not shown at all. Every hero, yours and your friends', follows this */
+function sheath(R,h){const m=h.weapon&&h.weapon.none?2:(S.level!=='dungeon'&&!(h.swing>0)&&!(h.castT>0)?1:0),G=THREE;
+  if(m===1&&!R.back){const back=new G.Group();R.back=back;R.root.add(back);R.root.updateMatrixWorld(true);const rs=new G.Vector3();R.root.getWorldScale(rs);R.model.traverse(o=>{if(!R.spine&&o.isBone&&/Spine2(_\d+)?$/.test(o.name))R.spine=o;});
+    for(const [c,tilt,xo] of [[R.wR,0.5,0.05],[R.wL,-0.5,-0.05],[R.bow,0.4,0]]){if(!c)continue;const ws=new G.Vector3();c.getWorldScale(ws);const cl=c.clone(true);cl.visible=true;cl.traverse(o=>{if(o.isMesh)o.visible=true;});cl.position.set(0,0,0);cl.quaternion.identity();cl.scale.setScalar(ws.x/rs.x);
+      const hold=new G.Group();hold.add(cl);hold.updateMatrixWorld(true);const bb=new G.Box3().setFromObject(hold);if(bb.isEmpty())continue;const ctr=bb.getCenter(new G.Vector3()),dir=ctr.lengthSq()>1e-6?ctr.clone().normalize():new G.Vector3(0,0,1);
+      hold.quaternion.setFromUnitVectors(dir,new G.Vector3(Math.sin(tilt),-Math.cos(tilt),0));hold.position.copy(ctr).applyQuaternion(hold.quaternion).negate();hold.position.x+=xo;back.add(hold);}} /* the grip rides over the shoulder and the blade hangs down across the back, crossed for two weapons */
+  for(const c of [R.wR,R.wL,R.bow])if(c)c.visible=m===0;if(m&&R.knife)R.knife.visible=false;
+  if(R.back){R.back.visible=m===1;if(m===1&&R.spine){const v=R.spine.getWorldPosition(new G.Vector3());R.root.worldToLocal(v);R.back.position.set(v.x,v.y-0.1*(R.mi&&R.mi.tall||1.8)/1.8,v.z-0.17*(R.mi&&R.mi.tall||1.8)/1.8);}}}
 function poseReal(R,h,blink){
   const dt=Math.min(0.05,R.clock.getDelta());R.root.position.set(h.x,h.y,h.z);R.root.visible=!blink;setFx(R,h);
   let dd=Math.atan2(h.fx,h.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.3;R.root.rotation.y=R.yaw;R.root.scale.setScalar(h.rage>0?1.1:1);
@@ -5574,6 +5588,7 @@ function poseReal(R,h,blink){
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&bow&&R.act.bowL)R.play(h.strafe<0?'bowL':'bowR',false,h.sprint?1.5:1.05);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play(bow&&R.act.bowRun?'bowRun':'run',false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play(bow&&R.act.bowIdle?'bowIdle':'idle');}
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
+  sheath(R,h);
   if(R.wRobj&&R.wBase!==undefined)R.wRobj.rotation.x=R.wBase;if(R.wLobj&&R.wBase!==undefined)R.wLobj.rotation.x=R.wBase;
   R.mixer.update(dt);if(R.grip)for(const g of R.grip)g[0].rotateOnAxis(g[1],g[2]);
 }
@@ -6105,7 +6120,7 @@ function drawHUD(){
   g.fillStyle='#e5484d';g.fillRect(bx,py+26,bw*Math.max(0,H.hp)/H.maxHp,10);g.fillStyle='#4c9dff';g.fillRect(bx,py+40,bw*H.mp/H.maxMp,6);
   g.fillStyle='rgba(0,0,0,.5)';g.fillRect(bx,py+50,bw,4);g.fillStyle='#b89cff';g.fillRect(bx,py+50,bw*(H.lvl>=LV_MAX?1:H.xp/xpNeed(H.lvl)),4);
   for(const k of [1,2]){const c=spCost(k),mx=bx+bw*c/H.maxMp;g.fillStyle=H.mp>=c?'#fff':'rgba(255,255,255,.35)';g.fillRect(mx-1,py+38,2,10);}
-  g.font=`600 11px ${BF}`;g.fillStyle=GRADES[H.weapon.grade].c;g.fillText(`${GRADES[H.weapon.grade].n} ${WEAPON_TIERS[H.weapon.tier]} ${d.weapon}`,bx,py+66);
+  g.font=`600 11px ${BF}`;g.fillStyle=H.weapon.none?'#c8c0d6':GRADES[H.weapon.grade].c;g.fillText(H.weapon.none?'Weapon: in your chest':`${GRADES[H.weapon.grade].n} ${WEAPON_TIERS[H.weapon.tier]} ${d.weapon}`,bx,py+66);
   g.textAlign='right';g.font=`800 26px ${DF}`;g.lineWidth=4;g.strokeStyle=OUT;g.strokeText(String(INV.gold),HW-14,40);g.fillStyle='#e0bd6a';g.fillText(String(INV.gold),HW-14,40);
   const gw=g.measureText(String(INV.gold)).width;ell(g,HW-gw-28,32,8,9);fillOut(g,'#c9962e',2);
   if(DIA.n!=null){const ds=DIA.n.toLocaleString();g.font=`800 20px ${DF}`;g.strokeText(ds,HW-14,68);g.fillStyle='#9fe7ff';g.fillText(ds,HW-14,68);const dw=g.measureText(ds).width,cx=HW-dw-26,cy=61;
@@ -6150,13 +6165,14 @@ document.getElementById('joinCode').addEventListener('keydown',e=>{e.stopPropaga
 document.getElementById('goBtn').addEventListener('click',()=>{
   if(H){killSprite(H.spr);}H=makeHero(S.cls);
   Object.assign(INV,{gold:60,gems:{},bag:[],stash:[],belt:{hp:2,mp:2},looted:{},ingr:{},tps:3});
+  {const w=H.weapon;INV.stash.push({type:'gear',kind:'weapon',tier:w.tier,grade:w.grade,sockets:w.sockets,aff:w.aff||[]});w.none=1;} /* your first weapon waits in the chest at the foot of your bed */
   document.getElementById('start').hidden=true;goHouse('home');sfx('go');startIntro();
 });
 // ================= opening story: washed up on the dock =================
 const INTRO_BLACK=['"Ugh... where am I?"','Rough linen. The smell of herbs and smoke. Someone groans in the dark.','"How did I get here? I can\'t remember anything."'],INTRO_BLACK_VO=['h_wake1','','h_wake2'];
 /* Sister Rowan speaks with Old Maren's recorded voice: every line Maren already recorded is reused word for word (m1-m8, m10); only n_inf and n_bed are new */
-const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Our best folk tried to stop her. Borin the armorer went first, sure his steel could hold the halls. Then Hilda the smith, to forge a blade that could cut the dead.','Olive took her crystals down there, and old Master Wren went with his runes to break the curse. Even Gil the fishmonger rowed off to help. Not one of them came back.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','You hold that weapon like you know how to use it. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
-const INTRO_VO=['m1','n_inf','m2','m3','m4','m5','m6','m7','m8','n_bed','m10'];
+const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Our best folk tried to stop her. Borin the armorer went first, sure his steel could hold the halls. Then Hilda the smith, to forge a blade that could cut the dead.','Olive took her crystals down there, and old Master Wren went with his runes to break the curse. Even Gil the fishmonger rowed off to help. Not one of them came back.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','Your weapon washed up with you. I put it in the chest at the foot of your bed. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
+const INTRO_VO=['m1','n_inf','m2','m3','m4','m5','m6','m7','n_wpn','n_bed','m10'];
 let INTRO=null;
 function introEl(){return document.getElementById('intro');}
 // ================= hero preview: about 9 seconds of the real game, played by itself: basic attacks, the special, then the big special on a fresh wave =================
@@ -6213,7 +6229,7 @@ function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';IN
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
   Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
-  schedule(120,()=>toast(INV.gift?'Your bed and your chest are here in the Infirmary. Walk out the door to go into town.':'Sister Rowan sent you to Captain Jordan. Walk out the door, then follow the path east to the gate.'));}
+  schedule(120,()=>toast(H.weapon&&H.weapon.none?'Your weapon is in the chest at the foot of your bed. Open the chest to take it.':INV.gift?'Your bed and your chest are here in the Infirmary. Walk out the door to go into town.':'Sister Rowan sent you to Captain Jordan. Walk out the door, then follow the path east to the gate.'));}
 function introWaves(on){try{if(!on){if(INTRO_W){const w=INTRO_W;INTRO_W=null;w.g.gain.setTargetAtTime(0,AC.currentTime,0.6);setTimeout(()=>{try{w.src.stop();}catch(e){}},2500);}return;}
   if(muted)return;musStart();const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
   const b=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=v*0.97+(Math.random()*2-1)*0.03;d[i]=v*6;}src.buffer=b;src.loop=true;
