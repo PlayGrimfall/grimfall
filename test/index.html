@@ -4194,6 +4194,9 @@ function freePris(P){P=P||S.pris;const K=P.K;if(P.cell){P.cell.open=true;mzRefre
 const fogHouse=new THREE.Fog(0x120c10,20,44);
 TX.nightWin=canvasTex(128,112,(g,w,h)=>{g.fillStyle='#4a2e1c';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,10,0,h-10);gr.addColorStop(0,'#1a2050');gr.addColorStop(1,'#4a5aa0');g.fillStyle=gr;g.fillRect(10,10,w-20,h-20);
   g.fillStyle='#fff';for(let i=0;i<8;i++){circ(g,16+((i*37)%96),16+((i*23)%40),1.2);g.fill();}g.fillStyle='#f2ead8';circ(g,90,30,9);g.fill();g.fillStyle='#4a2e1c';g.fillRect(w/2-4,10,8,h-20);g.fillRect(10,h/2-4,w-20,8);});
+/* the other window of each room shows the same sky with no moon and its own stars, so there is only one moon */
+TX.nightWin2=canvasTex(128,112,(g,w,h)=>{g.fillStyle='#4a2e1c';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,10,0,h-10);gr.addColorStop(0,'#1a2050');gr.addColorStop(1,'#4a5aa0');g.fillStyle=gr;g.fillRect(10,10,w-20,h-20);
+  g.fillStyle='#fff';for(let i=0;i<10;i++){circ(g,14+((i*53)%100),14+((i*29)%70),i%3?1:1.6);g.fill();}g.fillStyle='#4a2e1c';g.fillRect(w/2-4,10,8,h-20);g.fillRect(10,h/2-4,w-20,8);});
 TX.rug=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#8a2a2a';g.fillRect(0,0,w,h);g.strokeStyle='#e1b23d';g.lineWidth=6;g.strokeRect(12,12,w-24,h-24);g.lineWidth=2;g.strokeRect(24,24,w-48,h-48);
   g.fillStyle='#e1b23d';g.beginPath();g.moveTo(w/2,36);g.lineTo(w/2+40,h/2);g.lineTo(w/2,h-36);g.lineTo(w/2-40,h/2);g.closePath();g.fill();g.fillStyle='#3a5a8a';g.beginPath();g.moveTo(w/2,56);g.lineTo(w/2+22,h/2);g.lineTo(w/2,h-56);g.lineTo(w/2-22,h/2);g.closePath();g.fill();});
 function buildHouses(){
@@ -4207,7 +4210,7 @@ function buildHouses(){
     const fr=new THREE.Group();fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wallM,-3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wallM,3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(1.6,1.5,0.3),wallM,0,3.45,4.9));
     const dr=mesh(new THREE.PlaneGeometry(1.6,2.6),M.door,0,1.3,4.73,false,true);dr.rotation.y=Math.PI;fr.add(dr);g.add(fr);occluder(fr,-6.4,6.4,4.7,5.1,true,'house');
     for(const x of [-6.3,6.3])for(const z of [-4.8,4.8])g.add(mesh(new THREE.BoxGeometry(0.4,4.3,0.4),beam,x,2.15,z));
-    for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
+    for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:x<0?TX.nightWin2:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
     if(HOUSES.indexOf(hd)%3===1)smesh('irug2',g,0,0.03,0.4,3.8,0,m=>{m.scale.set(3.8,1,3.8);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the user's two rugs take turns from house to house */
     else smesh(HOUSES.indexOf(hd)%3?'irug3':'irug',g,0,0.03,0.4,3.8,0,m=>{m.rotation.set(-Math.PI/2,0,-Math.PI/2);m.scale.set(3.8,3.8,0.35);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the red rug came standing up: laid flat on the floor */
     g.add(new THREE.AmbientLight(dusty?0x2a2830:0x4a3a30,dusty?0.55:0.65));g.add(new THREE.HemisphereLight(0xffd8a8,0x2a2020,dusty?0.2:0.35));
