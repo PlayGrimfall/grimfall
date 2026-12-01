@@ -4304,7 +4304,10 @@ function buildHouses(){
         const stand=(x,z,col)=>{const a=new THREE.Group();a.position.set(x,0,z);a.add(mesh(new THREE.CylinderGeometry(0.3,0.34,0.1,12),M.wood,0,0.05,0));a.add(mesh(new THREE.CylinderGeometry(0.04,0.04,1.2,6),M.wood,0,0.65,0));
           const m=lam({color:col});const t=mesh(new THREE.CylinderGeometry(0.34,0.28,0.7,12),m,0,1.5,0);a.add(t);a.add(mesh(new THREE.SphereGeometry(0.34,12,8,0,Math.PI*2,0,Math.PI/2),m,0,1.85,0));
           for(const s of [-1,1])a.add(mesh(new THREE.SphereGeometry(0.17,10,8),m,s*0.4,1.82,0));const hm=mesh(new THREE.SphereGeometry(0.2,12,10,0,Math.PI*2,0,Math.PI*0.55),m,0,2.15,0);a.add(hm);a.add(mesh(new THREE.BoxGeometry(0.4,0.04,0.42),m,0,2.13,0));g.add(a);cols.push([x-0.45,x+0.45,z-0.45,z+0.45]);};
-        stand(-4.6,-3.4,0xa7b0ba);stand(4.6,-3.4,0x8fd3e8);stand(5.2,0.2,0xffd35c);
+        /* the user's armory pieces: three suits of armor, two helmet shelves, a gauntlet shelf and two walls of shields */
+        for(const [n,x,y,z,sc,ry,c] of [['iarmor2',-4.6,0.95,-3.4,1.9,0.5,[-5.0,-4.2,-3.8,-3.0]],['iarmor3',4.6,0.95,-3.4,1.9,-0.5,[4.2,5.0,-3.8,-3.0]],['iarmorstand',5.2,0.95,0.2,1.9,-Math.PI/2,[4.8,5.6,-0.2,0.6]],
+            ['ihelms1',-5.85,1.1,-1.4,2.2,Math.PI/2,[-6.3,-5.4,-2.25,-0.55]],['ihelms2',5.85,1.1,-1.4,2.2,-Math.PI/2,[5.4,6.3,-2.4,-0.4]],['igauntlets',-2.2,0.8,-4.3,1.6,0,[-3.0,-1.4,-4.7,-3.9]],
+            ['ishields1',-3.6,1.8,4.62,2.0,Math.PI,null],['ishields2',3.6,1.8,4.62,2.0,Math.PI/2,null]]){smesh(n,g,x,y,z,sc,ry,m=>{m.material.metalness=Math.min(m.material.metalness,0.45);for(const q of m.children)if(q.material)q.material.metalness=Math.min(q.material.metalness,0.45);});if(c)cols.push(c);}
         /* moved over from the blacksmith (weapons only there): the user's suit of armor and the two shield-and-sword displays */
         for(const [n,x,y,z,sc,ry,c] of [['iarmorstand',-5.2,0.95,0.2,1.9,Math.PI/2,[-5.6,-4.8,-0.2,0.6]],['iwalldisp',-5.93,1.07,2.4,2.4,Math.PI/2,[-6.3,-5.55,1.2,3.6]],['iwallarms',6.15,1.5,2.4,2.4,-Math.PI/2,[5.95,6.3,1.2,3.6]]]){smesh(n,g,x,y,z,sc,ry,m=>{m.material.metalness=Math.min(m.material.metalness,0.45);for(const q of m.children)if(q.material)q.material.metalness=Math.min(q.material.metalness,0.45);});cols.push(c);}
         /* (the flat disc shields came down: the user's wall displays hang there now) */
