@@ -4335,7 +4335,7 @@ function buildHouses(){
         {const lq=mesh(new THREE.CircleGeometry(0.52,20),new THREE.MeshBasicMaterial({color:0x5aff7a}),-3.4,0.78,1.4,false,false);lq.rotation.x=-Math.PI/2;g.add(lq);glowL(-3.4,1.4,1.4,0x5aff7a,1.4,7);} /* green brew glowing in the cauldron */
         const rn=mesh(new THREE.RingGeometry(1.0,1.15,32),new THREE.MeshBasicMaterial({color:0x8a7aff,transparent:true,opacity:0.7,side:THREE.DoubleSide}),2.4,0.03,1.6,false,false);rn.rotation.x=-Math.PI/2;g.add(rn);
         for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const st=mesh(new THREE.OctahedronGeometry(0.07,0),new THREE.MeshBasicMaterial({color:0xc8b8ff}),2.4+Math.cos(a)*1.08,0.05,1.6+Math.sin(a)*1.08,false,false);g.add(st);}
-        P('mg_ball',2.4,0.5,1.6,1.0,0.4,[2.0,2.8,1.2,2.0]);glowL(2.4,1.5,1.6,0x8aa8ff,0.8,6); /* the crystal ball in the middle of the rune circle */
+        P('mg_ball',0.42,1.58,-1.6,0.5,0.4);glowL(0.42,2.2,-1.2,0x8aa8ff,0.8,6); /* the crystal ball sits on Wren's table */
         P('mg_alch',4.2,0.75,-1.8,1.5,-0.3,[3.7,4.7,-2.3,-1.3]);P('mg_distil',5.7,0.7,0.4,1.4,-Math.PI/2,[5.4,6.0,0.1,0.7]);
         P('mg_crbox',-5.7,0.5,-1.5,1.0,0.4,[-6.0,-5.4,-1.8,-1.2]);P('mg_skull',-5.7,1.23,-1.5,0.5,1.2);
         P('mg_lectern',-5.4,0.65,3.4,1.3,Math.PI/2+0.4,[-6.0,-4.8,2.8,4.0]);
