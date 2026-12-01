@@ -1434,8 +1434,9 @@ const townGroup=new THREE.Group();let dunGroup=null;const dunGroups=[];
 scene.add(townGroup);
 let smokeFx=null,fountainFx=null, spray=null, motesT=null, motesD=null, waterMat=null, ship=null, sun=null, portal=null;
 // ================= real buildings (CGTrader medieval village pack) =================
-const BLD_SHOP={magic:{n:'c_hut_03',r:1,walk:1},gems:{n:'c_hut_01',r:3,walk:1},smith:{n:'z_hut_005',r:2,walk:1},armory:{n:'c_hut_06',r:3,walk:1},anchor:{n:'z_hut_004',r:1}};
-const BLD_HOME={home:{n:'infirm',r:0,s:9.4,walk:1,keep:1,dx:-1.87}, /* the Infirmary: the user's own brick cottage from the Creation Station, keeping its own paint */baker:{n:'t_hut_003',r:1,walk:1},sailor:{n:'hut_004',r:3,walk:1},weaver:{n:'c_hut_04',r:0,walk:1},empty:{n:'village_cottage',r:3,s:0.22,walk:1}};
+/* the town is the user's own dark buildings from the Creation Station; s is the height in metres, dx slides each model so its own door sits on the doorway */
+const BLD_SHOP={magic:{n:'dk8',r:0,s:13.5,walk:1,keep:1,dx:-0.8},gems:{n:'dk6',r:0,s:9.2,walk:1,keep:1},smith:{n:'dk5',r:2,s:10,walk:1,keep:1,dx:0.7},armory:{n:'dk7',r:0,s:10.5,walk:1,keep:1},anchor:{n:'z_hut_004',r:1}};
+const BLD_HOME={home:{n:'infirm',r:0,s:9.4,walk:1,keep:1,dx:-1.87}, /* the Infirmary: the user's own brick cottage from the Creation Station, keeping its own paint */baker:{n:'dk4',r:0,s:11,walk:1,keep:1},sailor:{n:'dk1',r:0,s:13,walk:1,keep:1,dx:1.1},weaver:{n:'dk3',r:0,s:12,walk:1,keep:1},empty:{n:'dk2',r:0,s:13,walk:1,keep:1}};
 const BLD_EXTRA=[{n:'viking_watchtower',r:1,x:53,z:-5.4,gate:true},{n:'viking_watchtower',r:1,x:53,z:8.4,gate:true},{n:'v_hut_005',r:1,x:58,z:-24},{n:'hut_001',r:3,x:-50,z:-22,dock:true},{n:'hut_003',r:1,x:-50,z:18,dock:true},{n:'hut_005',r:3,x:-48,z:30,dock:true}];
 const TOWN_BLD=[],TOWN_ROOFS=[],BLDM={},GATE={g:null,guards:[]},PAL_LINES=[[-40.2,-19,128,-19],[128,-19,128,20.5],[52,-10.5,52,-2.2],[52,5.2,52,20.5],[-40.2,-19,-40.2,0.9],[-40.2,3.5,-40.2,20.5]],PAL_FRONT=[[-40.2,20.5,128,20.5]];let TOWN_FB=null,TOWN_FF=null;let TOWN_GRP=null,bldState='none';
 function bldMat(key){if(BLDM[key])return BLDM[key];const T=window.BLDTEX&&BLDTEX[key];let m;
