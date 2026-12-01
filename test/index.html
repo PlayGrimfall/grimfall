@@ -3719,7 +3719,7 @@ const HOUSE_PROPS={
  home:[['stash',-4.9,-1.55]], // at the foot of your bed
  baker:[['pot',-4.9,-3.4],['pot',-4.1,-3.6],['pot',4.9,3.0]],
  sailor:[['chest',4.3,-3.4,{loot:sailorLoot}],['pot',-4.9,3.3],['barrel',-4.9,-3.3]],
- weaver:[['pot',4.9,-3.5],['pot',-4.9,3.1]],
+ weaver:[['pot',4.9,-3.5],['pot',-5.8,4.2]],
  empty:[['chest',-3.6,-3.4,{loot:emptyLoot,fancy:true}],['pot',4.6,-3.5],['pot',5.0,-2.6],['pot',-4.9,3.3],['barrel',4.8,3.1],['barrel',-1.2,-3.5]],
 };
 const SHOP_IDS=['smith','armory','gems','magic'];
@@ -4240,7 +4240,9 @@ function buildHouses(){
       const cloth=canvasTex(64,64,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=['#a463f2','#e1b23d','#3a8a9a','#e8344e'][i%4];c.fillRect(0,i*8,w,8);}});loom.add(mesh(new THREE.PlaneGeometry(1.8,1.4),lam({map:cloth,side:THREE.DoubleSide}),0,1.3,0.02,false,false));g.add(loom);cols.push([1.4,3.8,-3.6,-2.8]);
       for(let k=0;k<6;k++)g.add(mesh(new THREE.SphereGeometry(0.2,10,8),lam({color:[0xa463f2,0xe1b23d,0x3a8a9a,0xe8344e,0x6ab04a,0xf2a6c8][k]}),4.4+(k%3)*0.4,0.2+(k>2?0.35:0),2.6+(k%2)*0.3));
       shelf(5.6,0.2);desk(-1.4,1.6);stool(-2.4,2.4);
-      smesh('isofa',g,-3.6,0.67,-1.7,1.5,Math.PI,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-4.35,-2.85,-2.22,-1.18]); /* the user's red loveseat, facing the fire */
+      smesh('isofa',g,-5.75,0.67,-1.0,1.5,Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-6.3,-5.2,-1.75,-0.25]); /* the user's red loveseat, back to the left wall */
+      smesh('ibench',g,-4.45,0.268,-1.0,1.4,Math.PI/2,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([-4.78,-4.12,-1.7,-0.3]); /* its matching bench in front of it */
+      smesh('ibed',g,-5.2,0.528,2.2,2.2,Math.PI/2);cols.push([-6.3,-4.1,1.5,2.9]); /* Nell's own bed, headboard to the wall */
     } else if(hd.shop){
       const counter=(w=4.4)=>{g.add(mesh(new THREE.BoxGeometry(w,0.85,0.8),M.wood,0,0.425,-1.6));g.add(mesh(new THREE.BoxGeometry(w+0.2,0.1,0.95),lam({color:0x5a3a22}),0,0.9,-1.6));cols.push([-w/2,w/2,-2.0,-1.2]);};
       const sign=(txt,col)=>{const t=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#2a1a10';c.fillRect(0,0,w,h);c.strokeStyle='#c9a03a';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.fillStyle=col;c.font='700 58px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);});g.add(mesh(new THREE.PlaneGeometry(3.2,0.8),lam({map:t}),0,3.5,-4.72,false,false));};
