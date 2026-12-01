@@ -4264,7 +4264,7 @@ function buildHouses(){
         for(let k=0;k<4;k++){const sh=mesh(new THREE.CylinderGeometry(0.5,0.5,0.08,18),lam({color:[0x8a2a2a,0x3a5a8a,0x6a6f7a,0x4a7a4a][k]}),-6.2+0.08,2.3,-3+k*1.9,true,false);sh.rotation.z=Math.PI/2;g.add(sh);g.add(mesh(new THREE.SphereGeometry(0.1,8,6),M.gold,-6.08,2.3,-3+k*1.9));}
         for(let k=0;k<3;k++){const sh=mesh(new THREE.CylinderGeometry(0.5,0.5,0.08,18),lam({color:[0xc9a03a,0x5a2a7a,0x2a4a3a][k]}),6.2-0.08,2.3,-2+k*1.9,true,false);sh.rotation.z=Math.PI/2;g.add(sh);}
       } else if(hd.id==='gems'){
-        sign('CRYSTALS & JEWELS','#d8a8ff');for(const x of [-0.82,0.82])smesh('igemctr',g,x,0.469,-1.6,1.6,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([-1.65,1.65,-2.25,-0.95]); /* the counter: two of the user's red-paneled tables side by side */
+        sign('CRYSTALS & JEWELS','#d8a8ff');smesh('igemctr2',g,-1.15,0.748,-2.3,1.5,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([-1.87,-0.43,-2.69,-1.91]); /* the user's crystal counter, shelves to the customer; Olive stands beside it */
         const cols8=Object.values(GEMS).map(gm=>new THREE.Color(gm.c)),GK=Object.keys(GEMS);let ci=0;
         /* the user's crystals: one model per stone, lit from inside in its own color */
         const crys=(k,x,y,z,s,ry)=>smesh('cr_'+k,g,x,y,z,s,ry,m=>{const mt=m.material;mt.metalness=0.1;mt.roughness=0.25;mt.emissive=new THREE.Color(GEMS[k].c);if(mt.map)mt.emissiveMap=mt.map;mt.emissiveIntensity=k==='tourmaline'?0.15:0.4;m.castShadow=false;});
@@ -4281,7 +4281,7 @@ function buildHouses(){
         const ball=mesh(new THREE.SphereGeometry(0.22,16,12),new THREE.MeshStandardMaterial({color:0xb8d8ff,emissive:0x6a8aff,emissiveIntensity:0.6,transparent:true,opacity:0.85,roughness:0.05}),1.2,1.18,-1.6,false,false);g.add(ball);glowL(1.2,1.6,-1.4,0x8aa8ff,0.8,6);
         for(let k=0;k<8;k++)g.add(mesh(new THREE.CylinderGeometry(0.06,0.08,0.22,8),new THREE.MeshStandardMaterial({color:[0xe8344e,0x4c9dff,0x5fd16a,0xb07aff][k%4],emissive:[0xe8344e,0x4c9dff,0x5fd16a,0xb07aff][k%4],emissiveIntensity:0.4}),-1.4+k*0.22,1.06,-1.75,false,false));
       }
-      candle(-1.5,0.95,-1.5);candle(1.6,0.95,-1.5);
+      if(hd.id!=='gems'){candle(-1.5,0.95,-1.5);candle(1.6,0.95,-1.5);}
     } else {
       fireplace(1.2);table(-1.6,1.2);const tb=g.children[g.children.length-5];
       const cw=[];for(const [x,z] of [[-6.2,-4.7],[6.2,-4.7]])for(let k=0;k<6;k++){const a=k/6*Math.PI/2;cw.push(x,4,z,x-Math.sign(x)*Math.cos(a)*1.6,4-Math.sin(a)*1.6,z+0.01);}
