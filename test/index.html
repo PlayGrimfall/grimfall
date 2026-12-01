@@ -4326,15 +4326,21 @@ function buildHouses(){
         {let gi=0;for(const [x,iron,n] of [[-4.3,0,4],[0,1,3],[4.3,0,3]]){const top=iron?0.95:0.874;smesh(iron?'igemtab2':'igemtab',g,x,top/2,-4.2,1.6,iron?Math.PI/2:0,m=>{m.material.metalness=Math.min(m.material.metalness,0.5);});cols.push([x-0.8,x+0.8,-4.75,-3.65]);
           for(let k=0;k<n;k++)crys(GK[gi++],x+(k-(n-1)/2)*0.38,top+0.19,-4.2,0.44,k*0.7);}} /* one bigger crystal of every kind, on three tables along the back wall */
       } else {
-        sign('RUNES & MAGIC','#9dff8a');counter(3.6);shelf(-4.6,-4.4);shelf(4.6,-4.4);
-        const cau=new THREE.Group();cau.position.set(-3.4,0,1.4);cau.add(mesh(new THREE.SphereGeometry(0.6,14,10,0,Math.PI*2,Math.PI*0.35,Math.PI*0.65),lam({color:0x2a2a30}),0,0.65,0));
-        cau.add(mesh(new THREE.CircleGeometry(0.48,18),new THREE.MeshBasicMaterial({color:0x5aff7a}),0,0.92,0,false,false)).rotation.x=-Math.PI/2;g.add(cau);cols.push([-4,-2.8,0.8,2]);glowL(-3.4,1.4,1.4,0x5aff7a,1.4,7);
+        sign('RUNES & MAGIC','#9dff8a');
+        /* Master Wren's laboratory, all the user's own models */
+        const P=(n,x,y,z,sc,ry,c)=>{smesh(n,g,x,y,z,sc,ry,m=>{m.material.metalness=Math.min(m.material.metalness,0.45);for(const q of m.children)if(q.material)q.material.metalness=Math.min(q.material.metalness,0.45);});if(c)cols.push(c);};
+        P('mg_herbtab',0,0.71,-1.6,1.6,0,[-0.8,0.8,-2.2,-1.0]); /* Wren's counter */
+        P('mg_books',-4.8,1.0,-4.07,2.0,0,[-5.6,-4.0,-4.7,-3.45]);P('mg_jars',0,0.8,-4.34,1.6,0,[-0.6,0.6,-4.7,-3.98]);P('mg_potions',4.8,1.0,-4.3,2.0,0,[4.0,5.6,-4.7,-3.9]);
+        P('mg_cauldron',-3.4,0.44,1.4,1.3,0.3,[-4.05,-2.75,0.75,2.05]);
+        {const lq=mesh(new THREE.CircleGeometry(0.52,20),new THREE.MeshBasicMaterial({color:0x5aff7a}),-3.4,0.78,1.4,false,false);lq.rotation.x=-Math.PI/2;g.add(lq);glowL(-3.4,1.4,1.4,0x5aff7a,1.4,7);} /* green brew glowing in the cauldron */
         const rn=mesh(new THREE.RingGeometry(1.0,1.15,32),new THREE.MeshBasicMaterial({color:0x8a7aff,transparent:true,opacity:0.7,side:THREE.DoubleSide}),2.4,0.03,1.6,false,false);rn.rotation.x=-Math.PI/2;g.add(rn);
         for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const st=mesh(new THREE.OctahedronGeometry(0.07,0),new THREE.MeshBasicMaterial({color:0xc8b8ff}),2.4+Math.cos(a)*1.08,0.05,1.6+Math.sin(a)*1.08,false,false);g.add(st);}
-        const ball=mesh(new THREE.SphereGeometry(0.22,16,12),new THREE.MeshStandardMaterial({color:0xb8d8ff,emissive:0x6a8aff,emissiveIntensity:0.6,transparent:true,opacity:0.85,roughness:0.05}),1.2,1.18,-1.6,false,false);g.add(ball);glowL(1.2,1.6,-1.4,0x8aa8ff,0.8,6);
-        for(let k=0;k<8;k++)g.add(mesh(new THREE.CylinderGeometry(0.06,0.08,0.22,8),new THREE.MeshStandardMaterial({color:[0xe8344e,0x4c9dff,0x5fd16a,0xb07aff][k%4],emissive:[0xe8344e,0x4c9dff,0x5fd16a,0xb07aff][k%4],emissiveIntensity:0.4}),-1.4+k*0.22,1.06,-1.75,false,false));
+        P('mg_ball',2.4,0.5,1.6,1.0,0.4,[2.0,2.8,1.2,2.0]);glowL(2.4,1.5,1.6,0x8aa8ff,0.8,6); /* the crystal ball in the middle of the rune circle */
+        P('mg_alch',4.2,0.75,-1.8,1.5,-0.3,[3.7,4.7,-2.3,-1.3]);P('mg_distil',5.7,0.7,0.4,1.4,-Math.PI/2,[5.4,6.0,0.1,0.7]);
+        P('mg_crbox',-5.7,0.5,-1.5,1.0,0.4,[-6.0,-5.4,-1.8,-1.2]);P('mg_skull',-5.7,1.23,-1.5,0.5,1.2);
+        P('mg_lectern',-5.4,0.65,3.4,1.3,Math.PI/2+0.4,[-6.0,-4.8,2.8,4.0]);
       }
-      if(hd.id!=='gems'&&hd.id!=='smith'&&hd.id!=='armory'){candle(-1.5,0.95,-1.5);candle(1.6,0.95,-1.5);}
+      if(hd.id!=='gems'&&hd.id!=='smith'&&hd.id!=='armory'&&hd.id!=='magic'){candle(-1.5,0.95,-1.5);candle(1.6,0.95,-1.5);}
     } else {
       fireplace(1.2);table(-1.6,1.2);const tb=g.children[g.children.length-5];
       const cw=[];for(const [x,z] of [[-6.2,-4.7],[6.2,-4.7]])for(let k=0;k<6;k++){const a=k/6*Math.PI/2;cw.push(x,4,z,x-Math.sign(x)*Math.cos(a)*1.6,4-Math.sin(a)*1.6,z+0.01);}
