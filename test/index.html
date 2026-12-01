@@ -4198,8 +4198,8 @@ function buildHouses(){
     const dr=mesh(new THREE.PlaneGeometry(1.6,2.6),M.door,0,1.3,4.73,false,true);dr.rotation.y=Math.PI;fr.add(dr);g.add(fr);occluder(fr,-6.4,6.4,4.7,5.1,true,'house');
     for(const x of [-6.3,6.3])for(const z of [-4.8,4.8])g.add(mesh(new THREE.BoxGeometry(0.4,4.3,0.4),beam,x,2.15,z));
     for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
-    if(HOUSES.indexOf(hd)%2)smesh('irug2',g,0,0.03,0.4,3.8,0,m=>{m.scale.set(3.8,1,3.8);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the user's two rugs take turns from house to house */
-    else smesh('irug',g,0,0.03,0.4,3.8,0,m=>{m.rotation.set(-Math.PI/2,0,-Math.PI/2);m.scale.set(3.8,3.8,0.35);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the red rug came standing up: laid flat on the floor */
+    if(HOUSES.indexOf(hd)%3===1)smesh('irug2',g,0,0.03,0.4,3.8,0,m=>{m.scale.set(3.8,1,3.8);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the user's two rugs take turns from house to house */
+    else smesh(HOUSES.indexOf(hd)%3?'irug3':'irug',g,0,0.03,0.4,3.8,0,m=>{m.rotation.set(-Math.PI/2,0,-Math.PI/2);m.scale.set(3.8,3.8,0.35);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the red rug came standing up: laid flat on the floor */
     g.add(new THREE.AmbientLight(dusty?0x2a2830:0x4a3a30,dusty?0.55:0.65));g.add(new THREE.HemisphereLight(0xffd8a8,0x2a2020,dusty?0.2:0.35));
     const fireplace=(x,bare)=>{g.add(mesh(new THREE.BoxGeometry(2.4,2.6,0.9),M.stone,x,1.3,-4.4));g.add(mesh(new THREE.BoxGeometry(1.4,1.1,0.1),new THREE.MeshBasicMaterial({color:0x140c08}),x,0.6,-3.94,false,false));
       if(!bare)g.add(mesh(new THREE.BoxGeometry(2.7,0.2,1.1),M.stone,x,2.65,-4.35)); /* the mantel shelf (left off in the Infirmary) */g.add(mesh(new THREE.BoxGeometry(1.2,1.6,0.7),M.stone,x,3.5,-4.55));
