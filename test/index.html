@@ -4238,6 +4238,15 @@ function buildHouses(){
       spots.push({x:-4.6,z:2.5,r:1.5,y:1.8,label:'Use your workbench',act:showCraft});
       spots.push({x:-3.7,z:-3.4,r:1.4,y:1.6,label:'Rest in your bed',act:rest},{x:-4.9,z:-0.9,r:1.5,y:1.8,label:'Open your storage chest',act:showStash});
     } else if(hd.id==='baker'){
+      { /* chimneys: a pipe angles up off the top of each oven, the two join above, and one flue rises out through the roof. Dark iron with red riveted bands, like the ovens' caps and domes */
+        const iron=new THREE.MeshStandardMaterial({color:0x2b2724,metalness:0.55,roughness:0.5}),red=new THREE.MeshStandardMaterial({color:0x7e1c16,metalness:0.4,roughness:0.45}),up=new THREE.Vector3(0,1,0);
+        const pipe=(a,b,r,m)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),p=mesh(new THREE.CylinderGeometry(r,r,d.length(),16,1,true),m,0,0,0,false,false);p.position.copy(A).add(B).multiplyScalar(0.5);p.quaternion.setFromUnitVectors(up,d.normalize());p.material.side=THREE.DoubleSide;g.add(p);return p;};
+        const band=(a,b,t,r)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),P=A.clone().lerp(B,t),d=B.clone().sub(A).normalize();pipe(P.clone().addScaledVector(d,-0.05).toArray(),P.clone().addScaledVector(d,0.05).toArray(),r,red);};
+        const J=[2.15,3.35,-3.95],T=[2.15,5.6,-3.95];
+        for(const ox of [3.4,0.9]){const S=[ox,2.12,-3.85],K=[ox,2.45,-3.88];pipe(S,K,0.17,iron);pipe(K,J,0.17,iron);band(S,K,0.5,0.2);band(K,J,0.55,0.2);g.add(mesh(new THREE.SphereGeometry(0.17,14,10),iron,K[0],K[1],K[2],false,false));}
+        g.add(mesh(new THREE.SphereGeometry(0.26,16,12),iron,J[0],J[1],J[2],false,false));pipe([J[0],J[1]-0.12,J[2]],[J[0],J[1]+0.18,J[2]],0.29,red);
+        pipe(J,T,0.24,iron);for(const t of [0.18,0.4,0.86])band(J,T,t,0.28);pipe([T[0],T[1]-0.05,T[2]],[T[0],T[1]+0.12,T[2]],0.32,iron);
+      }
       for(const ox of [3.4,0.9]){smesh('ioven',g,ox,1.1,-3.85,2.2,0,m=>{m.material.metalness=Math.min(m.material.metalness,0.4);});cols.push([ox-0.9,ox+0.9,-4.7,-3.0]); /* two of the user's bread ovens along the back wall */
         smesh('ifire',g,ox,0.25,-3.6,0.5,0,ovenFire); /* each with the user's fire deep in its firebox */
         const f=new THREE.Sprite(M.flame),L=new THREE.PointLight(0xff9a40,1.3,10,2);L.position.set(ox,0.45,-2.5);g.add(L);FLAMES.push({f,L,base:1.3,ph:ox});}
