@@ -459,10 +459,10 @@ const HEROES={
  archer:{name:'Archer',role:'Arrows from afar, a knife up close',hp:90,mp:75,spd:3.0,dmg:8,range:50,shot:true,aiDist:230,atkRate:18,swing:12,weapon:'Longbow',
   s1:{name:'Triple Shot',cost:20},s2:{name:'Arrow Storm',cost:50},
   col:{skin:'#e9b58d',body:'#8b5b2c',trim:'#3e6d3b',leg:'#5c3b1f',boot:'#3a2414',hair:'#6c3b1c',hat:'#3e6d3b',sleeve:'#8b5b2c'}},
- barbarian:{name:'Druid Barbarian',role:'Armored knight with twin axes',hp:150,mp:65,spd:2.5,dmg:14,range:74,atkRate:24,swing:16,weapon:'Twin Axes',
+ barbarian:{name:'Barbarian',role:'Armored knight with twin axes',hp:150,mp:65,spd:2.5,dmg:14,range:74,atkRate:24,swing:16,weapon:'Twin Axes',
   s1:{name:'Earthquake',cost:30},s2:{name:'Bear Rage',cost:45},
   col:{skin:'#eaa47b',body:'#6d4b30',trim:'#4f8f3a',leg:'#4b3423',boot:'#2e2016',hair:'#c4472d',hat:'#8d949c',sleeve:'#6d7580'}},
- healer:{name:'Healer Wizard',role:'Always healing the party, fights with ice',hp:100,mp:115,spd:2.8,dmg:8,range:62,atkRate:20,swing:14,weapon:'Scepter',
+ healer:{name:'Healer',role:'Always healing the party, fights with ice',hp:100,mp:115,spd:2.8,dmg:8,range:62,atkRate:20,swing:14,weapon:'Scepter',
   s1:{name:'Twin Ice Lances',cost:18},s2:{name:'Life Drain',cost:45},
   col:{skin:'#f1c8a5',body:'#e8edf6',trim:'#e1b23d',leg:'#9cb5d7',boot:'#5f7398',hair:'#ffffff',hat:'#3f6fc4',sleeve:'#e8edf6'}},
 };
@@ -4156,7 +4156,7 @@ function makeRoyals(){const sp=()=>makeSprite(512,512,256,472,2);
   const q={x:DAIS.x+0.95,z:DAIS.z-0.35,y:DAIS.h,tx:0,tz:0,vx:0,pause:1e9,anim:0,col:'#6a3a9a',hat:2,skin:'#f6d5b8',face:1,fx:0,fz:1,rm:'queen',tall:1.78,keeper:true,royal:true,spr:sp()};
   S.npcs.push(k,q);DKFX.king=k;DKFX.queen=q;}
 const homeName=()=>'The Infirmary';
-// ---- the Healer Wizard: always healing. Himself 1% of max health every 2 seconds, and friends close by 2% (+1% per Healing Aura rank) ----
+// ---- the Healer: always healing. Himself 1% of max health every 2 seconds, and friends close by 2% (+1% per Healing Aura rank) ----
 const HEAL_R=8,HEAL_EVERY=120;
 function healerTick(){if(!H||H.cls!=='healer'||S.level!=='dungeon'||H.state==='down')return;H.healT=(H.healT||0)+1;if(H.healT<HEAL_EVERY)return;H.healT=0;
   const self=0.01,aura=0.02+0.01*pr('mend');let shown=false;
@@ -4171,8 +4171,9 @@ function healIn(m){if(!H||H.state==='down'||S.level!=='dungeon'||m.fl!==S.floor)
 function lifeDrain(n){const R=5.5,amtMul=0.6*(1+0.15*(spRank(2)-1))*(setN(H)>=4?1.25:1);let total=0;
   const pick=(()=>{let best={id:null,x:H.x,z:H.z,f:H.hp/H.maxHp};if(NET.on)for(const id in NET.states){if(id===NET.myId)continue;const q=NET.states[id].s;if(!q||q.lvl!=='dungeon'||q.floor!==S.floor||q.state==='down'||q.hpf===undefined)continue;if(Math.hypot(q.x-H.x,q.z-H.z)>12)continue;if(q.hpf<best.f)best={id,x:q.x,z:q.z,f:q.hpf};}return best;})();
   for(const e of S.enemies){if(e.state==='dead'||e.remove||e.mine)continue;const d=Math.hypot(e.x-H.x,e.z-H.z);if(d>R)continue;const dm=spDmg(14,n);hurtEnemy(e,dm,(e.x-H.x)/(d||1),(e.z-H.z)/(d||1),false);total+=dm;
-    for(let k=0;k<6;k++){const t=k/6;addPart({x:e.x+(pick.x-e.x)*t,y:1+Math.sin(t*3.14)*0.8,z:e.z+(pick.z-e.z)*t,vy:0.01,g:0,life:22+k*3,size:.08,color:k%2?'#9dffb0':'#c06aff',kind:'star'});}}
-  ring(H.x,H.z,'#c06aff',R*0.18,0.1,26);sfx('magic');
+    for(let k=0;k<8;k++){const t=k/8;addPart({x:e.x+(pick.x-e.x)*t,y:1+Math.sin(t*3.14)*0.8,z:e.z+(pick.z-e.z)*t,vy:0.01,g:0,life:20+k*3,size:.09,color:k%2?'#7a0c0c':'#c4281c'});}
+    for(let k=0;k<6;k++)addPart({x:e.x+rnd(-.3,.3),y:rnd(.6,1.6),z:e.z+rnd(-.3,.3),vy:rnd(.01,.03),g:0,life:26,size:.07,color:'#5a0808',kind:'smoke'});}
+  ring(H.x,H.z,'#9a1c14',R*0.18,0.1,26);sfx('magic');
   const heal=Math.max(1,Math.round(total*amtMul));if(!total){floatText(H.x,2.4,H.z,'No enemies close','#c8c0d6',14);return;}
   if(pick.id===null){H.hp=Math.min(H.maxHp,H.hp+heal);floatText(H.x,2.2,H.z,'+'+heal,'#9dffb0',18);ring(H.x,H.z,'#9dffb0',0.3,0.08,26);}
   else{scrNet({t:'heal',to:pick.id,amt:heal,x:+H.x.toFixed(2),z:+H.z.toFixed(2),fl:S.floor});floatText(pick.x,2.4,pick.z,'+'+heal,'#9dffb0',18);}}
@@ -4879,7 +4880,8 @@ function showMap(){
 // ================= save =================
 const SAVE3='hollowdeep-3d-save-v1';
 function save(){if(!H||S.state==='start'||S.demo)return;try{localStorage.setItem(SAVE3,JSON.stringify({v:1,cls:H.cls,weapon:H.weapon,armor:H.armor,jewels:H.jewels,rune:H.rune,vit:H.vit,foc:H.foc,off:H.off,helm:H.helm,hands:H.hands,feet:H.feet,cape:H.cape,lvl:H.lvl,xp:H.xp,pts:H.pts,sp:H.sp,st:H.st,sk:H.sk,look:H.look,sex:H.sex,name:H.name,inv:INV,t:Date.now(),uid:ACCT.user?ACCT.user.id:undefined}));cloudQueue();}catch(e){}}
-function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE3)||'null');if(s&&s.cls==='elf'){s.cls='archer';if(!s.name||s.name==='Elf')s.name='Archer';}if(s&&s.cls==='sorceress'){s.cls='necromancer';if(s.name==='Sorceress')s.name='Necromancer';}return s&&s.v===1&&HEROES[s.cls]?s:null;}catch(e){return null;}}
+function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE3)||'null');if(s&&(s.name==='Druid Barbarian'||s.name==='Healer Wizard'))s.name=s.name.split(' ')[s.name[0]==='D'?1:0]; /* the heroes are just the Barbarian and the Healer now */
+  if(s&&s.cls==='elf'){s.cls='archer';if(!s.name||s.name==='Elf')s.name='Archer';}if(s&&s.cls==='sorceress'){s.cls='necromancer';if(s.name==='Sorceress')s.name='Necromancer';}return s&&s.v===1&&HEROES[s.cls]?s:null;}catch(e){return null;}}
 function loadGame(){const sv=readSave();if(!sv)return false;if(H)killSprite(H.spr);H=makeHero(sv.cls);
   Object.assign(H,{weapon:sv.weapon||H.weapon,armor:sv.armor||H.armor,jewels:Object.assign({},H.jewels,sv.jewels||{}),rune:sv.rune||null,vit:sv.vit||0,foc:sv.foc||0,
     off:sv.off||null,helm:sv.helm||null,hands:sv.hands||null,feet:sv.feet||null,cape:sv.cape||null,lvl:sv.lvl||1,xp:sv.xp||0,pts:sv.pts||0,sp:sv.sp||0,
