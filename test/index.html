@@ -2100,7 +2100,6 @@ function buildMaze(fi){
   if(theme==='ice'){const im=(rough,c,rep)=>{const m=new THREE.MeshStandardMaterial({map:fxTex('ice_base.jpg',rep,1),normalMap:fxTex('ice_nrm.jpg',rep),color:c,roughness:rough,metalness:0.08});MZ.mats.push(m);return m;};
     wallM=im(0.6,0x8aa4c4,0.5);floorM=im(0.5,0x6a82a0,1);}
   if(theme==='cistern'){floorM.roughness=0.35;floorM.metalness=0.15;}
-  if(theme==='fungal'){floorM.color.multiply(new THREE.Color(0x8fb08a));wallM.color.multiply(new THREE.Color(0x9fb09a));}
   const capHi=tint(texRep(M.stone,1,1),new THREE.Color(F.wall).multiplyScalar(0.22)),capLo=tint(texRep(M.stone,1,1),new THREE.Color(F.wall).multiplyScalar(0.55));
   floorM.color.multiplyScalar(0.6); // darker dungeon floors so the monsters stand out
   MZ.wallM=wallM;MZ.floorM=floorM;MZ.ironM=new THREE.MeshStandardMaterial({color:0x4a4a52,metalness:0.8,roughness:0.38});MZ.mats.push(MZ.ironM);MZ.capHi=capHi;
@@ -2133,11 +2132,12 @@ function buildMaze(fi){
   rub.count=rn;rub.castShadow=true;G.add(rub);
   // lights: ambient + a small pool of torch lights that follow the hero
   G.add(new THREE.HemisphereLight(F.hemi[0],F.hemi[1],0.5));G.add(new THREE.AmbientLight(0x2a2440,0.55));
-  MZ.pool=[];for(let k=0;k<5;k++){const L=new THREE.PointLight(F.torch,0,13,2);G.add(L);MZ.pool.push(L);}
+  MZ.pool=[];for(let k=0;k<6;k++){const L=new THREE.PointLight(0xff9a40,0,14,2);G.add(L);MZ.pool.push(L);}
   // torches on the tall back walls
   const torchAt=(x,y,z,big)=>{G.add(mesh(new THREE.BoxGeometry(0.16,0.5,0.22),M.dark,x,y-0.25,z,false));const f=new THREE.Sprite(M.flame);f.scale.set(big?1:0.5,big?1.4:0.75,1);f.position.set(x,y+0.25*(big?2:1),z);G.add(f);
     const gl=new THREE.Sprite(M.glow);gl.scale.set(big?4:2.6,big?4:2.6,1);gl.position.set(x,y+0.2,z);G.add(gl);MZ.torches.push({x,y:y+0.5,z:z+0.6,f,big,ph:Math.random()*9});};
-  for(let z=1;z<H2-1;z++){let run=0;for(let x=1;x<W-1;x++){const i=I(x,z);if(h[i]===WALL_H&&fl(x,z+1)&&D.doorT[I(x,z+1)]<0){run++;const inRoom=D.rid[I(x,z+1)]>=0;if(run%(inRoom?3:4)===2)torchAt(x*TS+TS/2,3.0,(z+1)*TS+0.12);}else run=0;}}
+  /* no wall torches: hanging fire baskets light the rooms (mzDecor) and the corridors, here */
+  for(let z=1;z<H2-1;z++){let run=0;for(let x=1;x<W-1;x++){const i=I(x,z);if(h[i]===WALL_H&&fl(x,z+1)&&D.doorT[I(x,z+1)]<0&&D.rid[I(x,z+1)]<0){run++;if(run%5===3)hangAt(G,x*TS+TS/2,(z+1)*TS+1.25);}else run=0;}}
   MZ.lightT=0;
   // doors
   MZ.capLoM=texRep(M.stone,1,1);MZ.capLoM.color=new THREE.Color(F.wall).multiplyScalar(0.8);MZ.runeM=lam({map:TX.rune,emissive:0x2a5a2a,emissiveMap:TX.rune});MZ.mats.push(MZ.capLoM,MZ.runeM);
@@ -2242,7 +2242,7 @@ function mzIce(G,r,back,corners,bx,bz,col,glowSpr){const ic=icicleMesh();
     else{for(let j=0;j<3;j++){const h=rnd(0.4,1.1);G.add(mesh(new THREE.ConeGeometry(0.08,h,5),lam({color:0xcfe8ff}),x+j*0.25-0.25,WALL_H-h/2,bz+0.3,false,false).rotateX(Math.PI));}}}
   for(const [x,z] of corners){const px=x*TS+TS/2+(x===r.x0?-0.25:0.25),pz=z*TS+TS/2+(z===r.z0?-0.25:0.25);if(z===r.z1)continue;const big=r.kind==='piece'||r.kind==='boss';
     for(let k=0;k<(big?6:4);k++){const h=rnd(0.7,big?2.6:1.7),c=mesh(new THREE.ConeGeometry(rnd(0.16,0.32),h,6),lam({color:0xd6ecff,emissive:0x1a4a6a,transparent:true,opacity:0.9}),px+rnd(-0.45,0.45),h/2,pz+rnd(-0.45,0.45),true,false);c.rotation.set(rnd(-0.3,0.3),0,rnd(-0.3,0.3));G.add(c);}
-    glowSpr(px,0.9,pz,0x8fd0ff,2.2);col(px,pz,0.6,0.6);}
+    col(px,pz,0.6,0.6);}
 }
 let FORT=null;function fortMesh(){if(FORT===null){FORT=0;loadModelData('fortress').then(gl=>{gl.scene.traverse(o=>{if(o.isMesh)FORT=o;});if(MZ&&MZ.fortSpots)for(const f of MZ.fortSpots)f();}).catch(()=>{});}return FORT||null;}
 function lavaMat(rep){const m=new THREE.MeshStandardMaterial({map:fxTex('lava_base.jpg',rep,1),emissiveMap:fxTex('lava_emi.jpg',rep,1),emissive:0xff6a2a,emissiveIntensity:1.6,roughness:0.6,metalness:0});MZ.mats.push(m);(MZ.lava=MZ.lava||[]).push(m);return m;}
@@ -2262,12 +2262,12 @@ let BOOKTX=null;function bookTex(){if(BOOKTX)return BOOKTX;const c=document.crea
   BOOKTX=new THREE.CanvasTexture(c);BOOKTX.colorSpace=THREE.SRGBColorSpace;return BOOKTX;}
 function mzLibrary(G,r,back,corners,bx,bz,col,glowSpr){const big=r.kind==='piece'||r.kind==='boss',bm=lam({map:bookTex()});MZ.mats.push(bm);
   for(let k=0;k+1<back.length;k+=3){const x=bx(back[k])+1,z=bz+0.3;G.add(mesh(new THREE.BoxGeometry(2.7,3.4,0.6),M.wood,x,1.7,z));G.add(mesh(new THREE.PlaneGeometry(2.5,3.2),bm,x,1.7,z+0.31,false,false));col(x,z,1.35,0.35);}
-  const cn=big?8:4;for(let k=0;k<cn;k++){const x=rnd(r.x0*TS+1.2,(r.x1+1)*TS-1.2),z=rnd(r.z0*TS+1.6,(r.z1+1)*TS-1.2),y=rnd(2.2,3.2);const cg=new THREE.Group();cg.position.set(x,y,z);
+  const cn=0;for(let k=0;k<cn;k++){const x=rnd(r.x0*TS+1.2,(r.x1+1)*TS-1.2),z=rnd(r.z0*TS+1.6,(r.z1+1)*TS-1.2),y=rnd(2.2,3.2);const cg=new THREE.Group();cg.position.set(x,y,z);
     cg.add(mesh(new THREE.CylinderGeometry(0.05,0.05,0.28,8),lam({color:0xf2ead8}),0,0,0,false,false));const fl=new THREE.Sprite(M.flame);fl.scale.set(0.16,0.26,1);fl.position.y=0.24;cg.add(fl);G.add(cg);(MZ.bob=MZ.bob||[]).push([cg,y,Math.random()*6]);glowSpr(x,y+0.25,z,0xffc070,1.1);}
   for(let k=0;k<(big?14:7);k++){const pg=mesh(new THREE.PlaneGeometry(0.32,0.42),lam({color:0xe8dcc0,side:THREE.DoubleSide}),rnd(r.x0*TS+0.6,(r.x1+1)*TS-0.6),0.03,rnd(r.z0*TS+1,(r.z1+1)*TS-0.6),false,true);pg.rotation.set(-Math.PI/2,0,rnd(0,6.3));G.add(pg);}
   for(const [x,z] of corners){if(z===r.z1)continue;const px=x*TS+TS/2+(x===r.x0?-0.3:0.3),pz=z*TS+TS/2+0.4;
     if(big){const lt=new THREE.Group();lt.position.set(px,0,pz);lt.add(mesh(new THREE.CylinderGeometry(0.12,0.3,1.1,8),M.wood,0,0.55,0));const top=mesh(new THREE.BoxGeometry(0.8,0.08,0.6),M.wood,0,1.15,0);top.rotation.x=0.35;lt.add(top);
-      const bk=mesh(new THREE.BoxGeometry(0.7,0.05,0.5),lam({color:0xf0e6cc,emissive:0x3a5a2a}),0,1.22,0.02,false,false);bk.rotation.x=0.35;lt.add(bk);G.add(lt);glowSpr(px,1.45,pz,0x9dff8a,1.6);}
+      const bk=mesh(new THREE.BoxGeometry(0.7,0.05,0.5),lam({color:0xf0e6cc}),0,1.22,0.02,false,false);bk.rotation.x=0.35;lt.add(bk);G.add(lt);}
     else for(let j=0;j<ri(3,6);j++){const b=mesh(new THREE.BoxGeometry(rnd(0.45,0.6),0.11,rnd(0.35,0.45)),lam({color:[0x7a2a22,0x2a4a6a,0x3a5a2a,0x6a4a1a][j%4]}),px+rnd(-0.05,0.05),0.06+j*0.11,pz+rnd(-0.05,0.05),true,false);b.rotation.y=rnd(-0.4,0.4);G.add(b);}
     col(px,pz,0.5,0.5);}}
 // Clockwork Armory: big turning gears on the walls, armor stands, weapon racks and copper pipes
@@ -2330,7 +2330,7 @@ function disposeStat(R){scene.remove(R.root);for(const m of R.mats)m.dispose();i
 function mzWater(){if(!MZ.waterM){MZ.waterM=new THREE.MeshStandardMaterial({color:0x0c2a36,roughness:0.42,metalness:0.1,transparent:true,opacity:0.9,emissive:0x03121a});MZ.mats.push(MZ.waterM);MZ.ripM=new THREE.MeshBasicMaterial({color:0x9fd8ee,transparent:true,opacity:0.25,depthWrite:false});MZ.mats.push(MZ.ripM);}return MZ.waterM;}
 function mzCistern(G,r,back,corners,bx,bz,col,glowSpr){const big=r.kind==='piece'||r.kind==='boss',wm=mzWater(),stone=lam({color:0x6a7a78}),moss=lam({color:0x3f6a3a}),copper=lam({color:0x6a8a7a});MZ.mats.push(stone,moss,copper);
   if(back.length>1){const x0=bx(back[0]),x1=bx(back[back.length-1])+TS,ch=mesh(new THREE.PlaneGeometry(x1-x0,1.3),wm,(x0+x1)/2,0.04,bz+0.95,false,true);ch.rotation.x=-Math.PI/2;G.add(ch);
-    for(let k=1;k<back.length;k+=3){const x=bx(back[k])+1,pp=mesh(new THREE.CylinderGeometry(0.16,0.16,0.9,10),copper,x,2.2,bz+0.45,false,false);pp.rotation.x=Math.PI/2;G.add(pp);glowSpr(x,1.2,bz+0.9,0x7fd8ff,0.9);(MZ.drips=MZ.drips||[]).push([x,bz+0.95]);}}
+    for(let k=1;k<back.length;k+=3){const x=bx(back[k])+1,pp=mesh(new THREE.CylinderGeometry(0.16,0.16,0.9,10),copper,x,2.2,bz+0.45,false,false);pp.rotation.x=Math.PI/2;G.add(pp);(MZ.drips=MZ.drips||[]).push([x,bz+0.95]);}}
   const np=big?3:ri(0,2);for(let i=0;i<np;i++){const rr=rnd(1.0,1.7),x=rnd(r.x0*TS+2.5,(r.x1+1)*TS-2.5),z=rnd(r.z0*TS+3,(r.z1+1)*TS-2.5),pl=mesh(new THREE.CircleGeometry(rr,32),wm,x,0.045,z,false,true);pl.rotation.x=-Math.PI/2;G.add(pl);
     const rp=mesh(new THREE.RingGeometry(rr*0.5,rr*0.56,32),MZ.ripM,x,0.06,z,false,false);rp.rotation.x=-Math.PI/2;G.add(rp);(MZ.rips=MZ.rips||[]).push([rp,Math.random()]);
     const rim=mesh(new THREE.TorusGeometry(rr,0.12,6,32),stone,x,0.06,z,false,true);rim.rotation.x=Math.PI/2;G.add(rim);}
@@ -2369,12 +2369,15 @@ function loadHB(){if(HB.st!=='none')return;HB.st='loading';loadModelData('hbraz'
     const keep=[];for(let i=0;i<ix.count;i+=3){let fl=0;for(let k=0;k<3;k++){const v=ix.getX(i+k);if(uv.getX(v)<0.56&&uv.getY(v)>0.44)fl++;}if(fl<3)keep.push(ix.getX(i),ix.getX(i+1),ix.getX(i+2));}
     g.setIndex(keep);g.computeBoundingBox();const b=g.boundingBox;g.translate(-(b.min.x+b.max.x)/2,-b.max.y,-(b.min.z+b.max.z)/2);
     HB.g=g;HB.m=o.material;HB.h=b.max.y-b.min.y;HB.st='ready';if(MZ&&MZ.hbQ){for(const f of MZ.hbQ)f();MZ.hbQ=null;}}).catch(()=>{HB.st='fail';});}
-function mzHang(G,r,back,bx,bz,col){const big=r.kind==='piece'||r.kind==='boss',spots=big?[Math.floor(back.length/3),Math.floor(back.length*2/3)]:[Math.floor(back.length/2)];
-  for(const k of spots){const x=bx(back[k]),z=bz+1.25,top=WALL_H+0.35;
+/* where a room's baskets hang along its back wall: one every four tiles, at least one */
+function hangSpots(back){if(back.length<2)return [];const s=[];for(let k=1;k<back.length-1;k+=4)s.push(k);if(!s.length)s.push(Math.floor(back.length/2));return s;}
+function mzHang(G,r,back,bx,bz){for(const k of hangSpots(back))hangAt(G,bx(back[k]),bz+1.25);}
+function hangAt(G,x,z){const top=WALL_H+0.35,col=0xff9a40;
     const put=()=>{const s=2.1/HB.h,m=new THREE.Mesh(HB.g,HB.m);m.scale.setScalar(s);m.position.set(x,top,z);m.castShadow=true;m.userData.shared=true;G.add(m);
       const fy=top-2.1*0.7,fm=new THREE.SpriteMaterial({map:wfx().flame,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});MZ.mats.push(fm);const fl=new THREE.Sprite(fm);fl.scale.set(0.75,1.05,1);fl.position.set(x,fy,z);G.add(fl);
       const gm=new THREE.SpriteMaterial({map:wfx().glow,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.8});MZ.mats.push(gm);const gl=new THREE.Sprite(gm);gl.scale.set(3.2,3.2,1);gl.position.set(x,fy,z);G.add(gl);(MZ.hfl=MZ.hfl||[]).push([fl,gl,Math.random()*6]);};
-    if(HB.st==='ready')put();else{loadHB();(MZ.hbQ=MZ.hbQ||[]).push(put);}}}
+    MZ.torches.push({x,y:top-2.1*0.7,z:z+0.6,f:{scale:{set(){}}},big:true,ph:Math.random()*9}); /* the light pool follows the baskets (their flames flicker on their own) */
+    if(HB.st==='ready')put();else{loadHB();(MZ.hbQ=MZ.hbQ||[]).push(put);}}
 /* single-mesh props loaded once and shared (egg sacs, cocoons, webbed skeletons, the Widow's Crest) */
 const SMOD={};function smod(nm){return SMOD[nm]||(SMOD[nm]=loadModelData(nm).then(gl=>{let o=null;const more=[];gl.scene.traverse(q=>{if(q.isMesh){if(!o)o=q;else more.push(q);}});if(!o)throw new Error('no mesh '+nm);for(const q of [o,...more])q.material.side=THREE.DoubleSide;o.userData.more=more;return o;}));} /* a big model can come in more than one part: the extra parts ride along as children */
 /* thread shelf: the spools come out dark, so each spool (found by where it sits between the posts and on which shelf) is dyed its own bright color, keeping the shading of the thread */
@@ -2417,7 +2420,7 @@ const TAPT={};let TAPK=null;function tapMat(n){if(TAPT[n])return TAPT[n];const m
 const TAP_ASP={1:0.83,2:1.16,3:0.98,4:0.89,5:1.03,6:1.23,7:0.96,8:0.9,9:0.91,10:1.02,11:0.76,12:0.99,13:1.05,14:1.06,15:1.01,16:0.95,17:0.9,18:1.0,19:0.87,20:0.8,21:0.82,22:1.04,23:0.81,24:0.94,25:0.99,26:0.75,27:0.98,28:0.91,29:0.83,30:0.83,31:0.85,32:0.74,33:0.89,34:0.79,35:0.88,36:0.84,37:0.95,38:0.81,39:0.95,40:0.84,41:0.81,42:0.91,43:0.79,44:0.88,45:0.83,46:0.74,47:1.01,48:0.86,49:0.88,50:0.99,51:0.86,52:1.15,53:0.98,54:1.02,55:0.72,56:0.79,57:1.07,58:0.88,59:0.87,60:0.76,61:1.01,62:0.97,63:1.02,64:0.74,65:1.12,66:1.0,67:0.93,68:0.88,69:1.12,70:1.25,71:0.88,72:0.92,73:0.75,74:0.95,75:1.01,76:0.9};
 function mzTaps(fi,G,r,back,bx,bz,theme){if(r.kind==='closet'||back.length<2)return;const F=FLOORS[fi]||{},set=TAPSET[F.id]||TAPSET[theme];if(!set)return;
   const wz=bz+0.12,busy=MZ.torches.filter(t=>Math.abs(t.z-0.6-wz)<0.3).map(t=>[t.x,0.45]);
-  if(r.kind!=='start'&&back.length>2&&theme!=='nest'){const big=r.kind==='piece'||r.kind==='boss';for(const k of (big?[Math.floor(back.length/3),Math.floor(back.length*2/3)]:[Math.floor(back.length/2)]))busy.push([bx(back[k]),0.7]);}
+  if(theme!=='nest')for(const k of hangSpots(back))busy.push([bx(back[k]),0.7]);
   if(theme==='armory')for(let k=1;k<back.length;k+=4)busy.push([bx(back[k])+0.6,1.95]); /* the Armory's wall gears */
   const okX=(x,hw)=>{for(let xx=x-hw+0.05;xx<=x+hw-0.05;xx+=0.25){const tx=Math.floor(xx/TS);if(!back.includes(tx))return false;}return busy.every(([bx2,br])=>Math.abs(bx2-x)>=hw+br);};
   const H=theme==='armory'?2.1:2.5,TOP=theme==='armory'?3.15:3.75;let last=-99;(MZ.taps=MZ.taps||[]);
@@ -2437,9 +2440,9 @@ function mzDecor(fi,theme){
     const bx=x=>x*TS+TS/2,bz=r.z0*TS;
     mzTaps(fi,G,r,back,bx,bz,theme);
     if(theme==='crypt'){for(let k=1;k+1<back.length&&r.kind!=='piece';k+=5){const x=bx(back[k])+1,z=bz+0.8;const sg=new THREE.Group();sg.position.set(x,0,z);sg.add(mesh(new THREE.BoxGeometry(2.3,0.9,1.1),M.stone,0,0.45,0));sg.add(mesh(new THREE.BoxGeometry(2.45,0.18,1.25),M.stone,0,0.98,0));
-        sg.add(mesh(new THREE.BoxGeometry(0.16,0.06,0.7),lam({color:0xc9a03a}),0,1.1,0,false,false));sg.add(mesh(new THREE.BoxGeometry(0.6,0.06,0.16),lam({color:0xc9a03a}),0,1.1,-0.08,false,false));G.add(sg);col(x,z,1.25,0.65);glowSpr(x-0.9,1.45,z+0.3,0xffb070,0.9);}
+        sg.add(mesh(new THREE.BoxGeometry(0.16,0.06,0.7),lam({color:0xc9a03a}),0,1.1,0,false,false));sg.add(mesh(new THREE.BoxGeometry(0.6,0.06,0.16),lam({color:0xc9a03a}),0,1.1,-0.08,false,false));G.add(sg);col(x,z,1.25,0.65);}
       }
-    if(theme==='fungal'||(theme==='fungal'&&r.kind==='piece')){if(MCM.st==='ready')mzMush(G,r,back,bx,bz,col,glowSpr,nearDoor);else for(const [x,z] of corners){const big=r.kind==='piece'||r.kind==='boss',hh=big?rnd(2.4,3.4):rnd(1.2,2.4),cr=big?rnd(1.3,1.8):rnd(0.7,1.1),c=[0x5fe0c0,0x9f7ff0,0x7af0d0][ri(0,2)];
+    if(false){if(MCM.st==='ready')mzMush(G,r,back,bx,bz,col,glowSpr,nearDoor);else for(const [x,z] of corners){const big=r.kind==='piece'||r.kind==='boss',hh=big?rnd(2.4,3.4):rnd(1.2,2.4),cr=big?rnd(1.3,1.8):rnd(0.7,1.1),c=[0x5fe0c0,0x9f7ff0,0x7af0d0][ri(0,2)];
         const px=x*TS+TS/2+(x===r.x0?-0.2:0.2),pz=z*TS+TS/2+(z===r.z0?-0.2:0.2);if(z===r.z1&&hh>1.6)continue;
         {const mg=new THREE.Group();mg.add(mesh(new THREE.CylinderGeometry(0.18+cr*0.12,0.3+cr*0.15,hh,10),lam({color:0xd8f6ec}),px,hh/2,pz));const cap=mesh(new THREE.SphereGeometry(cr,16,10,0,Math.PI*2,0,Math.PI/2),lam({color:c,emissive:c,emissiveIntensity:0.18}),px,hh,pz);cap.scale.y=0.6;mg.add(cap);G.add(mg);}glowSpr(px,hh*0.7,pz,c,cr*1.6);col(px,pz,0.45,0.45);}
       for(let k=0;k<10;k++)G.add(mesh(new THREE.SphereGeometry(0.07,6,5),new THREE.MeshBasicMaterial({color:0x7af0d0}),rnd(r.x0*TS,(r.x1+1)*TS),0.05,rnd(r.z0*TS,(r.z1+1)*TS),false,false));}
@@ -2451,13 +2454,13 @@ function mzDecor(fi,theme){
     if(theme==='garden')mzGarden(G,r,back,corners,bx,bz,col,glowSpr);
     if(theme==='nest')mzNest(G,r,back,corners,bx,bz,col,glowSpr);
     mzFog(G,r,FLOORS[fi]?FLOORS[fi].mote:0xffffff);
-    if(r.kind!=='start'&&back.length>2&&theme!=='nest')mzHang(G,r,back,bx,bz,FLOORS[fi]?FLOORS[fi].torch:0xffa040); /* the Nest is lit by its glowing egg sacs */
-    if(theme==='sanctum'){
+    if(theme!=='nest')mzHang(G,r,back,bx,bz); /* the Nest is lit by its glowing egg sacs */
+    if(false){
       for(const [x,z] of corners.slice(0,2)){const px=x*TS+TS/2,pz=z*TS+TS/2;for(let k=0;k<3;k++){const cr=mesh(new THREE.OctahedronGeometry(0.25+Math.random()*0.25,0),lam({color:0xb38cff,emissive:0x6a3aaa}),px+k*0.35-0.35,0.35+Math.random()*0.3,pz+Math.random()*0.3,true,false);cr.scale.y=1.8;cr.rotation.z=(k-1)*0.4;G.add(cr);}glowSpr(px,0.8,pz,0xb38cff,2.4);col(px,pz,0.6,0.5);}
       if(r.kind==='piece'||r.kind==='boss'){const [cx,cz]=mzCenter(r);const rg=mesh(new THREE.TorusGeometry(2.2,0.06,6,48),new THREE.MeshBasicMaterial({color:0x9dff8a}),cx,0.04,cz,false,false);rg.rotation.x=-Math.PI/2;G.add(rg);const rg2=mesh(new THREE.TorusGeometry(1.5,0.04,6,6),new THREE.MeshBasicMaterial({color:0x9dff8a}),cx,0.04,cz,false,false);rg2.rotation.x=-Math.PI/2;G.add(rg2);glowSpr(cx,0.3,cz,0x9dff8a,4);}}
-    if(r.kind==='boss'){for(const sx of [r.x0,r.x1]){const x=sx*TS+TS/2,z=r.z0*TS+1.2;G.add(mesh(new THREE.CylinderGeometry(0.55,0.35,0.9,12),M.metal,x,0.45,z));G.add(mesh(new THREE.CylinderGeometry(0.12,0.16,0.6,8),M.dark,x,0.95-0.6,z));col(x,z,0.6,0.6);
+    if(false){for(const sx of [r.x0,r.x1]){const x=sx*TS+TS/2,z=r.z0*TS+1.2;G.add(mesh(new THREE.CylinderGeometry(0.55,0.35,0.9,12),M.metal,x,0.45,z));G.add(mesh(new THREE.CylinderGeometry(0.12,0.16,0.6,8),M.dark,x,0.95-0.6,z));col(x,z,0.6,0.6);
         const f=new THREE.Sprite(M.flame);f.scale.set(1.1,1.5,1);f.position.set(x,1.55,z);G.add(f);const gl=new THREE.Sprite(M.glow);gl.scale.set(4.5,4.5,1);gl.position.set(x,1.3,z);G.add(gl);MZ.torches.push({x,y:1.8,z:z+0.6,f,big:true,ph:Math.random()*9});}}
-    if(r.kind==='piece'&&theme==='fungal'){const [cx,cz]=mzCenter(r);const pool=mesh(new THREE.CircleGeometry(2.4,40),new THREE.MeshStandardMaterial({color:0x041512,emissive:0x02110e,roughness:0.08,metalness:0.6,transparent:true,opacity:0.95}),cx,0.04,cz,false,true);pool.rotation.x=-Math.PI/2;G.add(pool);
+    if(false){const [cx,cz]=mzCenter(r);const pool=mesh(new THREE.CircleGeometry(2.4,40),new THREE.MeshStandardMaterial({color:0x041512,emissive:0x02110e,roughness:0.08,metalness:0.6,transparent:true,opacity:0.95}),cx,0.04,cz,false,true);pool.rotation.x=-Math.PI/2;G.add(pool);
       for(let k=0;k<22;k++){const a=k/22*Math.PI*2,rk=mesh(new THREE.DodecahedronGeometry(0.28+Math.random()*0.22,0),MZ.capLoM,cx+Math.cos(a)*2.5,0.1,cz+Math.sin(a)*2.5);rk.scale.y=0.6;rk.rotation.set(Math.random()*3,Math.random()*3,0);G.add(rk);}glowSpr(cx,0.2,cz,0x0e3a30,1.4);}}
 }
 // ---------- per-frame ----------
@@ -2685,7 +2688,7 @@ const FLOORS=[
  {sub:'Floor 1',id:'castle',key:'Jailer’s Key',piece:'the Prison Block',cells:1,name:'Castle Halls',decor:'castle',blurb:'Goblin raiders and a brutal orc jailer hold the upper halls.',wall:0xffffff,floor:0xffffff,torch:0xff9a40,mote:0xffb36b,fog:new THREE.Fog(0x08060e,12,40),hemi:[0x6a5a9a,0x1a1420],waves:WAVES},
  {sub:'Floor 2',id:'crypt',key:'Crypt Key',piece:'the Burial Vault',cells:1,name:'The Ash Crypt',decor:'crypt',blurb:'The dead do not rest here. The Death Rider hunts its halls.',wall:0xb8a8d8,floor:0xa898c8,torch:0xff8a3a,mote:0xffb36b,fog:new THREE.Fog(0x0a0612,11,37),hemi:[0x7a5aaa,0x1a1020],
   waves:[{x:8,list:['skeleton','skelArcher','goblin']},{x:22,list:['goblin','skeleton','skelArcher','skeleton']},{x:37,list:['skeleton','skelArcher','goblin','skelArcher','skeleton']},{x:53,boss:true,list:['riderBoss','skeleton','skelArcher']}]},
- {sub:'Floor 3',id:'fungal',key:'Root Key',piece:'the Glow Grotto',gil:1,name:'The Fungal Deep',decor:'fungal',blurb:'Rot-lit caverns, crawling slime, and the troll that eats intruders.',wall:0x7ab8b8,floor:0x8ab8a8,torch:0x7af0d0,mote:0x9ff5d6,fog:new THREE.Fog(0x050e12,11,36),hemi:[0x4a9a9a,0x0a1a1a],
+ {sub:'Floor 3',id:'fungal',key:'Root Key',piece:'the Glow Grotto',gil:1,name:'The Fungal Deep',decor:'fungal',blurb:'Rot-lit caverns, crawling slime, and the troll that eats intruders.',wall:0x8c857c,floor:0x857e74,torch:0xff9a40,mote:0xb8a890,fog:new THREE.Fog(0x0a0908,11,36),hemi:[0x5a5660,0x0e0c0a],
   waves:[{x:8,list:['mushroom','slime','mushroom']},{x:22,list:['goblin','slime','slime','mushroom']},{x:37,list:['orc','mushroom','goblin','slime','mushroom']},{x:53,boss:true,list:['troll','slime','mushroom']}]},
  {sub:'',id:'cistern',key:'Tide Key',piece:'the Sluice Gate',name:'The Flooded Cistern',decor:'cistern',blurb:'Old stone tunnels where the town\'s water once ran. Something huge swims in the dark pools now.',wall:0x7a9a9a,floor:0x5a7a7a,torch:0x9fe0ff,mote:0xbfefff,fog:new THREE.Fog(0x061014,11,36),hemi:[0x5a8a9a,0x08141a],
   waves:[{x:8,list:['slime','goblin','slime']},{x:22,list:['slime','skelArcher','goblin','slime']},{x:37,list:['orc','slime','skelArcher','slime','goblin']},{x:53,boss:true,list:['waterSerpent','slime','slime']}]},
@@ -3609,7 +3612,7 @@ function goTown(spot){for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='
 }
 function goDungeon(fi=0){setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
   if(INV.rack)INV.rack=null;if(INV.arack)INV.arack=null; // the smith and the armory restock while you're away
-  clearLevel();loadKeys();loadMush();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
+  clearLevel();loadKeys();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
   const sr=MZ.rooms.find(r=>r.kind==='start'),[sx,sz]=mzCenter(sr);
   Object.assign(H,{x:sx,z:sz,y:0,vy:0,fx:1,fz:0,hp:H.maxHp,mp:H.maxMp,state:'ok',swing:0,castT:0,dash:0,rage:0,inv:60});
   S.waves=[];S.wave=0;S.wallX=1e9;S.aRoom=null;S.keys={rusty:0,great:0};S.mapOn=false;mzRevealRoom(sr);sr.seen=true;
@@ -4066,7 +4069,7 @@ function mzSkulls(fi){if(!THREE.GLTFLoader)return;const D=MZ,tok=D.grp;loadModel
     for(const [tx,tz,sx,sz] of cs.sort(()=>rr()-0.5)){if(made>=per)break;if(door(tx,tz))continue;const x=tx*TS+TS/2-sx*0.25,z=tz*TS+TS/2-sz*0.25;if(nearProp(x,z))continue;pile(x,z,5+Math.floor(rr()*3));(D.piles=D.piles||[]).push([x,z]);made++;}
     if(r.x1-r.x0>=3&&r.kind!=='boss'&&rr()<(fi>=2?0.85:0.55)){const tx=Math.round((r.x0+r.x1)/2)+(rr()<0.5?-1:1);if(!door(tx,r.z0-1)){const x=tx*TS+TS/2,z=r.z0*TS+0.17;
       D.grp.add(mesh(new G.BoxGeometry(1.25,0.1,0.34),shelfM,x,1.45,z));for(let i=-1;i<=1;i++)put(x+i*0.38,1.62,z+0.03,0.33,rr()*0.5-0.25,-0.1,0);}}}
-  mzCandles(fi);
+  /* no skull candles: the hanging baskets are the light */
   if(!mats.length)return;const im=new G.InstancedMesh(src.geometry,src.material,mats.length);mats.forEach((mm,i)=>im.setMatrixAt(i,mm));im.castShadow=true;im.receiveShadow=true;D.grp.add(im);}).catch(()=>{});}
 // ================= portal fire: a looping fire-ring video tinted to each hero's colors =================
 const PCOL={healer:{c:['#7a5a10','#ffd860','#ffffff'],tint:0xfff0c0,light:0xffe08a,p:['#ffe08a','#ffffff']},
