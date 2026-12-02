@@ -5607,7 +5607,7 @@ var WBOW=[Math.PI,0,-1.5708];
 const HAND_R=new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,0, 0,0,0,1),HAND_L=new THREE.Matrix4().set(0,0,-1,0, 0,-1,0,0, -1,0,0,0, 0,0,0,1);
 function buildReal(h){
   const G=THREE,mi0=modelInfo(h.cls,h),mi=REALS[mi0.f]&&REALS[mi0.f].state==='ready'?mi0:MODEL_FOR[h.cls]||MODEL_FOR.barbarian,REAL=REALS[mi.f],g=REAL.gltf,model=h.remote&&THREE.SkeletonUtils?THREE.SkeletonUtils.clone(g.scene):g.scene,cls=h.cls,d=HEROES[cls],c=Object.assign({},d.col,h.look||{}),heavy=cls==='barbarian';
-  const root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);
+  const root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);if(mi.ownBody)fistify(model); /* closed hands */
   // armor set: its own file, so give each piece this body's bones
   for(const o of model.children.filter(o=>o.userData.armc))model.remove(o);
   const AR=mi.arm&&REALS[mi.arm];if(AR&&AR.state==='ready'){const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});const ac=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(AR.gltf.scene):AR.gltf.scene,list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
@@ -5693,6 +5693,31 @@ function pinBackSword(R){R.model.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.us
 /* Rigs made in the Creation Station rest with their spine and limbs tilted differently from the rig the shared moves were recorded on.
    Played straight, every bend lands on top of that tilt and the back folds. Here each move is turned into the same pose, measured from the rig's own rest. */
 /* The palm's flat side, measured from the hand's own vertices (the thinnest direction of the hand), in the hand bone's rest frame */
+/* fists: most of the user's characters have no finger bones (the fingers are part of one stiff hand), so the open flat hands are curled into fists once, when the model loads.
+   For each hand: the bone's points give the length of the hand and its flat side; everything past the knuckles is bent in an arc toward the palm, so the fingers wrap down into the hand. */
+function fistify(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
+  const bones=sk.skeleton.bones;if(bones.some(b=>/Hand(Index|Middle)1(_\d+)?$/.test(b.name)))return; /* real finger bones: leave those hands alone */
+  const P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight;if(!P||!I||!W)return;const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
+  const V=THREE.Vector3,bindInv=sk.bindMatrixInverse;
+  for(const side of ['Left','Right']){const bi=bones.findIndex(b=>new RegExp(side+'Hand(_\\d+)?$').test(b.name));if(bi<0)continue;
+    const hp=new V().setFromMatrixPosition(new THREE.Matrix4().copy(sk.skeleton.boneInverses[bi]).invert()).applyMatrix4(bindInv); /* the wrist, in the mesh's own space */
+    const idx=[],wt=[];const pts=[];for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(I.array[i*4+k]===bi)w+=W.array[i*4+k]/wn;if(w>0.25){idx.push(i);wt.push(w);if(w>0.6)pts.push(new V().fromBufferAttribute(P,i));}}
+    if(pts.length<30)continue;const c=new V();for(const p of pts)c.add(p);c.multiplyScalar(1/pts.length);
+    const C=[[0,0,0],[0,0,0],[0,0,0]];for(const p of pts){const d=[p.x-c.x,p.y-c.y,p.z-c.z];for(let a=0;a<3;a++)for(let b=0;b<3;b++)C[a][b]+=d[a]*d[b];}
+    const pw=(M,v)=>{for(let it=0;it<50;it++){const n=[0,1,2].map(a=>M[a][0]*v[0]+M[a][1]*v[1]+M[a][2]*v[2]);const L=Math.hypot(...n)||1;v=n.map(x=>x/L);}return v;};
+    const tr=C[0][0]+C[1][1]+C[2][2],thin=pw(C.map((r,a)=>r.map((x,b)=>(a===b?tr:0)-x)),[0.3,0.5,0.8]),long=pw(C,[0.6,0.2,0.3]);
+    const f=new V(...long),n=new V(...thin);n.addScaledVector(f,-n.dot(f)).normalize();if(f.dot(c.clone().sub(hp))<0)f.negate();
+    const ev=v=>{let s=0;for(const p of pts){const d=p.clone().sub(c).dot(v);s+=d*d;}return s/pts.length;};/* (hands that are already fists just curl a little tighter, so every hand goes through the same step) */
+    {const aa=new V().crossVectors(f,n);let L0=0;for(const p of pts)L0=Math.max(L0,p.clone().sub(hp).dot(f));const mid=pts.filter(p=>{const sv=p.clone().sub(hp).dot(f);return sv>0.15*L0&&sv<0.6*L0;});
+      const ws=mid.map(p=>Math.abs(p.clone().sub(hp).dot(aa))).sort((x,y)=>x-y),cut=ws[Math.floor(ws.length*0.9)]||0;let hT=0,nT=0,h0=0;for(const p of mid){const d=p.clone().sub(hp);h0+=d.dot(n);if(Math.abs(d.dot(aa))>=cut){hT+=d.dot(n);nT++;}}
+      if(nT&&hT/nT<h0/Math.max(1,mid.length))n.negate();} /* the palm side: the thumb hangs toward the palm */
+    let L=0;for(const p of pts)L=Math.max(L,p.clone().sub(hp).dot(f));if(L<=0)continue;
+    const s0=0.45*L,K=hp.clone().addScaledVector(f,s0),k=2.7/(L-s0),rho=1/k,a=new V().crossVectors(f,n),q=new V(),r=new V();
+    idx.forEach((i,j)=>{q.fromBufferAttribute(P,i).sub(K);const u=q.dot(f);if(u<=0)return;const h=q.dot(n),w=q.dot(a),blend=Math.min(1,(wt[j]-0.25)/0.35),phi=k*u*blend,rr=rho-h;
+      r.copy(K).addScaledVector(f,rr*Math.sin(phi)+(u-u*blend)*0).addScaledVector(n,rho-rr*Math.cos(phi)).addScaledVector(a,w);P.setXYZ(i,r.x,r.y,r.z);
+      if(N){q.fromBufferAttribute(N,i);const qf=q.dot(f),qn=q.dot(n),qa=q.dot(a),cs=Math.cos(phi),sn=Math.sin(phi);r.set(0,0,0).addScaledVector(f,qf*cs-qn*sn).addScaledVector(n,qf*sn+qn*cs).addScaledVector(a,qa);N.setXYZ(i,r.x,r.y,r.z);}});
+    P.needsUpdate=true;if(N)N.needsUpdate=true;}
+  g.computeBoundingSphere();});}
 function palmAxis(dst,hand,dRh){let sk=null;dst.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.includes(hand))sk=o;});if(!sk)return null;
   const bi=sk.skeleton.bones.indexOf(hand),g=sk.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,pts=[];
   const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
@@ -5824,7 +5849,7 @@ function bossBook(R){const G=THREE;let b=null;R.model.traverse(o=>{if(!b&&o.isBo
   c.add(new G.Mesh(new G.BoxGeometry(0.30,0.07,0.40),m(0x4a2a18)));const pg=new G.Mesh(new G.BoxGeometry(0.27,0.075,0.37),m(0xe8dcc0));pg.position.x=0.012;c.add(pg);
   const rune=new G.Mesh(new G.CircleGeometry(0.07,16),new G.MeshBasicMaterial({color:0x7dff9a}));rune.rotation.x=-Math.PI/2;rune.position.y=0.037;c.add(rune);
   const ws=new G.Vector3();b.getWorldScale(ws);c.scale.multiplyScalar(1/ws.x);c.position.set(0,0.14/ws.x,0.05/ws.x);c.rotation.set(0.2,0,Math.PI/2);b.add(c);R.book=c;}
-function buildRealMon(e,info){const G=THREE,REAL=REALS[info.f],model=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(REAL.gltf.scene):REAL.gltf.scene,root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(REAL.s0*info.tall/REAL.h0);
+function buildRealMon(e,info){const G=THREE,REAL=REALS[info.f],model=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(REAL.gltf.scene):REAL.gltf.scene,root=new G.Group();if(/^(tp\d+|h_|nurse)/.test(info.f))fistify(model); /* townsfolk, guards, Jordan: closed hands */root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(REAL.s0*info.tall/REAL.h0);
   const mats=[];model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();mats.push(o.material);o.material.skinning=!!o.isSkinnedMesh;o.userData.tr0=o.material.transparent;
     if(o.material.map){o.material.emissive=new G.Color(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=0.3;}}});
   const R={root,model,mats,info,yaw:Math.atan2(e.fx,e.fz),cur:null,lock:0,clock:new G.Clock(),mixer:new G.AnimationMixer(model),act:{}};for(const cl of (info.quad||info.own?REAL.gltf.animations:clipsFor(REAL)))R.act[cl.name]=R.mixer.clipAction(cl);
