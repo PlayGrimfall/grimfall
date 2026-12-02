@@ -3732,7 +3732,7 @@ const HOUSES=[
  {id:'gems',shop:true,x:-10,name:'Crystals & Jewels',npc:{name:'Olive',x:0,z:-2.7,col:'#a463f2',skin:'#f6d5b8',hat:1,lines:[]}},
  {id:'magic',shop:true,x:-22,name:'Runes & Magic',npc:{name:'Master Wren',x:0,z:-2.7,col:'#3a5a8a',skin:'#e9b58d',hat:1,lines:[]}},
 ];
-const NPC_RM={home:'nurse',smith:'smith',armory:'tp17',gems:'girl',magic:'mage',baker:'tp15',sailor:'smith',weaver:'tp16'};
+const NPC_RM={home:'nurse',smith:'smith',armory:'tp17',gems:'girl',magic:'mage',baker:'tp15',sailor:'tp18',weaver:'tp16'};
 function sheathSword(R){let sw=null,sp=null;R.model.traverse(o=>{if(o.isMesh&&/sword/i.test(o.name))sw=o;if(o.isBone&&!sp&&/Spine2$/.test(o.name))sp=o;});if(!sw||!sp)return;
   R.model.updateMatrixWorld(true);const g=sw.geometry.clone();g.applyMatrix4(sw.matrixWorld);const P=g.attributes.position,v=new THREE.Vector3(),far=from=>{let b=null,bd=-1;for(let i=0;i<P.count;i+=3){v.fromBufferAttribute(P,i);const d=v.distanceToSquared(from);if(d>bd){bd=d;b=v.clone();}}return b;};
   g.computeBoundingBox();const c0=g.boundingBox.getCenter(new THREE.Vector3()),p1=far(c0),p2=far(p1);let hb=null;R.model.traverse(o=>{if(o.isBone&&!hb&&/RightHand$/.test(o.name))hb=o;});const hp=new THREE.Vector3();if(hb)hb.getWorldPosition(hp);
