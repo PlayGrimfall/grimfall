@@ -2291,6 +2291,13 @@ function loadMush(){if(MCM.st!=='none'||!THREE.GLTFLoader)return;MCM.st='loading
     const m=o.material;m.emissiveMap=em;m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=1.1;MCM.L.push({g,m,h});});MCM.st=MCM.L.length?'ready':'fail';}).catch(()=>{MCM.st='fail';});}
 function mushModel(hh){const P=MCM.L[ri(0,MCM.L.length-1)],m=new THREE.Mesh(P.g,P.m);m.scale.setScalar(hh/P.h);m.rotation.y=rnd(0,6.3);m.castShadow=true;m.userData.shared=true;return m;}
 // clusters of glowing mushrooms along the back and side walls, small ones in the front corners so they never hide the hero
+/* the user's skull mushrooms (made in the Creation Studio): no glow, lit only by the fire baskets. Big ones along the back wall between the baskets, smaller ones down the side walls and in the front corners */
+const DMUSH_H=[1.0,0.99,1.0,0.948,0.866,1.0]; /* height of each model as a share of its largest side */
+function mzSkullMush(G,r,back,bx,bz,col,nearDoor){const big=r.kind==='piece'||r.kind==='boss',hs=new Set(hangSpots(back));
+  const put=(x,z,H,ry)=>{const i=ri(0,5),s=H/DMUSH_H[i];smesh('dmush'+(i+1),G,x,H/2,z,s,ry,m=>{const f=q=>{q.material=q.material.clone();q.material.metalness=Math.min(q.material.metalness||0,0.35);q.material.roughness=Math.max(q.material.roughness||0,0.6);};f(m);m.children.forEach(f);});col(x,z,0.32*s,0.32*s);};
+  for(let k=0;k<back.length;k+=2)if(!hs.has(k))put(bx(back[k])+rnd(-0.3,0.3),bz+0.9,rnd(1.5,2.1)*(big?1.25:1),rnd(-0.5,0.5));
+  for(let z=r.z0+1;z<r.z1;z+=2)for(const [tx,px,ry] of [[r.x0-1,r.x0*TS+0.8,Math.PI/2],[r.x1+1,(r.x1+1)*TS-0.8,-Math.PI/2]])if(!nearDoor(tx,z))put(px,z*TS+TS/2,rnd(1.0,1.5),ry+rnd(-0.5,0.5));
+  for(const tx of [r.x0,r.x1])if(!nearDoor(tx,r.z1))put(tx*TS+TS/2+(tx===r.x0?-0.5:0.5),r.z1*TS+TS/2+0.3,rnd(0.7,0.9),Math.PI+rnd(-0.5,0.5));}
 function mzMush(G,r,back,bx,bz,col,glowSpr,nearDoor){const big=r.kind==='piece'||r.kind==='boss',GC=[0x9dff5a,0xff8a3a,0xb07aff,0x5fe0c0,0xff5a8a];
   const clump=(x,z,hh,n)=>{for(let j=0;j<n;j++){const mm=mushModel(j?hh*rnd(0.35,0.6):hh);mm.position.set(x+(j?rnd(-0.75,0.75):0),0,z+(j?rnd(-0.6,0.6):0));G.add(mm);}glowSpr(x,hh*0.55,z,GC[ri(0,GC.length-1)],hh*1.3);col(x,z,0.45,0.45);};
   for(let k=1;k<back.length-1;k+=2)clump(bx(back[k]),bz+0.75,rnd(1.4,2.4)*(big?1.3:1),ri(3,4));
@@ -2442,6 +2449,7 @@ function mzDecor(fi,theme){
     if(theme==='crypt'){for(let k=1;k+1<back.length&&r.kind!=='piece';k+=5){const x=bx(back[k])+1,z=bz+0.8;const sg=new THREE.Group();sg.position.set(x,0,z);sg.add(mesh(new THREE.BoxGeometry(2.3,0.9,1.1),M.stone,0,0.45,0));sg.add(mesh(new THREE.BoxGeometry(2.45,0.18,1.25),M.stone,0,0.98,0));
         sg.add(mesh(new THREE.BoxGeometry(0.16,0.06,0.7),lam({color:0xc9a03a}),0,1.1,0,false,false));sg.add(mesh(new THREE.BoxGeometry(0.6,0.06,0.16),lam({color:0xc9a03a}),0,1.1,-0.08,false,false));G.add(sg);col(x,z,1.25,0.65);}
       }
+    if(theme==='fungal')mzSkullMush(G,r,back,bx,bz,col,nearDoor);
     if(false){if(MCM.st==='ready')mzMush(G,r,back,bx,bz,col,glowSpr,nearDoor);else for(const [x,z] of corners){const big=r.kind==='piece'||r.kind==='boss',hh=big?rnd(2.4,3.4):rnd(1.2,2.4),cr=big?rnd(1.3,1.8):rnd(0.7,1.1),c=[0x5fe0c0,0x9f7ff0,0x7af0d0][ri(0,2)];
         const px=x*TS+TS/2+(x===r.x0?-0.2:0.2),pz=z*TS+TS/2+(z===r.z0?-0.2:0.2);if(z===r.z1&&hh>1.6)continue;
         {const mg=new THREE.Group();mg.add(mesh(new THREE.CylinderGeometry(0.18+cr*0.12,0.3+cr*0.15,hh,10),lam({color:0xd8f6ec}),px,hh/2,pz));const cap=mesh(new THREE.SphereGeometry(cr,16,10,0,Math.PI*2,0,Math.PI/2),lam({color:c,emissive:c,emissiveIntensity:0.18}),px,hh,pz);cap.scale.y=0.6;mg.add(cap);G.add(mg);}glowSpr(px,hh*0.7,pz,c,cr*1.6);col(px,pz,0.45,0.45);}
