@@ -3493,7 +3493,7 @@ function drawSlotIcon(g,k,t,cls){const mc=GEAR_COL[t];
 const PART={},PART_KINDS=['helm','armor','hands','feet'];
 function partShot(cls,kind){const key=cls+kind;if(PART[key])return PART[key];if(!PART_KINDS.includes(kind)||!portraitInit())return null;const RC=cardReal(cls);if(!RC)return null;
   const B={helm:['Head',0.07,0.2],armor:['Spine2',-0.02,0.34],hands:['RightHand',-0.03,0.15],feet:['RightFoot',-0.04,0.17]}[kind];
-  for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=k===cls;if(PFIG)PFIG.root.visible=false;
+  for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=CARDR[k]===RC;if(PFIG)PFIG.root.visible=false;
   RC.root.rotation.y=kind==='hands'?0.9:0.3;RC.mx.setTime(0.4);RC.root.updateMatrixWorld(true);
   let bone=null;RC.root.traverse(o=>{if(!bone&&o.isBone&&o.name.endsWith(B[0]))bone=o;});if(!bone){RC.root.visible=false;if(PFIG)PFIG.root.visible=true;return null;}
   const p=new THREE.Vector3();bone.getWorldPosition(p);const sc=RC.h/1.7;p.y+=B[1]*sc;const size=B[2]*sc,dist=size/Math.tan(9*Math.PI/180);
@@ -5345,9 +5345,9 @@ const CARDF={};let cardAng=0.5,cardTick=0;
 function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,hands:null,feet:null,cape:null,
   x:0,y:0,z:0,fx:0,fz:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,state:'ok',dash:0,rage:0,inv:0,melee:false};}
 const CARDR={};
-function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'');const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
+function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0);const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
   // show the hero right away; swap in the armored picture once the armor file has arrived
-  if(CARDR[ck]){if(!CARDR[ck].noArm||!armOk)return CARDR[ck];PS.remove(CARDR[ck].root);delete CARDR[ck];}if(loadReal(cls)!=='ready'||animState!=='ready')return null;
+  if(CARDR[ck]){if((!CARDR[ck].noArm||!armOk)&&(!CARDR[ck].noWpn||WPN_ST!=='ready'))return CARDR[ck];PS.remove(CARDR[ck].root);delete CARDR[ck];}if(loadReal(cls)!=='ready'||animState!=='ready')return null;
   if(loadReal(null,mi.f)!=='ready')return null;const REAL=REALS[mi.f],m=THREE.SkeletonUtils.clone(REAL.gltf.scene),root=new THREE.Group();for(const o of m.children.filter(o=>o.userData.armc))m.remove(o);
   // the hero's own armor set goes on every picture too (bag, start screen, item icons)
   const AR=mi.arm&&REALS[mi.arm],armL=ARM_LOOK[Math.max(0,Math.min(4,(h&&h.armor?h.armor.tier:1)|0))];if(AR&&AR.state==='ready'){const bones={};m.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});const ac=THREE.SkeletonUtils.clone(AR.gltf.scene),list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
@@ -5358,9 +5358,16 @@ function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null
     if(o.userData.cardArm&&mi.tierLook&&o.material.map){o.material.color.setHex(mi.cloth?0xffffff:armL.c);o.material.emissive.setHex(armL.e);o.material.emissiveIntensity=armL.i*0.7;}}});
   // like the hero in the world: each armor piece shows once it is worn (the start screen shows the whole set)
   if(mi.slots){const on=eq||{helm:1,armor:1,hands:1,feet:1};m.traverse(o=>{if(!o.isMesh)return;const r=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name);if(r)o.visible=r[1]==='arm'?!!on[r[2]]:(!on[r[2]]||(mi.keepHead&&r[2]==='helm'));});}
-  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk};}
+  // the hero holds his weapon in the picture, just as in the dungeon (the same hand mounts as buildReal)
+  if(WPN_ST==='ready'&&WPN_SET[cls]){const G=THREE,hh=h||{cls,sex:'m',weapon:{tier:0}},t=hh.weapon?hh.weapon.tier|0:0;m.updateMatrixWorld(true);let toy=null;try{toy=buildFigure(hh,new G.Group());}catch(e){}
+    const bone=n=>{let b=null;m.traverse(o=>{if(!b&&o.isBone&&o.name.replace(/_\d+$/,'').endsWith(n))b=o;});return b;};
+    const attach=(bn,obj,mat)=>{const b=bone(bn);if(!b||!obj)return null;const ws=new G.Vector3();b.getWorldScale(ws);const cont=new G.Group();cont.applyMatrix4(mat);cont.scale.multiplyScalar(0.95/ws.x);if(mi.grip&&/Hand$/.test(bn))cont.position.add(new G.Vector3(0,0.075/ws.x,0.025/ws.x));b.add(cont);if(obj.parent)obj.parent.remove(obj);obj.position.set(0,0,0);cont.add(obj);return cont;};
+    const swap=grp=>{if(!grp)return;for(const ch of [...grp.children])grp.remove(ch);grp.add(wpnMesh(cls,t,[]));};
+    if(cls==='archer'){m.traverse(o=>{if(o.isSkinnedMesh){const si=o.geometry.attributes.skinIndex;if(si&&/arch/i.test((o.skeleton.bones[si.array[0]]||{}).name||''))o.visible=false;}});const bw=new G.Group();bw.add(wpnMesh(cls,t,[]));attach('LeftHand',bw,HAND_L);bw.rotation.set(WBOW[0],WBOW[1],WBOW[2]);}
+    else if(toy){const r=cls==='necromancer'||cls==='healer'?toy.wpn:toy.wR;attach('RightHand',r,HAND_R);if(toy.wpnL)attach('LeftHand',toy.wpnL,HAND_L);if(cls==='barbarian'){swap(toy.wR);swap(toy.wpnL);}else swap(r);}}
+  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk,noWpn:WPN_ST!=='ready'};}
 function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
-  const RC=cardReal(cls);if(RC){for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=k===cls;if(PFIG)PFIG.root.visible=false;
+  const RC=cardReal(cls);if(RC){for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=CARDR[k]===RC;if(PFIG)PFIG.root.visible=false;
     RC.root.rotation.y=ang;RC.mx.setTime((performance.now()/1000)%10);const hh=RC.h;PR.setPixelRatio(1);PR.setSize(cv.width,cv.height,false);PC.aspect=1;PC.fov=27;PC.position.set(0,hh*0.56,hh*2.75);PC.lookAt(0,hh*0.5,0);PC.updateProjectionMatrix();PR.render(PS,PC);
     RC.root.visible=false;if(PFIG)PFIG.root.visible=true;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(PR.domElement,0,0,cv.width,cv.height);cv.dataset.real=1;return true;}
   if(SET.style==='real'&&THREE.SkeletonUtils){loadReal(cls);const g=cv.getContext('2d'),w=cv.width,h=cv.height,t=performance.now()/1000;g.clearRect(0,0,w,h);const rg=g.createRadialGradient(w/2,h*0.45,4,w/2,h*0.45,w*0.42);rg.addColorStop(0,'rgba(184,160,255,.35)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,w,h);
@@ -5394,11 +5401,26 @@ const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return
 const hoodSwap=(o,mi)=>{if(!/^body_/.test(o.name)||!o.material||!o.material.map)return;const base=HOODR.get(o.material.map)||o.material.map,want=mi.hood?hoodMap(base):base;if(o.material.map!==want){o.material.map=want;o.material.needsUpdate=true;}};
 const modelInfo=(cls,h)=>{const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,ANIMG=null,animState='none';
 /* standing still: the recorded idle glances around and shifts its weight a lot, so every bone keeps only a fifth of its swing around its average pose */
+/* a standing pose that is the same on both sides: each bone's turn away from the T-pose is averaged with its mirror twin's (left with right, the spine with itself), so no dropped shoulder, no lean, no twist */
+function symClip(c,G){const Q=THREE.Quaternion,B={};G.traverse(o=>{if(o.name&&/^mixamorig/.test(o.name)&&!/_\d+$/.test(o.name))B[o.name]=o;});
+  const tw=n=>n.replace(/Left|Right/,x=>x==='Left'?'Right':'Left'),par=n=>{let p=B[n].parent;while(p&&!B[p.name])p=p.parent;return p?p.name:null;};
+  const R={};const rw=n=>R[n]||(R[n]=(par(n)?rw(par(n)).clone():new Q()).multiply(B[n].quaternion));for(const n in B)rw(n);
+  const M=q=>new Q(q.x,-q.y,-q.z,q.w);
+  const qt={},pt={};for(const t of c.tracks){const m=/^(mixamorig[^.]*)\.(quaternion|position)$/.exec(t.name);if(m&&B[m[1]]){if(m[2]==='quaternion')qt[m[1]]=t;else pt[m[1]]=t;}}
+  const ref=qt.mixamorigHips||Object.values(qt)[0];if(!ref)return c;const times=ref.times,ip={};for(const n in qt)ip[n]=qt[n].createInterpolant();
+  const names=Object.keys(B).filter(n=>qt[n]||qt[tw(n)]),out={};for(const n of names)out[n]=new Float32Array(times.length*4);
+  for(let k=0;k<times.length;k++){const W={};const ww=n=>W[n]||(W[n]=(par(n)?ww(par(n)).clone():new Q()).multiply(ip[n]?new Q().fromArray(ip[n].evaluate(times[k])):B[n].quaternion.clone()));
+    const N={};const nw=n=>{if(N[n])return N[n];const m=B[tw(n)]?tw(n):n,d=ww(n).clone().multiply(R[n].clone().invert()),e=M(ww(m).clone().multiply(R[m].clone().invert()));if(d.dot(e)<0)e.set(-e.x,-e.y,-e.z,-e.w);return N[n]=d.slerp(e,0.5).multiply(R[n]);};
+    for(const n of names){const p=par(n);const l=(p?nw(p).clone().invert():new Q()).multiply(nw(n)).normalize();l.toArray(out[n],k*4);}}
+  const tracks=c.tracks.filter(t=>{const m=/^(mixamorig[^.]*)\.quaternion$/.exec(t.name);return !(m&&out[m[1]]);});
+  for(const n of names)tracks.push(new THREE.QuaternionKeyframeTrack(n+'.quaternion',times,out[n]));
+  for(const t of tracks)if(/Hips\.position$/.test(t.name)){const x0=B.mixamorigHips.position.x;for(let i=0;i<t.values.length;i+=3)t.values[i]=x0;}
+  return new THREE.AnimationClip(c.name,c.duration,tracks);}
 function calmClip(c,f){const n=c.clone();for(const t of n.tracks){const v=t.values,s=t.getValueSize(),k=v.length/s;if(k<2)continue;
   if(/quaternion$/.test(t.name)){const m=new THREE.Quaternion(0,0,0,0),q=new THREE.Quaternion(),r=new THREE.Quaternion(v[0],v[1],v[2],v[3]);for(let i=0;i<k;i++){q.fromArray(v,i*4);if(q.dot(r)<0)q.set(-q.x,-q.y,-q.z,-q.w);m.x+=q.x;m.y+=q.y;m.z+=q.z;m.w+=q.w;}m.normalize();
     for(let i=0;i<k;i++){q.fromArray(v,i*4);q.copy(m.clone().slerp(q,f));q.toArray(v,i*4);}}
   else{const m=new Array(s).fill(0);for(let i=0;i<k;i++)for(let j=0;j<s;j++)m[j]+=v[i*s+j]/k;for(let i=0;i<k;i++)for(let j=0;j<s;j++)v[i*s+j]=m[j]+(v[i*s+j]-m[j])*f;}}return n;}
-function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?calmClip(c,0.2):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
+function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?symClip(calmClip(c,0.2),g.scene):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
   if(animState==='fail')return 'fail';
   if(!fOverride){const m=modelInfo(cls||(H&&H.cls)||S.cls);if(m.arm){const a=loadReal(null,m.f),b=loadReal(null,m.arm);return a==='ready'&&b==='loading'?'loading':a;}}
   const mi=fOverride?{f:fOverride}:modelInfo(cls||(H&&H.cls)||S.cls);const REAL=REALS[mi.f]||(REALS[mi.f]={state:'none'});
