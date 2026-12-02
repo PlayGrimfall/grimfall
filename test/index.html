@@ -2456,14 +2456,14 @@ function townPortal(){if(S.state!=='play'||!H)return;if(S.level==='town'){toast(
   if(!ADMIN){if(!(INV.tps>0)){toast('You need a Town Portal Scroll. Buy them at Runes & Magic.');return;}INV.tps--;save();}
   S.portT=90;H.castT=Math.max(H.castT||0,20);toast(ADMIN?'Opening a portal to town…':`Opening a portal to town… (${INV.tps} scroll${INV.tps===1?'':'s'} left)`);sfx('magic');fogPuff(H.x,H.z,0.8,0xd8d0ff);}
 function portTick(){if(!(S.portT>0))return;if(H.state==='down'){S.portT=0;toast('The portal fizzled out.');return;}
-  const a=S.frame*0.25;for(let k=0;k<2;k++)addPart({x:H.x+Math.cos(a+k*3.14)*0.7,y:0.2+rnd(0,1.6),z:H.z+Math.sin(a+k*3.14)*0.7,vy:0.03,g:0,life:22,size:rnd(0.08,0.14),color:pcol().p[Math.random()<0.5?0:1]});
+  /* (the old swirl of round dots is gone: the portal is just the smoke now) */
   if(S.portT===40)fogPuff(H.x,H.z,1.1,0xd8d0ff);
   if(--S.portT===0){sfx('go');goTown();}}
 // where everyone in the party is on this floor (the host sees friends through their last sent position)
 function partyXZ(){const L=[[H.x,H.z]];if(NET.on&&S.level==='dungeon')for(const id in NET.peers){const t=NET.peers[id].s;if(t&&t.lvl==='dungeon'&&t.floor===S.floor&&t.state!=='down')L.push([+t.x,+t.z]);}return L;}
 function mzInside(r,x,z){const tx=Math.floor(x/TS),tz=Math.floor(z/TS);return tx>r.x0-1&&tx<r.x1+1&&tz>r.z0-1&&tz<r.z1+1;}
 // a fight started in a room you are not in: you are pulled in beside the friend who started it, so no one is shut out
-function partyPullIn(r,x,z){if(!H||H.state==='down'||mzRoomOf(H.x,H.z)===r)return;poof(H.x,0,H.z,1);H.x=x+rnd(-0.6,0.6);H.z=z+rnd(-0.6,0.6);H.vx=H.vz=0;sparks(H.x,1.2,H.z,14);sfx('magic');
+function partyPullIn(r,x,z){if(!H||H.state==='down'||mzRoomOf(H.x,H.z)===r)return;fogPuff(H.x,H.z,0.9,0xd8d0ff);H.x=x+rnd(-0.6,0.6);H.z=z+rnd(-0.6,0.6);H.vx=H.vz=0;fogPuff(H.x,H.z,0.9,0xd8d0ff);sfx('magic');
   const rr=mzRoomOf(H.x,H.z);if(rr&&!rr.seen){rr.seen=true;mzRevealRoom(rr);}toast('Your party started a fight! You joined them.');}
 function inRoomFoe(e,r){if(e.state==='dead'||e.mine)return false;const tx=Math.floor(e.x/TS),tz=Math.floor(e.z/TS);return tx>=r.x0-1&&tx<=r.x1+1&&tz>=r.z0-1&&tz<=r.z1+1;} // only foes inside the locked room count
 function roomWaveTick(ar){if(!S.roomWaves||!S.roomWaves.length||S.queue.length)return;if(S.enemies.filter(e=>inRoomFoe(e,ar)).length>1)return;
@@ -6069,10 +6069,10 @@ function tpLeader(){if(!NET.on||NET.host)return;const hid=NET.hostConn&&NET.host
   if(S.state!=='play'||!H||H.state==='down'){toast('You can teleport when you are up and playing.');return;}
   if(s.lvl==='house'){toast('The leader is inside a house. Try again when they come out.');return;}
   if(s.lvl===S.level&&(s.lvl!=='dungeon'||s.floor===S.floor)&&Math.hypot(s.x-H.x,s.z-H.z)<4){toast('You are already next to the leader.');return;}
-  sparks(H.x,1.2,H.z,16);fogPuff(H.x,H.z);const x=+s.x+rnd(-0.8,0.8),z=+s.z+rnd(-0.8,0.8);
+  fogPuff(H.x,H.z);const x=+s.x+rnd(-0.8,0.8),z=+s.z+rnd(-0.8,0.8);
   if(s.lvl==='dungeon'){if(S.level!=='dungeon'||S.floor!==s.floor)goDungeon(s.floor);Object.assign(H,{x,z,vx:0,vz:0,inv:60});camUpdate(true);const rr=MZ&&mzRoomOf(H.x,H.z);if(rr&&!rr.seen){rr.seen=true;mzRevealRoom(rr);}}
   else if(S.level!=='town')goTown({x,z,fx:1,fz:0});else{Object.assign(H,{x,z,vx:0,vz:0});camUpdate(true);}
-  NET.tp--;sfx('magic');sparks(H.x,1.2,H.z,16);fogPuff(H.x,H.z);toast(`You teleported to ${String(s.name||'the leader').slice(0,16)}. ${NET.tp} teleport${NET.tp===1?'':'s'} left.`);vcUI();}
+  NET.tp--;sfx('magic');fogPuff(H.x,H.z);toast(`You teleported to ${String(s.name||'the leader').slice(0,16)}. ${NET.tp} teleport${NET.tp===1?'':'s'} left.`);vcUI();}
 function vcAttach(id,call){NET.calls[id]={call};
   call.on('stream',st=>{const c=NET.calls[id];if(!c||c.call!==call)return;if(!c.au){c.au=document.createElement('audio');c.au.autoplay=true;c.au.playsInline=true;document.body.appendChild(c.au);}c.au.srcObject=st;const who=String((NET.peers[id]&&NET.peers[id].s&&NET.peers[id].s.name)||'your friend').slice(0,16);
     c.au.play().then(()=>chatAdd('',`🔊 You can hear ${who} now.`,true)).catch(()=>{toast('Tap the screen to hear your friends.');const go=()=>{if(c.au)c.au.play().then(()=>chatAdd('',`🔊 You can hear ${who} now.`,true)).catch(()=>{});};document.addEventListener('pointerdown',go,{once:true});});});
