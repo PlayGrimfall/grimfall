@@ -4246,11 +4246,8 @@ function buildHouses(){
       for(const b of INF_BEDS){smesh('ibed',g,b.x,0.528,b.z,2.2,b.ry);cols.push(b.ry?[b.x-1.1,b.x+1.1,b.z-0.7,b.z+0.7]:[b.x-0.7,b.x+0.7,b.z-1.1,b.z+1.1]);}
       smesh('itable',g,1.7,0.432,1.5,1.6,0);cols.push([1.2,2.2,0.7,2.3]);candle(1.7,0.86,1.1); /* your table */
       smesh('ishelf',g,-6.1,1.1,0.2,2.2,Math.PI/2);cols.push([-6.4,-5.8,-0.65,1.05]); /* your shelf, against the wall */
-      const wb=new THREE.Group();wb.position.set(-5.55,0,2.5);wb.add(mesh(new THREE.BoxGeometry(1.0,0.12,2.2),M.wood,0,0.9,0));for(const a of [-0.4,0.4])for(const b of [-0.95,0.95])wb.add(mesh(new THREE.BoxGeometry(0.1,0.88,0.1),M.wood,a,0.44,b));
-      wb.add(mesh(new THREE.BoxGeometry(0.9,0.08,2.0),M.wood,0,0.3,0));wb.add(mesh(new THREE.BoxGeometry(0.35,0.25,0.5),M.metal,0,1.08,-0.5));wb.add(mesh(new THREE.BoxGeometry(0.5,0.1,0.25),M.metal,0,1.24,-0.5));
-      const hm=mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,6),M.wood,0.1,1.0,0.3);hm.rotation.z=Math.PI/2;wb.add(hm);wb.add(mesh(new THREE.BoxGeometry(0.12,0.12,0.22),M.metal,0.35,1.0,0.3));
-      for(let k=0;k<3;k++)wb.add(mesh(new THREE.CylinderGeometry(0.08,0.09,0.2,8),lam({color:[0xe8344e,0x6aa8ff,0x5fb04a][k]}),-0.25,1.06,0.6+k*0.2,false,false));g.add(wb);cols.push([-6.1,-5.0,1.35,3.65]);
-      spots.push({x:-4.6,z:2.5,r:1.5,y:1.8,label:'Use your workbench',act:showCraft});
+      /* (the old workbench with its tools and jars was taken out at the user's request; crafting moved to your table) */
+      spots.push({x:1.7,z:2.6,r:1.5,y:1.8,label:'Craft at your table',act:showCraft});
       spots.push({x:-3.7,z:-3.4,r:1.4,y:1.6,label:'Rest in your bed',act:rest},{x:-4.9,z:-0.9,r:1.5,y:1.8,label:'Open your storage chest',act:showStash});
     } else if(hd.id==='baker'){
       { /* chimneys: a stone flue angles up off the top of each oven, the two join above, and one stone stack rises out through the roof, clear of the window */
