@@ -1095,6 +1095,9 @@ const M={
 if(TP){const sw=(k,key,rx,ry,o)=>{const m=photoMat(key,rx,ry,o);if(m)M[k]=m;};
   sw('stone','castle',1,1);sw('slab','dfloor',1,1);sw('brick','castle',1,1);sw('wood','planks',1,1,{roughness:0.7});sw('plaster','hwall',3,1.4);sw('timber','hwall',2.5,1.6);
   const cb=photoTex('cobble_d',1,1);if(cb){TX.cobble=cb;TX.cobbleN=photoTex('cobble_n',1,1,false);}}
+/* the user's dark worn plank floor for every room, with its own bumps and shine maps */
+let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;const TL=new THREE.TextureLoader(),ld=(u,s)=>{const t=TL.load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=4;if(s)t.encoding=THREE.sRGBEncoding;return t;};
+  return FLOOR_MAT=new THREE.MeshStandardMaterial({map:ld('fx/floor_dark.jpg',1),normalMap:ld('fx/floor_dark_n.jpg'),roughnessMap:ld('fx/floor_dark_r.jpg'),roughness:1,metalness:0});}
 function texRep(mat,rx,ry){const m=mat.clone();m.map=mat.map.clone();m.map.needsUpdate=true;m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.repeat.set(rx,ry);
   if(mat.normalMap){m.normalMap=mat.normalMap.clone();m.normalMap.needsUpdate=true;m.normalMap.repeat.set(rx,ry);}return m;}
 function mesh(geo,mat,x=0,y=0,z=0,cast=true,recv=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=recv;return m;}
@@ -4203,7 +4206,7 @@ function buildHouses(){
   for(const hd of HOUSES){
     const g=new THREE.Group();g.visible=false;scene.add(g);const cols=[],spots=[];houseGroups[hd.id]=g;g.userData={};g.cols=cols;g.spots=spots;
     const dusty=hd.id==='empty';
-    const fl=mesh(new THREE.PlaneGeometry(12.8,9.8),texRep(M.wood,6,4),0,0,0,false,true);fl.rotation.x=-Math.PI/2;g.add(fl);
+    const fl=mesh(new THREE.PlaneGeometry(12.8,9.8),floorMat(),0,0,0,false,true);fl.rotation.x=-Math.PI/2;g.add(fl); /* the user's dark plank floor */
     const wallM=dusty?lam({map:TX.plaster,color:0x9a9088}):M.plaster, beam=lam({color:0x4a2e1c});
     const back=new THREE.Group();back.add(mesh(new THREE.BoxGeometry(12.8,4.2,0.3),wallM,0,2.1,-4.9));back.add(mesh(new THREE.BoxGeometry(12.8,0.25,0.4),beam,0,4.2,-4.9));g.add(back);occluder(back,-6.4,6.4,-5.1,-4.7,false,'house');
     for(const s of [-1,1]){const sw=new THREE.Group();sw.add(mesh(new THREE.BoxGeometry(0.3,4.2,10),wallM,s*6.45,2.1,0));sw.add(mesh(new THREE.BoxGeometry(0.4,0.25,10),beam,s*6.45,4.2,0));g.add(sw);occluder(sw,s*6.45-0.2,s*6.45+0.2,-5,5,false,'house');}
