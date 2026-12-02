@@ -2973,7 +2973,8 @@ function special(n){
     case 'elf2':for(const e of S.enemies){if(e.state==='dead'||Math.hypot(e.x-H.x,e.z-H.z)>10)continue;e.rootT=e.def.boss?100:220;hurtEnemy(e,spDmg(10,n),0,0,false);
       for(let k=0;k<6;k++)addPart({x:e.x+rnd(-.3,.3),y:rnd(0,.6),z:e.z+rnd(-.3,.3),vy:rnd(.02,.05),g:.002,life:30,size:.07,color:k%2?'#5fd16a':'#2f8f3f',kind:'leaf'});}break;
     case 'archer1':for(const a of [-0.22,0,0.22]){const c=Math.cos(a),s=Math.sin(a);addProj({kind:'arrow',x:H.x+fx*.5,y:H.y+1,z:H.z+fz*.5,vx:(fx*c-fz*s)*0.26,vz:(fx*s+fz*c)*0.26,dmg:spDmg(16,n),life:70,pierce:2,r:0.25});}break;
-    case 'archer2':{const cx=H.x+fx*5,cz=H.z+fz*5;for(let k=0;k<12;k++)schedule(10+k*5,()=>{for(let j=0;j<5;j++)addPart({x:cx+rnd(-3,3),y:5,z:cz+rnd(-2.5,2.5),vy:-0.3,g:0,life:16,size:1,color:'#e8d8b0',kind:'farrow'});aoe(cx,cz,3.2,spDmg(7,n),false);});break;}
+    case 'archer2':{for(let k=0;k<14;k++)schedule(10+k*5,()=>{const cx=H.x,cz=H.z; /* Arrow Storm rains in a ring all around the archer, following him, with a clear circle where he stands */
+        for(let j=0;j<12;j++){const a=rnd(0,Math.PI*2),r=Math.sqrt(rnd(0.9*0.9,4.8*4.8));addPart({x:cx+Math.cos(a)*r,y:5,z:cz+Math.sin(a)*r,vy:-0.3,g:0,life:16,size:1,color:'#e8d8b0',kind:'farrow'});}aoe(cx,cz,4.8,spDmg(7,n),false);});break;}
     case 'barbarian1':H.vy=0.2;schedule(20,()=>{aoe(H.x,H.z,3.4,spDmg(30,n),'big');S.shake=0.35;sfx('boom');ring(H.x,H.z,'#c9a46b',0.6,0.16,26);ring(H.x,H.z,'#fff0c0',0.2,0.1,20);
       for(let k=0;k<16;k++)addPart({x:H.x+rnd(-2.5,2.5),y:0.05,z:H.z+rnd(-2,2),vy:rnd(.04,.1),life:30,size:rnd(.08,.15),color:'#8d7a5a'});});break;
     case 'barbarian2':H.rage=480+90*(spRank(2)-1);floatText(H.x,2.4,H.z,'BEAR RAGE!','#ff7a5a',22);ring(H.x,H.z,'#ff5a3a',0.4,0.12,24);break;
