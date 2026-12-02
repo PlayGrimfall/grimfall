@@ -1883,7 +1883,7 @@ function makeHarborFolk(){
            [[-49,-7.6],[-42.4,-7.6],[-42.3,1.4],[-41.5,1.6],[-36.6,1.6],[-8,1.6],[-5.5,7.2],[5.5,7.2],[8,1.6],[47.6,1.6],[48.2,3.4]],
            [[-48.2,-8.4],[-42.6,-8.4],[-42.5,1.2],[-41.5,1.3],[-36.6,1.3],[-8,1.3],[-5.8,7.6],[5.8,7.6],[8,1.3],[47.2,1.3],[47.6,3.2]]];
   R.forEach((route,i)=>{const p=route[0];S.npcs.push({x:p[0],z:p[1],tx:p[0],tz:p[1],vx:1,pause:ri(0,200),anim:ri(0,99),col:'#7a5a3a',hat:0,skin:'#c98a62',face:1,fx:1,fz:0,
-    rm:['tp2','mage','paladin','tp2','smith'][i],tint:['#c8a888','#a8a090','#9aa8b0','#b8c4dc','#a8b8d4'][i],tall:[1.78,1.7,1.82,1.84,1.8][i],pace:[1,0.92,1.06,1.12,1.04][i],route,ri:1,dir:i>2?-1:1,ri0:0,carry:false,load:['crate','sack','crate','arms','bolts'][i],keeper:true,spr:sp()});});
+    rm:['tp13','tp13','tp13','tp2','smith'][i], /* the first three are the dock workers (made in the Creation Station); the last two are soldiers carrying arms to the gate */tint:['#c8a888','#a8a090','#9aa8b0','#b8c4dc','#a8b8d4'][i],tall:[1.78,1.7,1.82,1.84,1.8][i],pace:[1,0.92,1.06,1.12,1.04][i],route,ri:1,dir:i>2?-1:1,ri0:0,carry:false,load:['crate','crate','sack','arms','bolts'][i],keeper:true,spr:sp()});});
   for(const n of S.npcs)if(n.route&&n.dir<0){n.ri=n.route.length-2;n.x=n.route[n.route.length-1][0];n.z=n.route[n.route.length-1][1];} // the soldiers start at the gate
 }
 function workerTick(n){const p=n.route[n.ri],dx=p[0]-n.x,dz=p[1]-n.z,d=Math.hypot(dx,dz);
@@ -1893,7 +1893,7 @@ function cargoShow(n,R){if(!R.cargo){const c=new THREE.Group(),k=(n.tall||1.75)/
     if(n.load==='arms'){c.add(mesh(new THREE.BoxGeometry(0.34,0.3,1.0),M.wood,0.22*k,1.4*k,0));c.add(mesh(new THREE.BoxGeometry(0.36,0.06,1.02),new THREE.MeshStandardMaterial({color:0x34343a,metalness:0.5}),0.22*k,1.56*k,0));}
     else if(n.load==='bolts'){const sm=new THREE.MeshStandardMaterial({color:0x6a4a2a}),fm=new THREE.MeshStandardMaterial({color:0xd8d0c0});for(let j=0;j<7;j++){const b=mesh(new THREE.CylinderGeometry(0.02,0.02,1.1,4),sm,0.22*k+(j%3-1)*0.04,1.4*k+((j/3)|0)*0.04,0);b.rotation.x=Math.PI/2;c.add(b);}c.add(mesh(new THREE.TorusGeometry(0.08,0.02,4,10),new THREE.MeshStandardMaterial({color:0x3a2a1a}),0.22*k,1.42*k,0));}
     else if(n.load==='sack'){const s=mesh(new THREE.SphereGeometry(0.2,10,8),new THREE.MeshStandardMaterial({color:0x8a7448,roughness:1}),0.17*k,1.48*k,-0.1);s.scale.set(0.85,0.7,1.35);s.rotation.x=0.4;c.add(s);}
-    else if(R.act.carry){c.add(mesh(new THREE.BoxGeometry(0.5,0.42,0.42),M.wood,0,1.0*k,0.36));c.add(mesh(new THREE.BoxGeometry(0.52,0.06,0.44),new THREE.MeshStandardMaterial({color:0x4a3424}),0,1.2*k,0.36));}
+    else if(R.act.carry)smesh('icrate',c,0,1.02*k,0.38,0.5,0,m=>{m.material=m.material.clone();m.material.metalness=Math.min(m.material.metalness,0.3);}); /* the iron-cornered crate, held in front of the chest */
     else{c.add(mesh(new THREE.BoxGeometry(0.55,0.5,0.32),M.wood,0,1.15*k,-0.3));c.add(mesh(new THREE.BoxGeometry(0.06,0.55,0.36),new THREE.MeshStandardMaterial({color:0x4a3424}),0.18,1.15*k,-0.29));}
     R.root.add(c);R.cargo=c;}R.cargo.visible=!!n.carry;}
 function makeMotes(grp,col,n,b){const p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=rnd(b.x0,b.x1);p[i*3+1]=rnd(b.y0,b.y1);p[i*3+2]=rnd(b.z0,b.z1);}
