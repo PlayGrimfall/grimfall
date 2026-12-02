@@ -3732,7 +3732,7 @@ const HOUSES=[
  {id:'gems',shop:true,x:-10,name:'Crystals & Jewels',npc:{name:'Olive',x:0,z:-2.7,col:'#a463f2',skin:'#f6d5b8',hat:1,lines:[]}},
  {id:'magic',shop:true,x:-22,name:'Runes & Magic',npc:{name:'Master Wren',x:0,z:-2.7,col:'#3a5a8a',skin:'#e9b58d',hat:1,lines:[]}},
 ];
-const NPC_RM={home:'nurse',smith:'smith',armory:'guard',gems:'girl',magic:'mage',baker:'tp15',sailor:'smith',weaver:'girl'};
+const NPC_RM={home:'nurse',smith:'smith',armory:'tp16',gems:'girl',magic:'mage',baker:'tp15',sailor:'tp17',weaver:'girl'};
 function sheathSword(R){let sw=null,sp=null;R.model.traverse(o=>{if(o.isMesh&&/sword/i.test(o.name))sw=o;if(o.isBone&&!sp&&/Spine2$/.test(o.name))sp=o;});if(!sw||!sp)return;
   R.model.updateMatrixWorld(true);const g=sw.geometry.clone();g.applyMatrix4(sw.matrixWorld);const P=g.attributes.position,v=new THREE.Vector3(),far=from=>{let b=null,bd=-1;for(let i=0;i<P.count;i+=3){v.fromBufferAttribute(P,i);const d=v.distanceToSquared(from);if(d>bd){bd=d;b=v.clone();}}return b;};
   g.computeBoundingBox();const c0=g.boundingBox.getCenter(new THREE.Vector3()),p1=far(c0),p2=far(p1);let hb=null;R.model.traverse(o=>{if(o.isBone&&!hb&&/RightHand$/.test(o.name))hb=o;});const hp=new THREE.Vector3();if(hb)hb.getWorldPosition(hp);
@@ -3809,7 +3809,7 @@ const HOUSE_PROPS={
 const SHOP_IDS=['smith','armory','gems','magic'];
 // ================= captured shopkeepers: each shop stays boarded up until you free its keeper from the castle =================
 const KEEPERS=[
- {id:'armory',fid:'castle',fi:0,name:'Borin',him:'him',shop:'The Armory',rm:'guard',col:'#6a6f7a',skin:'#f1c8a5',hat:0,
+ {id:'armory',fid:'castle',fi:0,name:'Borin',him:'him',shop:'The Armory',rm:'tp16',col:'#6a6f7a',skin:'#f1c8a5',hat:0,
   thanks:'You came for me! Three weeks in this cage, eating cold gruel. Get back to town, friend. I will have the forge lit and the armor racks full before you get there.',
   hint:'There was another prisoner down here, a fishman called Gil. He sang sea songs all night until the guards dragged him away, deeper into the castle. I never saw where.'},
  {id:'smith',fid:'crypt',fi:1,name:'Hilda the Smith',him:'her',shop:'The Blacksmith',rm:'smith',col:'#5a4a3a',skin:'#d9a07a',hat:2,
@@ -5768,6 +5768,14 @@ function pinBackSword(R){R.model.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.us
 /* The palm's flat side, measured from the hand's own vertices (the thinnest direction of the hand), in the hand bone's rest frame */
 /* fists: most of the user's characters have no finger bones (the fingers are part of one stiff hand), so the open flat hands are curled into fists once, when the model loads.
    For each hand: the bone's points give the length of the hand and its flat side; everything past the knuckles is bent in an arc toward the palm, so the fingers wrap down into the hand. */
+/* some Creation Studio townsfolk come with a long cord or pole fused to each hand (it hangs to the floor in the T-pose and bends the arms): drop every triangle that belongs to the arm or hand but lies well below the hand */
+function stripStrays(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.strays!==undefined||!g.index)return;g.userData.strays=0;
+  const P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;if(!SI||!SW)return;const bones=sk.skeleton.bones,v=new THREE.Vector3(),bm=sk.bindMatrix;
+  const side=bones.map(b=>{const m=/(Left|Right)(Arm|ForeArm|Hand)/.exec(b.name);return m?m[1]:null;}),hand={};
+  bones.forEach((b,i)=>{if(/(Left|Right)Hand(_\d+)?$/.test(b.name)){const p=new THREE.Vector3().setFromMatrixPosition(sk.skeleton.boneInverses[i].clone().invert());hand[/Left/.test(b.name)?'Left':'Right']=p.y;}});
+  if(hand.Left===undefined||hand.Right===undefined)return;let y0=1e9,y1=-1e9;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(bm);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}const cut=(y1-y0)*0.2;
+  const bad=new Uint8Array(P.count);let nb=0;for(let i=0;i<P.count;i++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw){bw=w;bi=SI.array[i*4+k];}}const s=side[bi];if(!s)continue;v.fromBufferAttribute(P,i).applyMatrix4(bm);if(v.y<hand[s]-cut){bad[i]=1;nb++;}}
+  if(!nb)return;const ix=g.index.array,keep=[];for(let t=0;t<ix.length;t+=3)if(!bad[ix[t]]&&!bad[ix[t+1]]&&!bad[ix[t+2]])keep.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(keep);g.userData.strays=nb;});}
 function fistify(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
   const bones=sk.skeleton.bones;if(bones.some(b=>/Hand(Index|Middle)1(_\d+)?$/.test(b.name)))return; /* real finger bones: leave those hands alone */
   const P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight;if(!P||!I||!W)return;const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
@@ -5922,7 +5930,7 @@ function bossBook(R){const G=THREE;let b=null;R.model.traverse(o=>{if(!b&&o.isBo
   c.add(new G.Mesh(new G.BoxGeometry(0.30,0.07,0.40),m(0x4a2a18)));const pg=new G.Mesh(new G.BoxGeometry(0.27,0.075,0.37),m(0xe8dcc0));pg.position.x=0.012;c.add(pg);
   const rune=new G.Mesh(new G.CircleGeometry(0.07,16),new G.MeshBasicMaterial({color:0x7dff9a}));rune.rotation.x=-Math.PI/2;rune.position.y=0.037;c.add(rune);
   const ws=new G.Vector3();b.getWorldScale(ws);c.scale.multiplyScalar(1/ws.x);c.position.set(0,0.14/ws.x,0.05/ws.x);c.rotation.set(0.2,0,Math.PI/2);b.add(c);R.book=c;}
-function buildRealMon(e,info){const G=THREE,REAL=REALS[info.f],model=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(REAL.gltf.scene):REAL.gltf.scene,root=new G.Group();if(/^(tp\d+|h_|nurse)/.test(info.f))fistify(model); /* townsfolk, guards, Jordan: closed hands */root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(REAL.s0*info.tall/REAL.h0);
+function buildRealMon(e,info){const G=THREE,REAL=REALS[info.f],model=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(REAL.gltf.scene):REAL.gltf.scene,root=new G.Group();if(/^tp\d+/.test(info.f))stripStrays(model);if(/^(tp\d+|h_|nurse)/.test(info.f))fistify(model); /* townsfolk, guards, Jordan: closed hands */root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(REAL.s0*info.tall/REAL.h0);
   const mats=[];model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();mats.push(o.material);o.material.skinning=!!o.isSkinnedMesh;o.userData.tr0=o.material.transparent;
     if(o.material.map){o.material.emissive=new G.Color(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=0.3;}}});
   const R={root,model,mats,info,yaw:Math.atan2(e.fx,e.fz),cur:null,lock:0,clock:new G.Clock(),mixer:new G.AnimationMixer(model),act:{}};for(const cl of (info.quad||info.own?REAL.gltf.animations:clipsFor(REAL)))R.act[cl.name]=R.mixer.clipAction(cl);
