@@ -1102,6 +1102,9 @@ let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;const TL=ne
 let WALL_TX=null;const WALL_MATS={};function wallMat(w,h,tint){const k=w+'x'+h+(tint||'');if(WALL_MATS[k])return WALL_MATS[k];if(!WALL_TX)WALL_TX=new THREE.TextureLoader();
   const c=(u,s)=>{const q=WALL_TX.load(u);if(s)q.encoding=THREE.sRGBEncoding;q.wrapS=q.wrapT=THREE.RepeatWrapping;q.repeat.set(w/2.6,h/2.6);q.anisotropy=4;return q;}; /* a fresh load per size (the browser reuses the image): a copy made before the image arrives stays blank */
   return WALL_MATS[k]=new THREE.MeshStandardMaterial({map:c('fx/wall_stone.jpg',1),normalMap:c('fx/wall_stone_n.jpg'),roughnessMap:c('fx/wall_stone_r.jpg'),roughness:1,metalness:0,color:tint||0xffffff});}
+/* the user's dark log timber for the beams and corner posts: one log across each beam, the grain running along its length */
+const BEAM_MATS={};function beamMat(len,up){const k=len+(up?'u':'');if(BEAM_MATS[k])return BEAM_MATS[k];const t=new THREE.TextureLoader().load('fx/beam_logs.jpg');t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  if(up){t.center.set(0.5,0.5);t.rotation=Math.PI/2;t.repeat.set(len/3,0.1);}else t.repeat.set(len/3,0.1);t.anisotropy=4;return BEAM_MATS[k]=new THREE.MeshStandardMaterial({map:t,roughness:0.9,metalness:0});}
 function texRep(mat,rx,ry){const m=mat.clone();m.map=mat.map.clone();m.map.needsUpdate=true;m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.repeat.set(rx,ry);
   if(mat.normalMap){m.normalMap=mat.normalMap.clone();m.normalMap.needsUpdate=true;m.normalMap.repeat.set(rx,ry);}return m;}
 function mesh(geo,mat,x=0,y=0,z=0,cast=true,recv=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=recv;return m;}
@@ -4213,11 +4216,11 @@ function buildHouses(){
     const fl=mesh(new THREE.PlaneGeometry(12.8,9.8),floorMat(),0,0,0,false,true);fl.rotation.x=-Math.PI/2;g.add(fl); /* the user's dark plank floor */
     const wallM=dusty?lam({map:TX.plaster,color:0x9a9088}):M.plaster, beam=lam({color:0x4a2e1c});
     const tint=dusty?0xb8b0a8:0;const wm=(w,h)=>wallMat(w,h,tint); /* the user's dark stone walls */
-    const back=new THREE.Group();back.add(mesh(new THREE.BoxGeometry(12.8,4.2,0.3),wm(12.8,4.2),0,2.1,-4.9));back.add(mesh(new THREE.BoxGeometry(12.8,0.25,0.4),beam,0,4.2,-4.9));g.add(back);occluder(back,-6.4,6.4,-5.1,-4.7,false,'house');
-    for(const s of [-1,1]){const sw=new THREE.Group();sw.add(mesh(new THREE.BoxGeometry(0.3,4.2,10),wm(10,4.2),s*6.45,2.1,0));sw.add(mesh(new THREE.BoxGeometry(0.4,0.25,10),beam,s*6.45,4.2,0));g.add(sw);occluder(sw,s*6.45-0.2,s*6.45+0.2,-5,5,false,'house');}
+    const back=new THREE.Group();back.add(mesh(new THREE.BoxGeometry(12.8,4.2,0.3),wm(12.8,4.2),0,2.1,-4.9));back.add(mesh(new THREE.BoxGeometry(12.8,0.25,0.4),beamMat(12.8),0,4.2,-4.9));g.add(back);occluder(back,-6.4,6.4,-5.1,-4.7,false,'house');
+    for(const s of [-1,1]){const sw=new THREE.Group();sw.add(mesh(new THREE.BoxGeometry(0.3,4.2,10),wm(10,4.2),s*6.45,2.1,0));sw.add(mesh(new THREE.BoxGeometry(0.4,0.25,10),beamMat(10),s*6.45,4.2,0));g.add(sw);occluder(sw,s*6.45-0.2,s*6.45+0.2,-5,5,false,'house');}
     const fr=new THREE.Group();fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wm(5.6,4.2),-3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wm(5.6,4.2),3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(1.6,1.5,0.3),wm(1.6,1.5),0,3.45,4.9));
     const dr=mesh(new THREE.PlaneGeometry(1.6,2.6),M.door,0,1.3,4.73,false,true);dr.rotation.y=Math.PI;fr.add(dr);g.add(fr);occluder(fr,-6.4,6.4,4.7,5.1,true,'house');
-    for(const x of [-6.3,6.3])for(const z of [-4.8,4.8])g.add(mesh(new THREE.BoxGeometry(0.4,4.3,0.4),beam,x,2.15,z));
+    for(const x of [-6.3,6.3])for(const z of [-4.8,4.8])g.add(mesh(new THREE.BoxGeometry(0.4,4.3,0.4),beamMat(4.3,1),x,2.15,z));
     for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:x<0?TX.nightWin2:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
     if(hd.id==='sailor')smesh('sq_rug',g,0,0.03,0.4,3.6,Math.PI/2,m=>{m.scale.set(3.6,1,3.6);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the captain's own woven rug */
     else if(HOUSES.indexOf(hd)%3===1)smesh('irug2',g,0,0.03,0.4,3.8,0,m=>{m.scale.set(3.8,1,3.8);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the user's two rugs take turns from house to house */
