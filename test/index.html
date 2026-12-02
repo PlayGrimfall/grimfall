@@ -3603,7 +3603,7 @@ function makeNpcs(){
     n.rm=['girl','mage','smith','tp2','paladin','tp8','tp2','girl','paladin','tp8'][i];n.tint=['#ffffff','#d9c4a6','#c4d4e6','#e6c4c0','#cfdcc0','#d6c8e6','#ffffff','#e0d0b0','#bcc8d0','#ffffff'][i];n.tall=[1.72,1.8,1.76,1.84,1.66,1.74,1.8,1.7,1.86,1.72][i];n.pace=[1,1.08,0.92,1.04,0.96,1.12,0.88,1.02,0.94,1][i];
     n.dancer=i%2===0;n.dclip=i%4===0?'samba':'gangnam';n.dspot=[Math.cos(i*0.75)*6.2,1+Math.sin(i*0.75)*6.2];
     clampPos(n);pickNpcTarget(n);S.npcs.push(n);}
-  makeHarborFolk();makeRoyals();
+  makeHarborFolk(); /* the King and Queen no longer stand in town (the user took out their stage) */
 }
 function npcOpen(ax,az,bx,bz){const r=0.5;for(const c of TOWN_COL.concat(TOWN_JUMP)){const o={x0:c[0]-r,x1:c[1]+r,z0:c[2]-r,z1:c[3]+r};if(ax>o.x0&&ax<o.x1&&az>o.z0&&az<o.z1)continue;if(segBox(ax,az,bx,bz,o))return false;}
   const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((0-ax)*dx+(1-az)*dz)/l2,0,1);return Math.hypot(ax+dx*t,az+dz*t-1)>4.3;}
@@ -5648,7 +5648,7 @@ function sheath(R,h){const m=h.weapon&&h.weapon.none?2:(S.level!=='dungeon'&&!(h
 function poseReal(R,h,blink){
   const dt=Math.min(0.05,R.clock.getDelta());R.root.position.set(h.x,h.y,h.z);R.root.visible=!blink;setFx(R,h);
   let dd=Math.atan2(h.fx,h.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.3;R.root.rotation.y=R.yaw;R.root.scale.setScalar(h.rage>0?1.1:1);
-  const now=performance.now(),cls=h.cls,clipLen=n=>R.act[n]?R.act[n].getClip().duration:1,bow=cls==='archer'&&!h.melee; // archers move with the longbow pack: bow-ready idle and runs
+  const now=performance.now(),cls=h.cls,clipLen=n=>R.act[n]?R.act[n].getClip().duration:1,bow=cls==='archer'&&!h.melee&&S.level==='dungeon'; // archers move with the longbow pack (bow-ready idle and runs) only in the dungeon; in town the bow is on the back, so they walk and stand like everyone else
   const once=(n,secs)=>{R.play(n,true,clipLen(n)/secs);R.lock=now+secs*1000*0.92;};
   if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
@@ -6087,7 +6087,7 @@ function render3D(){
     else if((S.frame+e.anim)%2===0||e.flash>0||e.state!=='walk')paintSprite(e.spr,g=>drawEnemy(g,e),{rot,alpha,flash:e.flash>0});
     placeSprite(e.spr,e.x,e.y,e.z,0.45*e.scale,emis);if(e.mine||e.remote)minionAura(e);
   }
-  if(lv==='town')for(const n of S.npcs){if((n.gil&&!freed().gil)||(n.royal&&(!royalsHome()||H.onShip||FW.party>0))||(n.messenger&&!won())){n.spr.grp.visible=n.spr.blob.visible=false;if(n.spr.rfig)n.spr.rfig.root.visible=false;continue;}if((n.gil||n.messenger||n.royal)&&n.spr.rfig)n.spr.rfig.root.visible=true;if(n.messenger&&!n.rush&&!n.home&&Math.hypot(H.x-n.x,H.z-n.z)<6){n.fx=H.x-n.x;n.fz=H.z-n.z;}n.face=screenFace(n.fx,n.fz,n.face);
+  if(lv==='town')for(const n of S.npcs){if((n.gil&&!freed().gil)||(n.royal&&(!royalsHome()||H.onShip||FW.party>0))||(n.messenger&&!won())){n.spr.grp.visible=n.spr.blob.visible=false;if(n.spr.rfig)n.spr.rfig.root.visible=false;if(n.spr.fig)n.spr.fig.root.visible=false;continue;} /* the simple stand-in figure hides too, or it lingered in town */if((n.gil||n.messenger||n.royal)&&n.spr.rfig)n.spr.rfig.root.visible=true;if(n.messenger&&!n.rush&&!n.home&&Math.hypot(H.x-n.x,H.z-n.z)<6){n.fx=H.x-n.x;n.fz=H.z-n.z;}n.face=screenFace(n.fx,n.fz,n.face);
     if(realNpc(n,1.75)){}
     else if(syncFig(n.spr,()=>buildNpc(n))){poseNpc(n.spr.fig,n);n.spr.fig.root.visible=!(n.rm&&realWaiting(n.rm));}
     else if((S.frame+n.anim)%3===0)paintSprite(n.spr,g=>drawNpc(g,{pause:n.pause,anim:n.anim,vx:n.face,col:n.col,skin:n.skin,hat:n.hat}));
@@ -6239,8 +6239,8 @@ document.getElementById('goBtn').addEventListener('click',()=>{
 // ================= opening story: washed up on the dock =================
 const INTRO_BLACK=['"Ugh... where am I?"','Rough linen. The smell of herbs and smoke. Someone groans in the dark.','"How did I get here? I can\'t remember anything."'],INTRO_BLACK_VO=['h_wake1','','h_wake2'];
 /* Sister Rowan speaks with Old Maren's recorded voice: every line Maren already recorded is reused word for word (m1-m8, m10); only n_inf and n_bed are new */
-const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Our best folk tried to stop her. Borin the armorer went first, sure his steel could hold the halls. Then Hilda the smith, to forge a blade that could cut the dead.','Olive took her crystals down there, and old Master Wren went with his runes to break the curse. Even Gil the fishmonger rowed off to help. Not one of them came back.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','Your weapon washed up with you. I put it in the chest at the foot of your bed. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
-const INTRO_VO=['m1','n_inf','m2','m3','m4','m5','m6','m7','n_wpn','n_bed','m10'];
+const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Some of our village heroes banded together and went down to stop her. None of them have returned.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','Your weapon washed up with you. I put it in the chest at the foot of your bed. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
+const INTRO_VO=['m1','n_inf','m2','m3','m4','n_heroes','m7','n_wpn','n_bed','m10'];
 let INTRO=null;
 function introEl(){return document.getElementById('intro');}
 // ================= hero preview: about 9 seconds of the real game, played by itself: basic attacks, the special, then the big special on a fresh wave =================
