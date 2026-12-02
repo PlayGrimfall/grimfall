@@ -3718,7 +3718,7 @@ function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)ret
     INF.figs.push(R);});}
 function infTick(){}
 /* waking in your bed: at the start, and whenever you fall in the castle */
-function wakeInBed(line){goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:-0.2,fz:1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
+function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:-0.2,fz:1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
 const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
 // ================= houses =================
 const HOUSES=[
@@ -6373,9 +6373,8 @@ document.getElementById('goBtn').addEventListener('click',()=>{
 });
 // ================= opening story: washed up on the dock =================
 const INTRO_BLACK=['"Ugh... where am I?"','Rough linen. The smell of herbs and smoke. Someone groans in the dark.','"How did I get here? I can\'t remember anything."'],INTRO_BLACK_VO=['h_wake1','','h_wake2'];
-/* Sister Rowan speaks with Old Maren's recorded voice: every line Maren already recorded is reused word for word (m1-m8, m10); only n_inf and n_bed are new */
-const INTRO_TALK=['Easy now, easy. The tide carried you in at dawn, holding on to a broken plank.','This is the Infirmary. I am Sister Rowan.','{n}, you say? The sea took your memory but left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Some of our village heroes banded together and went down to stop her. None of them have returned.','Their shops are boarded up now. If they still live, they are somewhere in that castle. Find them, and they will help you in return.','Your weapon washed up with you. I put it in the chest at the foot of your bed. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. Your chest is at the foot of it. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
-const INTRO_VO=['m1','n_inf','m2','m3','m4','n_heroes','m7','n_wpn','n_bed','m10'];
+const INTRO_TALK=['Easy now, easy. A fishing boat pulled you out of the sea at dawn. Thank the Lord you\'re alive. We all need hope now, more than ever.','This is the Infirmary. I am Sister Rowan.','The sea took your memory, but it left you your name. That is something.','Welcome to Sumera, stranger. This was a happy town once.','Then the Lich Queen woke under the old castle. Her dead fill the halls below, and every night they creep a little closer.','Some of our village heroes banded together and went down to stop her. None of them have returned.','Their shops are boarded up now. Everyone believes they are dead, but no one knows for sure. Find them, so their loved ones can know peace.','The fishermen brought up your weapon with you. I put it in the chest at the foot of your bed. Maybe the sea brought you to us for a reason.','That bed is yours for as long as you fight for us. If you fall, they will carry you back here.','The guards at the east gate are losing the fight, and they are handing out armor to anyone who will help. Hurry down there before they run out of it.'];
+const INTRO_VO=['r1','r2','r3','r4','r5','r6','r7','r8','r9','r10']; /* Sister Rowan, voiced by Zara */
 let INTRO=null;
 function introEl(){return document.getElementById('intro');}
 // ================= hero preview: about 9 seconds of the real game, played by itself: basic attacks, the special, then the big special on a fresh wave =================
