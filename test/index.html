@@ -3631,7 +3631,7 @@ function goDungeon(fi=0){setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogP
   if(SET.cam==='free')CAM.yaw=0.5;
   S.banner={top:FLOORS[fi].sub,text:FLOORS[fi].name,t:190};S.state='play';camUpdate(true);updateTouch();
   if(FLOORS[fi].id==='sanctum'&&INV.crest&&!INV.crestUsed){INV.crestUsed=1;save();schedule(120,()=>toast('You press the Widow\'s Crest into the slot. The Sanctum door grinds open...'));}
-  if(fi===0&&!INV.warned){INV.warned=1;save();schedule(95,()=>{S.banner={top:'A cold voice echoes through the halls',text:'Leave this place… or serve us for eternity.',t:320};sfx('boss');S.shake=Math.max(S.shake||0,0.25);});}
+  if(fi===0&&!INV.warned){INV.warned=1;save();schedule(95,()=>{S.banner={top:'A cold voice echoes through the halls',text:'Leave this place… or serve us for eternity.',t:320};sfx('boss');voPlay('bk_warn'); /* the Bone King, voiced by the user */S.shake=Math.max(S.shake||0,0.25);});}
   schedule(200,()=>toast('Find '+PIECE_N[fi]+' and beat its guards to win the '+GKEY[fi]+', then open the boss door. Watch out for traps! Press M for the map.'));
 }
 function spawnFromQueue(){
