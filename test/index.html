@@ -3649,7 +3649,7 @@ function bossDown(){
   if(S.floor>=lastF())schedule(240,()=>{if(LT.g&&!LT.broken){if(freed().magic)lichBreak();else toast('Free Master Wren to break the last of the Lich Queen\'s spells.');}});
 }
 
-function nestCall(){schedule(230,()=>{if(S.level!=='dungeon')return;S.banner={top:'The Lich Queen speaks',text:'This is where you will meet your doom.',t:260};sfx('boss');S.shake=Math.max(S.shake||0,0.3);});
+function nestCall(){schedule(230,()=>{if(S.level!=='dungeon')return;S.banner={top:'The Lich Queen speaks',text:'This is where you will meet your doom.',t:260};sfx('boss');voPlay('lq1');S.shake=Math.max(S.shake||0,0.3);});
   schedule(480,()=>{if(S.level!=='dungeon')return;S.banner={top:'The Lich Queen speaks',text:'I will suck your soul from your corpse!',t:260};sfx('boss');S.shake=Math.max(S.shake||0,0.45);});
   schedule(720,()=>{if(S.level!=='dungeon')return;webPortal();toast('Her Sanctum is sealed. Its door has an empty slot shaped like a spider\'s crest... and a web has torn open in the wall!');});}
 function webPortal(){if(!MZ||MZ.webPortal)return;const BR=MZ.rooms.find(r=>r.kind==='boss');if(!BR)return;const [cx]=mzCenter(BR),x=Math.min(cx+4.2,(BR.x1+1)*TS-2.2),z=BR.z0*TS+0.25,g=new THREE.Group();g.position.set(x,0,z);
