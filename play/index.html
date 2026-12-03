@@ -1544,7 +1544,7 @@ function makeGateGuards(){const G=THREE;
       const R=buildRealMon(e,{f:'guard',tall:1.85});giveBow(R);R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.guards.push({R,e,next:performance.now()+1500+Math.random()*3000,aim:false,tg:null});}}
   GATE.guards.sort((a,b)=>Math.abs(a.e.z-1.5)-Math.abs(b.e.z-1.5));
   // the gate captain stands on the road below the towers: you must talk to him (and put on his armor) before you reach the gate
-  {const e={x:80,y:0,z:INV.gift?3.3:1.5,fx:-1,fz:0,state:'idle',flash:0,moving:false,t:0,def:{}};const R=buildRealMon(e,{f:'tp14',tall:1.8}); /* Captain Jordan, made in the Creation Station; her own sword hangs at her hip */R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.cap={R,e};}}  // guards[0] is the one by the road: he hands out the armor
+  {const e={x:49.8,y:0,z:INV.gift?3.1:1.5, /* just inside the town's wooden gate, well back from the skeletons in the courtyard */fx:-1,fz:0,state:'idle',flash:0,moving:false,t:0,def:{}};const R=buildRealMon(e,{f:'tp14',tall:1.8}); /* Captain Jordan, made in the Creation Station; her own sword hangs at her hip */R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});GATE.cap={R,e};}}  // guards[0] is the one by the road: he hands out the armor
 // the courtyard between town and castle: skeletons stagger out of the castle toward town and the crossbowmen shoot them down.
 // They ignore you, so you just run through them. Fewer come out as you clear deeper floors.
 const CY={sk:[],bolts:[],next:0};
@@ -1573,9 +1573,9 @@ function cyTick(){const town=S.level==='town'&&GATE.guards.length&&loadReal(null
 function gateGuards(){if(!GATE.g)return;const inTown=S.level==='town';
   if(!GATE.guards.length){if(!inTown||GATE.busy||loadReal(null,'guard')!=='ready'||loadReal(null,'erika')!=='ready'||loadReal(null,'tp14')!=='ready'||animState!=='ready')return;GATE.busy=1;makeGateGuards();return;}
   /* two black knights stand watch on either side of the road in front of the gate, beside Captain Jordan */
-  if(!GATE.red&&inTown&&GATE.guards.length){GATE.red=[];loadModelData('dknight').then(gl=>{let o=null;gl.scene.traverse(q=>{if(q.isMesh&&!o)o=q;});if(!o)return;for(const z of [-0.3,3.3]){const m=new THREE.Mesh(o.geometry,o.material);m.userData.shared=true;m.castShadow=true;m.position.set(83.6,0,z);m.rotation.y=-Math.PI/2;scene.add(m);GATE.red.push(m);}}).catch(()=>{});}
+  if(!GATE.red&&inTown&&GATE.guards.length){GATE.red=[];loadModelData('dknight').then(gl=>{let o=null;gl.scene.traverse(q=>{if(q.isMesh&&!o)o=q;});if(!o)return;for(const z of [-1.0,4.0]){const m=new THREE.Mesh(o.geometry,o.material);m.userData.shared=true;m.castShadow=true;m.position.set(51.6,0,z); /* inside the wooden gate by the archer towers, one each side of the road */m.rotation.y=-Math.PI/2;scene.add(m);GATE.red.push(m);}}).catch(()=>{});}
   if(GATE.red)for(const m of GATE.red)m.visible=inTown;
-  if(GATE.cap){const c=GATE.cap,e=c.e;c.R.root.visible=inTown;if(inTown){if(INV.gift&&e.z<3.3){e.z=Math.min(3.3,e.z+0.03);e.moving=true;e.fx=0;e.fz=1;}else{e.moving=false;const d=H?Math.hypot(H.x-e.x,H.z-e.z):99;if(d<8){e.fx=H.x-e.x;e.fz=H.z-e.z;}else{e.fx=-1;e.fz=0;}}e.state='idle';poseRealMon(c.R,e);
+  if(GATE.cap){const c=GATE.cap,e=c.e;c.R.root.visible=inTown;if(inTown){if(INV.gift&&e.z<3.1){e.z=Math.min(3.1,e.z+0.03);e.moving=true;e.fx=0;e.fz=1;}else{e.moving=false;const d=H?Math.hypot(H.x-e.x,H.z-e.z):99;if(d<8){e.fx=H.x-e.x;e.fz=H.z-e.z;}else{e.fx=-1;e.fz=0;}}e.state='idle';poseRealMon(c.R,e);
     if(!INV.gift&&H){const d=Math.hypot(H.x-e.x,H.z-e.z);if(S.frame%90===0)floatText(e.x,3.2,e.z,'!','#ffd35c',34);
       if(!GATE.called&&d<18){GATE.called=1;floatText(e.x,2.6,e.z,'Stranger! Over here!','#ffcf8a',20);}
       if(!GATE.asked&&d<5.5&&S.state==='play'&&H.state==='ok'){GATE.asked=1;guardGift();}}}capTalkTick(c,inTown);}
