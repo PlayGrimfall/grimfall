@@ -1978,7 +1978,8 @@ function updDayNight(){if(!DN.sky)return;DN.t=(DN.t+1/DN.len)%1;if(FW.party>0&&S
 
 
 // ================= maze dungeons (Diablo-style camera, cutaway walls) =================
-const TS=2,MW=5,MH=4,CS=15,WALL_H=4.0;
+/* ROOM_K sets how big the dungeon rooms are: 1 was the old size, 1.5 is half again as big (the user's choice). Change only this number to resize them; the grid squares grow with it */
+const ROOM_K=1.5,TS=2,MW=5,MH=4,CS=Math.ceil(15*ROOM_K)-1,WALL_H=4.0,rsz=n=>Math.round(n*ROOM_K);
 const MZ_CFG=[{start:[0,1],boss:[4,2],piece:[2,0]},{start:[0,2],boss:[4,1],piece:[2,3]},{start:[0,0],boss:[4,3],piece:[3,1]},{start:[0,3],boss:[4,0],piece:[2,1]}];
 const GKEY=new Proxy([],{get:(t,k)=>FLOORS[k]&&FLOORS[k].key}); // read from FLOORS, which is defined further down
 const PIECE_N=new Proxy([],{get:(t,k)=>FLOORS[k]&&FLOORS[k].piece});
@@ -2003,7 +2004,7 @@ function genMazeTry(fi,force){
   const rooms=[],cellRoom=[];
   for(let mz=0;mz<MH;mz++)for(let mx=0;mx<MW;mx++){const c=[mx,mz],k=K(mx,mz);
     const kind=eq(c,cfg.start)?'start':eq(c,cfg.boss)?'boss':eq(c,cfg.piece)?'piece':closets.has(k)?'closet':'normal';
-    const [w,d]=kind==='start'?[7,6]:kind==='boss'?[11,10]:kind==='piece'?[11,8]:kind==='closet'?[4,4]:[ri(7,10),ri(6,8)];
+    const [w,d]=kind==='start'?[rsz(7),rsz(6)]:kind==='boss'?[rsz(11),rsz(10)]:kind==='piece'?[rsz(11),rsz(8)]:kind==='closet'?[4,4]:[ri(rsz(7),rsz(10)),ri(rsz(6),rsz(8))]; /* closets stay small on purpose */
     const ox=1+mx*CS,oz=1+mz*CS,top=kind==='piece'?5:2,x0=ox+2+ri(0,CS-4-w),z0=oz+top+ri(0,Math.max(0,CS-2-top-d));
     const r={i:rooms.length,mx,mz,kind,x0,z0,x1:x0+w-1,z1:z0+d-1,doors:[],state:kind==='start'||kind==='closet'?'clear':'idle',key:null,foes:[]};rooms.push(r);cellRoom[k]=r;
     for(let z=r.z0;z<=r.z1;z++)for(let x=r.x0;x<=r.x1;x++){t[I(x,z)]=1;rid[I(x,z)]=r.i;}}
@@ -2037,7 +2038,7 @@ function genMazeTry(fi,force){
   P.key='great';const norm=rooms.filter(r=>r.kind==='normal').sort(()=>Math.random()-0.5);for(let k=0;k<rusty&&k<norm.length;k++)norm[k].key='rusty';
   // monsters
   const F=FLOORS[fi],pool=[...new Set(F.waves.filter(w=>!w.boss).flatMap(w=>w.list))];
-  for(const r of rooms){if(r.kind==='normal')r.foes=[...Array(ri(4,5+Math.min(fi,2)))].map(()=>pool[ri(0,pool.length-1)]);
+  for(const r of rooms){if(r.kind==='normal')r.foes=[...Array(ri(4,5+Math.min(fi,2))+(ROOM_K>1.2?(ROOM_K>1.4?2:1):0))] /* bigger rooms get one or two more foes */.map(()=>pool[ri(0,pool.length-1)]);
     else if(r.kind==='piece')r.foes=(F.rider?['deathRider']:[]).concat(F.waves[2].list);else if(r.kind==='boss')r.foes=F.waves.find(w=>w.boss).list.slice();}
   // traps in corridors
   const traps=[],near=(x,z,R)=>{for(const d of doors)if(Math.abs(d.tx-x)<=R&&Math.abs(d.tz-z)<=R)return true;return false;};
@@ -2163,7 +2164,7 @@ function buildMaze(fi){
   const disc=mesh(gl,new THREE.MeshBasicMaterial({map:swirl,transparent:true,opacity:0.55,color:pc.tint}),0,0,0,false,false);disc.onBeforeRender=()=>{swirl.rotation-=0.012;};portal.add(disc);MZ.mats.push(disc.material);
   const fire=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),fireMat(pc));fire.position.set(0,2.55,0.04);fire.renderOrder=2;portal.add(fire);
   const pl=new THREE.PointLight(pc.light,0,12,2);pl.position.set(0,2,1);portal.add(pl);portal.userData={ring,disc,pl};portal.visible=false;G.add(portal);MZ.portal=portal;
-  MZ.motes=makeMotes(G,F.mote,180,{x0:2,x1:W*TS-2,z0:2,z1:H2*TS-2,y0:0.5,y1:4});
+  MZ.motes=makeMotes(G,F.mote,Math.round(180*ROOM_K*ROOM_K),{x0:2,x1:W*TS-2,z0:2,z1:H2*TS-2,y0:0.5,y1:4});
   mzRefreshBlk();
   return MZ;
 }
