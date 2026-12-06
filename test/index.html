@@ -2507,7 +2507,7 @@ function townPortal(){if(S.state!=='play'||!H)return;if(S.level==='town'){toast(
 function portTick(){if(!(S.portT>0))return;if(H.state==='down'){S.portT=0;toast('The portal fizzled out.');return;}
   /* (the old swirl of round dots is gone: the portal is just the smoke now) */
   if(S.portT===40)fogPuff(H.x,H.z,1.1,0xd8d0ff);
-  if(--S.portT===0){sfx('go');goTown();}}
+  if(--S.portT===0){sfx('go');S.tp=1;goTown();}}
 // where everyone in the party is on this floor (the host sees friends through their last sent position)
 function partyXZ(){const L=[[H.x,H.z]];if(NET.on&&S.level==='dungeon')for(const id in NET.peers){const t=NET.peers[id].s;if(t&&t.lvl==='dungeon'&&t.floor===S.floor&&t.state!=='down')L.push([+t.x,+t.z]);}return L;}
 function mzInside(r,x,z){const tx=Math.floor(x/TS),tz=Math.floor(z/TS);return tx>r.x0-1&&tx<r.x1+1&&tz>r.z0-1&&tz<r.z1+1;}
@@ -3610,7 +3610,8 @@ function setLevel(lv){
   scene.fog=lv==='town'?fogTown:lv==='dungeon'?FLOORS[S.floor].fog:fogHouse;
   for(const n of S.npcs){n.spr.grp.visible=n.spr.blob.visible=lv==='town';if(n.spr.fig)n.spr.fig.root.visible=lv==='town';if(n.spr.rfig)n.spr.rfig.root.visible=lv==='town';}
 }
-function goTown(spot){for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='town')fogPuff(H.x,H.z,1.2);},ms);
+/* smoke only when you arrive by magic (a portal, a scroll, the spider web); walking through a door or the castle gate makes none */
+function goTown(spot){const tp=S.tp;S.tp=0;if(tp)for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='town')fogPuff(H.x,H.z,1.2);},ms);
   if(S.lqKeep&&!spot){const k=S.lqKeep;S.lqKeep=null;INV.deepest=k.d;INV.cleared=k.c;INV.fwShown=k.f;save();partyNow(true);return;}
   clearLevel();setLevel('town');spot=spot||{x:-28,z:3,fx:1,fz:0};NET.tp=2;if(typeof vcUI==='function')vcUI();
   if(INV.cleared&&!INV.fwShown){INV.fwShown=1;FW.party=60*45;FW.next=0;spot=DOCK_SPOT;setTimeout(()=>{if(S.level==='town'){fwCrowd();toast('We have conquered the Fallen. Now it is time to find the true source of the Lich Queen\'s power.');}},60);}
@@ -3618,7 +3619,7 @@ function goTown(spot){for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='
   if(SET.cam==='free')CAM.yaw=spot.yaw!=null?spot.yaw:spot.house?Math.PI-0.35:0.35;
   S.banner={top:'Sumera',text:'Town of Grimfall',t:170};S.state='play';camUpdate(true);updateTouch();save();
 }
-function goDungeon(fi=0){setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
+function goDungeon(fi=0){const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
   if(INV.rack)INV.rack=null;if(INV.arack)INV.arack=null; // the smith and the armory restock while you're away
   clearLevel();loadKeys();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
   const sr=MZ.rooms.find(r=>r.kind==='start'),[sx,sz]=mzCenter(sr);
@@ -4454,7 +4455,7 @@ function interactables(){
     if(DKFX.gil&&DKFX.shop&&DKFX.shop.visible)L.push(freed().gil?{x:DKFX.gil.x,z:DKFX.gil.z-0.9,r:2.4,y:2.9,label:'Shop with Gil the fishmonger',act:()=>fishShop()}:{x:DKFX.gil.x,z:DKFX.gil.z-0.9,r:2.4,y:2.9,label:"Gil's fish boat: empty",act:()=>toast("Gil's fish boat is empty. Gil went into the castle to fight the Lich Queen and never came back.")});
     if((GATE.cap&&S.level==='town')||(!INV.gift&&GATE.guards.length)){const q=GATE.cap?GATE.cap.e:GATE.guards[0].e;L.push({x:q.x,z:q.z,r:GATE.cap?3:6,y:2.7,label:INV.gift?(jobsReady().length?'Collect your pay from Captain Jordan':'Ask Captain Jordan for work'):'Talk to Captain Jordan',act:guardGift});}
     walkInteract(L);
-  } else if(S.level==='dungeon'){if(MZ&&MZ.relic&&!MZ.relic.got)L.push({x:MZ.relic.x,z:MZ.relic.z,r:2.2,y:2.3,label:'Take '+MZ.relic.j.name,act:takeRelic});if(MZ&&MZ.webPortal)L.push({x:MZ.webPortal.x,z:MZ.webPortal.z,r:2.6,y:4,label:'Step into the spider web',act:()=>{INV.nestFound=1;save();goDungeon(flIdx('nest'));}});if(MZ&&MZ.crestAt&&!MZ.crestGot)L.push({x:MZ.crestAt.x,z:MZ.crestAt.z,r:2.6,y:2.8,label:'Pick up the Widow\'s Crest',act:crestPick});if(MZ&&MZ.cocoonAt&&S.exitOpen&&!MZ.rescued&&FLOORS[S.floor].id==='nest')L.push({x:MZ.cocoonAt.x,z:MZ.cocoonAt.z,r:3.2,y:3.4,label:'Cut the King and Queen free',act:nestRescue});if(S.exitOpen)L.push({x:portal.position.x,z:portal.position.z,r:2.6,y:4.2,label:'Step into the portal',act:portalChoice});mzInteract(L);}
+  } else if(S.level==='dungeon'){if(MZ&&MZ.relic&&!MZ.relic.got)L.push({x:MZ.relic.x,z:MZ.relic.z,r:2.2,y:2.3,label:'Take '+MZ.relic.j.name,act:takeRelic});if(MZ&&MZ.webPortal)L.push({x:MZ.webPortal.x,z:MZ.webPortal.z,r:2.6,y:4,label:'Step into the spider web',act:()=>{INV.nestFound=1;save();S.tp=1;goDungeon(flIdx('nest'));}});if(MZ&&MZ.crestAt&&!MZ.crestGot)L.push({x:MZ.crestAt.x,z:MZ.crestAt.z,r:2.6,y:2.8,label:'Pick up the Widow\'s Crest',act:crestPick});if(MZ&&MZ.cocoonAt&&S.exitOpen&&!MZ.rescued&&FLOORS[S.floor].id==='nest')L.push({x:MZ.cocoonAt.x,z:MZ.cocoonAt.z,r:3.2,y:3.4,label:'Cut the King and Queen free',act:nestRescue});if(S.exitOpen)L.push({x:portal.position.x,z:portal.position.z,r:2.6,y:4.2,label:'Step into the portal',act:portalChoice});mzInteract(L);}
   else{const hd=HOUSES.find(h=>h.id===S.house);L.push({x:0,z:4.2,r:1.5,y:3,label:'Go outside',act:()=>goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true})});
     for(const o of houseGroups[S.house].spots)L.push(o);
     if(S.house==='home')L.push({x:0,z:-2.6,r:2.6,y:2.6,label:'Cook at the fireplace',act:()=>cookDlg()});
@@ -4944,7 +4945,7 @@ function portalChoice(){
   openDlg(`<div class="panel endbox"><h1 class="logo sm"><small>${FLOORS[S.floor].sub} cleared</small>${last?'Sumera is saved!':esc(FLOORS[S.floor].name)+' falls'}</h1>
     <p class="note">${last?'The Lich Queen is beaten! Captain Brin can get the ship ready for Kemet. That voyage comes in a later update.':sealed?'The Lich Queen\'s Sanctum is sealed. Its door needs the Widow\'s Crest. Step into the spider web in this room to find it.':'Go deeper now, or head back to Grimfall to sell, craft and rest. Your progress is saved either way.'}</p>
     <div class="row">${last||nx<0?'':`<button class="btn" type="button" data-act="deeper">Go deeper: ${esc(FLOORS[nx].name)}</button>`}<button class="btn ${last?'':'alt'}" type="button" data-act="town">Return to town</button></div></div>`,'portal',a=>{
-      dlgEl.hidden=true;dlgKind=null;if(a==='deeper')goDungeon(nx);else goTown(fid==='nest'?NEST_SPOT:GATE_SPOT);},false);
+      dlgEl.hidden=true;dlgKind=null;S.tp=1;if(a==='deeper')goDungeon(nx);else goTown(fid==='nest'?NEST_SPOT:GATE_SPOT);},false);
 }
 
 // ================= main step =================
