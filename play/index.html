@@ -2507,7 +2507,7 @@ function townPortal(){if(S.state!=='play'||!H)return;if(S.level==='town'){toast(
 function portTick(){if(!(S.portT>0))return;if(H.state==='down'){S.portT=0;toast('The portal fizzled out.');return;}
   /* (the old swirl of round dots is gone: the portal is just the smoke now) */
   if(S.portT===40)fogPuff(H.x,H.z,1.1,0xd8d0ff);
-  if(--S.portT===0){sfx('go');goTown();}}
+  if(--S.portT===0){sfx('go');S.tp=1;goTown();}}
 // where everyone in the party is on this floor (the host sees friends through their last sent position)
 function partyXZ(){const L=[[H.x,H.z]];if(NET.on&&S.level==='dungeon')for(const id in NET.peers){const t=NET.peers[id].s;if(t&&t.lvl==='dungeon'&&t.floor===S.floor&&t.state!=='down')L.push([+t.x,+t.z]);}return L;}
 function mzInside(r,x,z){const tx=Math.floor(x/TS),tz=Math.floor(z/TS);return tx>r.x0-1&&tx<r.x1+1&&tz>r.z0-1&&tz<r.z1+1;}
@@ -3610,7 +3610,8 @@ function setLevel(lv){
   scene.fog=lv==='town'?fogTown:lv==='dungeon'?FLOORS[S.floor].fog:fogHouse;
   for(const n of S.npcs){n.spr.grp.visible=n.spr.blob.visible=lv==='town';if(n.spr.fig)n.spr.fig.root.visible=lv==='town';if(n.spr.rfig)n.spr.rfig.root.visible=lv==='town';}
 }
-function goTown(spot){for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='town')fogPuff(H.x,H.z,1.2);},ms);
+/* smoke only when you arrive by magic (a portal, a scroll, the spider web); walking through a door or the castle gate makes none */
+function goTown(spot){const tp=S.tp;S.tp=0;if(tp)for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='town')fogPuff(H.x,H.z,1.2);},ms);
   if(S.lqKeep&&!spot){const k=S.lqKeep;S.lqKeep=null;INV.deepest=k.d;INV.cleared=k.c;INV.fwShown=k.f;save();partyNow(true);return;}
   clearLevel();setLevel('town');spot=spot||{x:-28,z:3,fx:1,fz:0};NET.tp=2;if(typeof vcUI==='function')vcUI();
   if(INV.cleared&&!INV.fwShown){INV.fwShown=1;FW.party=60*45;FW.next=0;spot=DOCK_SPOT;setTimeout(()=>{if(S.level==='town'){fwCrowd();toast('We have conquered the Fallen. Now it is time to find the true source of the Lich Queen\'s power.');}},60);}
@@ -3618,7 +3619,7 @@ function goTown(spot){for(const ms of [80,450])setTimeout(()=>{if(H&&S.level==='
   if(SET.cam==='free')CAM.yaw=spot.yaw!=null?spot.yaw:spot.house?Math.PI-0.35:0.35;
   S.banner={top:'Sumera',text:'Town of Grimfall',t:170};S.state='play';camUpdate(true);updateTouch();save();
 }
-function goDungeon(fi=0){setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
+function goDungeon(fi=0){const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
   if(INV.rack)INV.rack=null;if(INV.arack)INV.arack=null; // the smith and the armory restock while you're away
   clearLevel();loadKeys();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
   const sr=MZ.rooms.find(r=>r.kind==='start'),[sx,sz]=mzCenter(sr);
@@ -4454,7 +4455,7 @@ function interactables(){
     if(DKFX.gil&&DKFX.shop&&DKFX.shop.visible)L.push(freed().gil?{x:DKFX.gil.x,z:DKFX.gil.z-0.9,r:2.4,y:2.9,label:'Shop with Gil the fishmonger',act:()=>fishShop()}:{x:DKFX.gil.x,z:DKFX.gil.z-0.9,r:2.4,y:2.9,label:"Gil's fish boat: empty",act:()=>toast("Gil's fish boat is empty. Gil went into the castle to fight the Lich Queen and never came back.")});
     if((GATE.cap&&S.level==='town')||(!INV.gift&&GATE.guards.length)){const q=GATE.cap?GATE.cap.e:GATE.guards[0].e;L.push({x:q.x,z:q.z,r:GATE.cap?3:6,y:2.7,label:INV.gift?(jobsReady().length?'Collect your pay from Captain Jordan':'Ask Captain Jordan for work'):'Talk to Captain Jordan',act:guardGift});}
     walkInteract(L);
-  } else if(S.level==='dungeon'){if(MZ&&MZ.relic&&!MZ.relic.got)L.push({x:MZ.relic.x,z:MZ.relic.z,r:2.2,y:2.3,label:'Take '+MZ.relic.j.name,act:takeRelic});if(MZ&&MZ.webPortal)L.push({x:MZ.webPortal.x,z:MZ.webPortal.z,r:2.6,y:4,label:'Step into the spider web',act:()=>{INV.nestFound=1;save();goDungeon(flIdx('nest'));}});if(MZ&&MZ.crestAt&&!MZ.crestGot)L.push({x:MZ.crestAt.x,z:MZ.crestAt.z,r:2.6,y:2.8,label:'Pick up the Widow\'s Crest',act:crestPick});if(MZ&&MZ.cocoonAt&&S.exitOpen&&!MZ.rescued&&FLOORS[S.floor].id==='nest')L.push({x:MZ.cocoonAt.x,z:MZ.cocoonAt.z,r:3.2,y:3.4,label:'Cut the King and Queen free',act:nestRescue});if(S.exitOpen)L.push({x:portal.position.x,z:portal.position.z,r:2.6,y:4.2,label:'Step into the portal',act:portalChoice});mzInteract(L);}
+  } else if(S.level==='dungeon'){if(MZ&&MZ.relic&&!MZ.relic.got)L.push({x:MZ.relic.x,z:MZ.relic.z,r:2.2,y:2.3,label:'Take '+MZ.relic.j.name,act:takeRelic});if(MZ&&MZ.webPortal)L.push({x:MZ.webPortal.x,z:MZ.webPortal.z,r:2.6,y:4,label:'Step into the spider web',act:()=>{INV.nestFound=1;save();S.tp=1;goDungeon(flIdx('nest'));}});if(MZ&&MZ.crestAt&&!MZ.crestGot)L.push({x:MZ.crestAt.x,z:MZ.crestAt.z,r:2.6,y:2.8,label:'Pick up the Widow\'s Crest',act:crestPick});if(MZ&&MZ.cocoonAt&&S.exitOpen&&!MZ.rescued&&FLOORS[S.floor].id==='nest')L.push({x:MZ.cocoonAt.x,z:MZ.cocoonAt.z,r:3.2,y:3.4,label:'Cut the King and Queen free',act:nestRescue});if(S.exitOpen)L.push({x:portal.position.x,z:portal.position.z,r:2.6,y:4.2,label:'Step into the portal',act:portalChoice});mzInteract(L);}
   else{const hd=HOUSES.find(h=>h.id===S.house);L.push({x:0,z:4.2,r:1.5,y:3,label:'Go outside',act:()=>goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true})});
     for(const o of houseGroups[S.house].spots)L.push(o);
     if(S.house==='home')L.push({x:0,z:-2.6,r:2.6,y:2.6,label:'Cook at the fireplace',act:()=>cookDlg()});
@@ -4944,7 +4945,7 @@ function portalChoice(){
   openDlg(`<div class="panel endbox"><h1 class="logo sm"><small>${FLOORS[S.floor].sub} cleared</small>${last?'Sumera is saved!':esc(FLOORS[S.floor].name)+' falls'}</h1>
     <p class="note">${last?'The Lich Queen is beaten! Captain Brin can get the ship ready for Kemet. That voyage comes in a later update.':sealed?'The Lich Queen\'s Sanctum is sealed. Its door needs the Widow\'s Crest. Step into the spider web in this room to find it.':'Go deeper now, or head back to Grimfall to sell, craft and rest. Your progress is saved either way.'}</p>
     <div class="row">${last||nx<0?'':`<button class="btn" type="button" data-act="deeper">Go deeper: ${esc(FLOORS[nx].name)}</button>`}<button class="btn ${last?'':'alt'}" type="button" data-act="town">Return to town</button></div></div>`,'portal',a=>{
-      dlgEl.hidden=true;dlgKind=null;if(a==='deeper')goDungeon(nx);else goTown(fid==='nest'?NEST_SPOT:GATE_SPOT);},false);
+      dlgEl.hidden=true;dlgKind=null;S.tp=1;if(a==='deeper')goDungeon(nx);else goTown(fid==='nest'?NEST_SPOT:GATE_SPOT);},false);
 }
 
 // ================= main step =================
@@ -5751,11 +5752,17 @@ function poseReal(R,h,blink){
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
-  else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&bow&&R.act.bowL)R.play(h.strafe<0?'bowL':'bowR',false,h.sprint?1.5:1.05);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play(bow&&R.act.bowRun?'bowRun':(R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play(bow&&R.act.bowIdle?'bowIdle':'idle');}
+  else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
   sheath(R,h);
   if(R.wRobj&&R.wBase!==undefined)R.wRobj.rotation.x=R.wBase;if(R.wLobj&&R.wBase!==undefined)R.wLobj.rotation.x=R.wBase;
   R.mixer.update(dt);if(R.grip)for(const g of R.grip)g[0].rotateOnAxis(g[1],g[2]);
+  /* standing, walking or running, the archer holds her bow upright at her side (tips up and down, string toward her); in her bow moves it goes back to the drawn grip */
+  if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
+    const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
+    if(held&&(h.fx||h.fz)){R.bow.parent.updateWorldMatrix(true,false);const pq=R.bow.getWorldQuaternion(new THREE.Quaternion()).invert(),fl=Math.hypot(h.fx,h.fz)||1,x=new THREE.Vector3(h.fx/fl,0,h.fz/fl),z=new THREE.Vector3(0,1,0),y=z.clone().cross(x);
+      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)));}
+    bw.quaternion.slerp(tq,held?0.15:0.5);}
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
 /* the red knight's sword is part of his body mesh and the auto-rig tied it to his arms: pin those vertices to his upper back so it stays put */
@@ -6003,7 +6010,7 @@ function poseRealMon(R,e){const dt=Math.min(0.05,R.clock.getDelta()),now=perform
   else if(e.def.boss&&partyAllDown()&&R.act[(R.info&&R.info.dance)||'capo']){R.play((R.info&&R.info.dance)||'capo');}
   else if(now>R.lock){const bw=false; /* the longbow moves were made on a different body and bend the skeleton archers' arms out sideways, so they keep their own idle and run */
     R.mvT=(e.moving||slid>0.03)?8:(R.mvT||0)-1; // keep running a few frames after stopping, so start-stop jitter doesn't flick between run and idle
-    if(R.mvT>0){const back=bw&&R.act.bowBack&&((e.x-R.qx)*e.fx+(e.z-R.qz)*e.fz)<-0.004;R.play(back?'bowBack':bw?'bowRun':'run',false,Math.max(0.55,Math.min(2.3,R.sv*(bw?26:24))));}else R.play(bw&&R.act.bowIdle?'bowIdle':'idle');}
+    if(R.mvT>0){const back=bw&&R.act.bowBack&&((e.x-R.qx)*e.fx+(e.z-R.qz)*e.fz)<-0.004;R.play(back?'bowBack':bw?'bowRun':'run',false,Math.max(0.55,Math.min(2.3,R.sv*(bw?26:24))));}else R.play('idle');}
   R.qx=e.x;R.qz=e.z; // pushed or knocked along counts as moving, so nobody glides in an idle pose
   for(const m of R.mats)if(m.emissive)m.emissiveIntensity=e.flash>0?1.2:0.3;
   R.mixer.update(dt);if(R.rider)poseRider(R,e,dt);}
