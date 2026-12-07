@@ -5761,7 +5761,9 @@ function poseReal(R,h,blink){
   if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
     const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
     if(held&&(h.fx||h.fz)){R.bow.parent.updateWorldMatrix(true,false);const pq=R.bow.getWorldQuaternion(new THREE.Quaternion()).invert(),fl=Math.hypot(h.fx,h.fz)||1,x=new THREE.Vector3(h.fx/fl,0,h.fz/fl),z=new THREE.Vector3(0,1,0),y=z.clone().cross(x);
-      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)));}
+      /* the bow lies along her fist's grip: tips up-forward and down-back, the string toward her leg */
+      const zz=x.clone().multiplyScalar(0.75).add(new THREE.Vector3(0,0.66,0)).normalize(),xx=new THREE.Vector3(0,1,0).cross(x).normalize(),yy=zz.clone().cross(xx);
+      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx,yy,zz)));}
     bw.quaternion.slerp(tq,held?0.15:0.5);}
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
@@ -5784,7 +5786,7 @@ function stripStrays(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skelet
   const bad=new Uint8Array(P.count);let nb=0;for(let i=0;i<P.count;i++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw){bw=w;bi=SI.array[i*4+k];}}const s=side[bi];if(!s)continue;v.fromBufferAttribute(P,i).applyMatrix4(bm);if(v.y<hand[s]-cut){bad[i]=1;nb++;}}
   if(!nb)return;const ix=g.index.array,keep=[];for(let t=0;t<ix.length;t+=3)if(!bad[ix[t]]&&!bad[ix[t+1]]&&!bad[ix[t+2]])keep.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(keep);g.userData.strays=nb;});}
 /* models whose mitten hands fool the thumb test (it picks the back of the hand): their fingers would curl backward, so the curl is turned round */
-const FIST_FLIP={h_arch:1};
+const FIST_FLIP={}; /* (none: measured, every hero's thumb test finds the right palm) */
 function fistify(model,flip){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
   const bones=sk.skeleton.bones;if(bones.some(b=>/Hand(Index|Middle)1(_\d+)?$/.test(b.name)))return; /* real finger bones: leave those hands alone */
   const P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight;if(!P||!I||!W)return;const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
@@ -5919,7 +5921,7 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
       for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],r=new THREE.Quaternion().setFromAxisAngle(ax,/Left/.test(m[1])?tw:-tw),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
         for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(r).toArray(v,i);}t.values=v;}return n;});}}
   return REAL.clips;}
-const HAND_TWIST={h_arch:Math.PI};
+const HAND_TWIST={}; /* (none: measured, every hero's thumbs point forward with the palms toward the legs) */
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
 // a weapon from the 3DRT pack in a boss's right hand (Grimtusk carries the big red-and-gold war axe)

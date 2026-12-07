@@ -1679,10 +1679,11 @@ function buildTown(){
     dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.repeat.set(16,1.5);const pth=new THREE.Mesh(new THREE.PlaneGeometry(40,4.8),new THREE.MeshLambertMaterial({map:dt,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));pth.rotation.x=-Math.PI/2;pth.position.set(70,0.02,1.5);pth.receiveShadow=true;T.add(pth);
     const cb=TX.cobble.clone();cb.needsUpdate=true;cb.wrapS=cb.wrapT=THREE.RepeatWrapping;cb.repeat.set(4,4);cb.repeat.set(15,11);const pl=new THREE.Mesh(new THREE.PlaneGeometry(38,28.5),new THREE.MeshStandardMaterial({map:cb,normalMap:TX.cobbleN,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));pl.rotation.x=-Math.PI/2;pl.position.set(105,0.03,1.75);pl.receiveShadow=true;T.add(pl);}
   // harbor: pier and ship
-  for(let x=-40.5;x>-50;x-=1.1){T.add(mesh(new THREE.BoxGeometry(1,0.2,2.4),M.wood,x,-0.08,2.2,true,true));}
-  for(let x=-41;x>-50;x-=3)for(const z of [1,3.4])T.add(mesh(new THREE.CylinderGeometry(0.14,0.14,1.4,6),M.wood,x,-0.6,z));
+  if(!M.dockWood){M.dockWood=M.wood.clone();M.dockWood.color=new THREE.Color(0x2c2219);} /* the docks are a darker, weathered wood */
+  for(let x=-40.5;x>-50;x-=1.1){T.add(mesh(new THREE.BoxGeometry(1,0.2,2.4),M.dockWood,x,-0.08,2.2,true,true));}
+  for(let x=-41;x>-50;x-=3)for(const z of [1,3.4])T.add(mesh(new THREE.CylinderGeometry(0.14,0.14,1.4,6),M.dockWood,x,-0.6,z));
   ship=buildShip();ship.rotation.y=Math.PI;ship.scale.setScalar(1.4);ship.position.set(-55.7,-0.15,-2.4);ship.userData.baseY=-0.15;T.add(ship);pearlLoad(); // bigger, stern backed up to the quay without touching it
-  {const gp=new THREE.Group(),L=Math.hypot(2.55,2.75),pl=mesh(new THREE.BoxGeometry(1.0,0.08,L),M.wood,0,0,0);gp.add(pl);for(const sx of [-0.52,0.52])gp.add(mesh(new THREE.BoxGeometry(0.05,0.5,L),M.wood,sx,0.25,0));
+  {const gp=new THREE.Group(),L=Math.hypot(2.55,2.75),pl=mesh(new THREE.BoxGeometry(1.0,0.08,L),M.dockWood,0,0,0);gp.add(pl);for(const sx of [-0.52,0.52])gp.add(mesh(new THREE.BoxGeometry(0.05,0.5,L),M.dockWood,sx,0.25,0));
    gp.position.set(-52.2,1.42,1.75);gp.rotation.x=Math.atan2(2.75,2.55);gp.userData.gang=1;T.add(gp);DKFX.gang=gp;} // gangplank from the pier up to the deck
   dockDeco(T);
   tree(-39.6,-8.6,T,0.8,false,true);tree(46,-7.4,T,1,false,true);tree(-38,10.5,T,1.1,true);tree(44,12,T,0.9,true,true);tree(-16,-19.5,T,1.3);tree(18,-17.5,T,1.4);tree(-24,-17.6,T,1.2);tree(48.5,17,T,1.2,true); /* oaks only where their wide crowns have room; slim pines between the houses */
@@ -1742,12 +1743,17 @@ function dockDeco(T){
   const darkW=new THREE.MeshStandardMaterial({color:0x4a3424,roughness:0.85}),rope=new THREE.MeshStandardMaterial({color:0xb89a6a,roughness:0.95}),
     iron=new THREE.MeshStandardMaterial({color:0x34343a,metalness:0.6,roughness:0.5}),wet=new THREE.MeshStandardMaterial({color:0x6a5038,roughness:0.75});
   const add=(m)=>{DK.add(m);return m;},col=(x0,x1,z0,z1)=>TOWN_COL.push([x0,x1,z0,z1]);
-  const crate=(x,z,sz,y=Y,ry=0)=>{const g=new THREE.Group();g.add(mesh(new THREE.BoxGeometry(sz,sz,sz),M.wood,0,sz/2,0));
+  /* crates and barrels are the user's own models (the iron-cornered crate, the smithy barrels) */
+  const tame=m=>{const f=q=>{q.material=q.material.clone();q.material.metalness=Math.min(q.material.metalness||0,0.35);};f(m);m.children.forEach(f);m.castShadow=m.receiveShadow=true;};
+  const crate=(x,z,sz,y=Y,ry=0)=>smesh('icrate',DK,x,y+sz/2,z,sz,ry,tame);
+  const BH=0.9,BD=0.71*BH; /* barrel height and width */
+  const barrel=(x,z,y=Y,lay=0,k=0)=>smesh(k%2?'ibarrel2':'ibarrel1',DK,x,y+(lay?BD/2:BH/2),z,BH,lay?0:k*1.3,m=>{tame(m);if(lay)m.rotation.set(0,lay,Math.PI/2);});
+  const crateOld=(x,z,sz,y=Y,ry=0)=>{const g=new THREE.Group();g.add(mesh(new THREE.BoxGeometry(sz,sz,sz),M.wood,0,sz/2,0));
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])g.add(mesh(new THREE.BoxGeometry(0.07,sz+0.02,0.07),darkW,a*sz/2,sz/2,b*sz/2));
     for(const yy of [0.035,sz-0.035])for(const b of [-1,1]){g.add(mesh(new THREE.BoxGeometry(sz+0.02,0.07,0.07),darkW,0,yy,b*sz/2));g.add(mesh(new THREE.BoxGeometry(0.07,0.07,sz+0.02),darkW,b*sz/2,yy,0));}
     g.add(mesh(new THREE.BoxGeometry(0.06,sz*1.3,0.04),darkW,0,sz/2,sz/2+0.01)).rotation.z=0.78;g.position.set(x,y,z);g.rotation.y=ry;add(g);};
   const bG=new THREE.LatheGeometry([...Array(9)].map((_,i)=>{const k=i/8;return new THREE.Vector2(0.27+0.06*Math.sin(k*Math.PI),k*0.86);}),14);
-  const barrel=(x,z,y=Y,lay=0)=>{const g=new THREE.Group();g.add(mesh(bG,M.wood,0,0,0));const cap=mesh(new THREE.CircleGeometry(0.28,14),darkW,0,0.85,0);cap.rotation.x=-Math.PI/2;g.add(cap);
+  const barrelOld=(x,z,y=Y,lay=0)=>{const g=new THREE.Group();g.add(mesh(bG,M.wood,0,0,0));const cap=mesh(new THREE.CircleGeometry(0.28,14),darkW,0,0.85,0);cap.rotation.x=-Math.PI/2;g.add(cap);
     for(const yy of [0.12,0.74]){const h=mesh(new THREE.TorusGeometry(0.305,0.02,4,16),iron,0,yy,0);h.rotation.x=Math.PI/2;g.add(h);}
     if(lay){g.rotation.set(0,lay,Math.PI/2);g.position.set(x,y+0.31,z);}else g.position.set(x,y,z);add(g);};
   const coil=(x,z,y=Y)=>{for(let i=0;i<4;i++){const c=mesh(new THREE.TorusGeometry(0.27-i*0.045,0.032,5,18),rope,x,y+0.035+i*0.045,z);c.rotation.x=Math.PI/2;add(c);}};
@@ -1764,8 +1770,11 @@ function dockDeco(T){
   line(new THREE.Vector3(-43.6,Y+0.4,1.05),new THREE.Vector3(-44.4,1.9,-0.1),0.25);line(new THREE.Vector3(-47,Y+0.4,1.05),new THREE.Vector3(-47.6,1.9,-0.1),0.25);
   coil(-44.6,3.2);coil(-48.3,1.2);basket(-46.3,3.2);crate(-41.6,3.15,0.42,Y,0.3);
   // the shore at the head of the pier: stacked crates and barrels, kept off the walkway
-  crate(-38.9,-0.4,0.8,Y,0.1);crate(-38.1,-0.9,0.7,Y,-0.25);crate(-38.7,-0.55,0.55,Y+0.8,0.5);barrel(-39.6,-1.2);barrel(-37.3,-0.2);barrel(-38.2,0.4,Y,0.6);col(-40,-36.8,-1.6,0.8);
-  barrel(-39.3,4.3);barrel(-38.6,4.75);barrel(-39.5,5.05,Y+0.86);crate(-38.2,5.5,0.62,Y,0.4);coil(-37.6,4.4);col(-39.9,-37.2,3.9,6);
+  /* stacked neatly: crates squared up two by two with one on top, barrels standing in a row, and a pyramid of barrels on their sides */
+  {const c=0.72;for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])crate(-39.55+i*c,-1.15+j*c,c,Y,0);crate(-39.55+c/2,-1.15+c/2,c,Y+c,0);
+   for(let k=0;k<3;k++)barrel(-37.45,-1.25+k*(BD+0.04),Y,0,k);col(-40,-36.9,-1.6,0.8);}
+  {const x=-38.75,z0=4.25,st=BD+0.03;for(let k=0;k<3;k++)barrel(x,z0+k*st,Y,1e-4,k);for(let k=0;k<2;k++)barrel(x,z0+st/2+k*st,Y+BD*0.86,1e-4,k+1);barrel(x,z0+st,Y+BD*1.72,1e-4,0);
+   crate(-37.75,5.55,0.6,Y,0);crate(-37.75,5.55,0.5,Y+0.6,0);coil(-37.6,4.4);col(-39.9,-37.2,3.9,6);}
   // a rack of fishing nets drying in the sun, with cork floats
   {const x=-38.8,z0=6.6,z1=9.2;for(const z of [z0,z1])add(mesh(new THREE.CylinderGeometry(0.07,0.08,2.1,7),darkW,x,Y+1.05,z));add(mesh(new THREE.CylinderGeometry(0.05,0.05,z1-z0+0.3,6),darkW,x,Y+2.02,(z0+z1)/2)).rotation.x=Math.PI/2;
     const nt=canvasTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(70,62,48,0.95)';g.lineWidth=2;for(let i=-w;i<w*2;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}});nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.repeat.set(3,2);
@@ -1786,7 +1795,7 @@ function dockDeco(T){
     const sit=gull();sit.position.set(-42.2,Y+2.45,3.55);sit.rotation.y=1.2;sit.userData.wings.forEach(w=>w.scale.set(0.35,1,1));add(sit);}
 
   // ---- the bigger harbor: a long quay outside the wall and three piers ----
-  const deck=(x0,x1,z0,z1)=>{const lx=x1-x0,lz=z1-z0,along=lx>lz;const m=texRep(M.wood,Math.max(1,Math.round((along?lx:lz)/1.1)),1);
+  const deck=(x0,x1,z0,z1)=>{const lx=x1-x0,lz=z1-z0,along=lx>lz;const m=texRep(M.dockWood||M.wood,Math.max(1,Math.round((along?lx:lz)/1.1)),1);
     const d=mesh(new THREE.BoxGeometry(lx,0.2,lz),m,(x0+x1)/2,-0.08,(z0+z1)/2,true,true);if(!along){d.rotation.y=Math.PI/2;d.geometry=new THREE.BoxGeometry(lz,0.2,lx);}add(d);
     for(const e of along?[z0,z1]:[x0,x1])add(along?mesh(new THREE.BoxGeometry(lx,0.16,0.14),darkW,(x0+x1)/2,-0.1,e):mesh(new THREE.BoxGeometry(0.14,0.16,lz),darkW,e,-0.1,(z0+z1)/2));
     for(let k=0;k<=1.001;k+=3/Math.max(lx,lz)){for(const e of along?[z0,z1]:[x0,x1]){const px=along?x0+k*lx:e,pz=along?e:z0+k*lz;add(mesh(new THREE.CylinderGeometry(0.14,0.15,1.6,7),darkW,px,-0.75,pz));}}};
@@ -5786,7 +5795,9 @@ function poseReal(R,h,blink){
   if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
     const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
     if(held&&(h.fx||h.fz)){R.bow.parent.updateWorldMatrix(true,false);const pq=R.bow.getWorldQuaternion(new THREE.Quaternion()).invert(),fl=Math.hypot(h.fx,h.fz)||1,x=new THREE.Vector3(h.fx/fl,0,h.fz/fl),z=new THREE.Vector3(0,1,0),y=z.clone().cross(x);
-      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)));}
+      /* the bow lies along her fist's grip: tips up-forward and down-back, the string toward her leg */
+      const zz=x.clone().multiplyScalar(0.75).add(new THREE.Vector3(0,0.66,0)).normalize(),xx=new THREE.Vector3(0,1,0).cross(x).normalize(),yy=zz.clone().cross(xx);
+      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx,yy,zz)));}
     bw.quaternion.slerp(tq,held?0.15:0.5);}
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
@@ -5809,7 +5820,7 @@ function stripStrays(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skelet
   const bad=new Uint8Array(P.count);let nb=0;for(let i=0;i<P.count;i++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw){bw=w;bi=SI.array[i*4+k];}}const s=side[bi];if(!s)continue;v.fromBufferAttribute(P,i).applyMatrix4(bm);if(v.y<hand[s]-cut){bad[i]=1;nb++;}}
   if(!nb)return;const ix=g.index.array,keep=[];for(let t=0;t<ix.length;t+=3)if(!bad[ix[t]]&&!bad[ix[t+1]]&&!bad[ix[t+2]])keep.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(keep);g.userData.strays=nb;});}
 /* models whose mitten hands fool the thumb test (it picks the back of the hand): their fingers would curl backward, so the curl is turned round */
-const FIST_FLIP={h_arch:1};
+const FIST_FLIP={}; /* (none: measured, every hero's thumb test finds the right palm) */
 function fistify(model,flip){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
   const bones=sk.skeleton.bones;if(bones.some(b=>/Hand(Index|Middle)1(_\d+)?$/.test(b.name)))return; /* real finger bones: leave those hands alone */
   const P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight;if(!P||!I||!W)return;const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
@@ -5944,7 +5955,7 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
       for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],r=new THREE.Quaternion().setFromAxisAngle(ax,/Left/.test(m[1])?tw:-tw),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
         for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(r).toArray(v,i);}t.values=v;}return n;});}}
   return REAL.clips;}
-const HAND_TWIST={h_arch:Math.PI};
+const HAND_TWIST={}; /* (none: measured, every hero's thumbs point forward with the palms toward the legs) */
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
 // a weapon from the 3DRT pack in a boss's right hand (Grimtusk carries the big red-and-gold war axe)
