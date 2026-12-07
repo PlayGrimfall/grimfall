@@ -2508,7 +2508,30 @@ function townPortal(){if(S.state!=='play'||!H)return;if(S.level==='town'){toast(
 function portTick(){if(!(S.portT>0))return;if(H.state==='down'){S.portT=0;toast('The portal fizzled out.');return;}
   /* (the old swirl of round dots is gone: the portal is just the smoke now) */
   if(S.portT===40)fogPuff(H.x,H.z,1.1,0xd8d0ff);
-  if(--S.portT===0){sfx('go');S.tp=1;goTown();}}
+  if(--S.portT===0){sfx('go');tpStash();S.tp=1;goTown();tpPlace();}}
+/* ---- the town portal stays open (like Diablo): the floor you left is kept just as it was, a portal waits in town,
+   and stepping back through it returns you to the same spot. Once you are back, the portal is gone ---- */
+const TP_AT={x:-30.4,z:3}; /* in town, just behind where a portal drops you */
+const sprObjs=sp=>sp?[sp.grp,sp.blob,sp.rfig&&sp.rfig.root,sp.fig&&sp.fig.root,sp.sfig&&sp.sfig.root].filter(Boolean):[];
+function tpStash(){if(S.level!=='dungeon'||!MZ)return;tpDrop();
+  const B={fi:S.floor,mz:MZ,x:H.x,z:H.z,fx:H.fx,fz:H.fz,keep:{},objs:[]};
+  for(const k of ['enemies','pickups','props','keys','aRoom','roomWaves','queue','exitOpen','boss','waves','wave','wallX','pris','gilp'])B.keep[k]=S[k];
+  for(const e of S.enemies)B.objs.push(...sprObjs(e.spr));for(const p of S.pickups)B.objs.push(p.spr);B.objs.push(...sprObjs(S.pris&&!S.pris.gone&&S.pris.spr),...sprObjs(S.gilp&&!S.gilp.gone&&S.gilp.spr));
+  for(const o of B.objs)scene.remove(o);
+  S.enemies=[];S.pickups=[];S.props=[];S.pris=null;S.gilp=null;S.queue=[];S.roomWaves=[];S.eproj=[]; /* clearLevel now leaves the kept floor alone */
+  const P=MZ.portal;B.pP={pos:P.position.clone(),rot:P.rotation.clone(),vis:P.visible,pl:P.userData.pl.intensity,par:P.parent};B.portal=P;S.tpBack=B;}
+function tpPlace(){const B=S.tpBack;if(!B||!townGroup)return;const P=B.portal;if(P.parent)P.parent.remove(P);townGroup.add(P);P.position.set(TP_AT.x,0,TP_AT.z);P.rotation.set(0,Math.PI/2,0);P.visible=true;P.userData.pl.intensity=1.8;
+  schedule(40,()=>toast('Your portal stays open behind you. Step back into it to return to '+FLOORS[B.fi].name+'.'));}
+function tpUnplace(B){const P=B.portal;if(P.parent)P.parent.remove(P);if(B.pP.par)B.pP.par.add(P);P.position.copy(B.pP.pos);P.rotation.copy(B.pP.rot);P.visible=B.pP.vis;P.userData.pl.intensity=B.pP.pl;}
+/* walking into the dungeon another way closes the old portal: the kept floor is let go */
+function tpDrop(){const B=S.tpBack;if(!B)return;S.tpBack=null;tpUnplace(B);const K=B.keep;for(const e of K.enemies||[])killSprite(e.spr);for(const p of K.pickups||[])p.spr.material.dispose();if(K.pris&&!K.pris.gone)killSprite(K.pris.spr);if(K.gilp&&!K.gilp.gone)killSprite(K.gilp.spr);}
+function tpBackIn(){const B=S.tpBack;if(!B)return;S.tpBack=null;S.tp=0;
+  clearLevel();tpUnplace(B);
+  MZ=B.mz;dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;S.floor=B.fi;Object.assign(S,B.keep);S.eproj=[];for(const o of B.objs)scene.add(o);
+  setLevel('dungeon');Object.assign(H,{x:B.x,z:B.z,y:0,vy:0,fx:B.fx,fz:B.fz,state:'ok',swing:0,castT:0,dash:0,inv:60});
+  setTimeout(()=>{if(H&&S.level==='dungeon')fogPuff(H.x,H.z,1,0xd8d0ff);},60);sfx('go');
+  S.banner={top:FLOORS[B.fi].sub,text:FLOORS[B.fi].name,t:150};S.state='play';camUpdate(true);updateTouch();
+  schedule(60,()=>toast('The portal closes behind you.'));}
 // where everyone in the party is on this floor (the host sees friends through their last sent position)
 function partyXZ(){const L=[[H.x,H.z]];if(NET.on&&S.level==='dungeon')for(const id in NET.peers){const t=NET.peers[id].s;if(t&&t.lvl==='dungeon'&&t.floor===S.floor&&t.state!=='down')L.push([+t.x,+t.z]);}return L;}
 function mzInside(r,x,z){const tx=Math.floor(x/TS),tz=Math.floor(z/TS);return tx>r.x0-1&&tx<r.x1+1&&tz>r.z0-1&&tz<r.z1+1;}
@@ -3620,7 +3643,7 @@ function goTown(spot){const tp=S.tp;S.tp=0;if(tp)for(const ms of [80,450])setTim
   if(SET.cam==='free')CAM.yaw=spot.yaw!=null?spot.yaw:spot.house?Math.PI-0.35:0.35;
   S.banner={top:'Sumera',text:'Town of Grimfall',t:170};S.state='play';camUpdate(true);updateTouch();save();
 }
-function goDungeon(fi=0){const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
+function goDungeon(fi=0){tpDrop();const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
   if(INV.rack)INV.rack=null;if(INV.arack)INV.arack=null; // the smith and the armory restock while you're away
   clearLevel();loadKeys();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
   const sr=MZ.rooms.find(r=>r.kind==='start'),[sx,sz]=mzCenter(sr);
@@ -4449,6 +4472,7 @@ function interactables(){
     for(const id of SHOP_IDS){const B=SHOP_BOARDS[id];if(B&&B.visible&&walkable(id))L.push({x:B.userData.x,z:B.userData.z,r:2.4,y:3.1,label:KEEPER_OF[id].shop+': boarded up',act:()=>shutMsg(id)});}
     if(DKFX.msgr&&won()&&!H.onShip)L.push({x:DKFX.msgr.x,z:DKFX.msgr.z,r:2.4,y:2.8,label:INV.letter?'Read the letter from Kemet again':'Take the letter',act:()=>showLetter()});
     if(DKFX.king&&royalsHome()&&!H.onShip&&FW.party<=0)L.push({x:6.6,z:-3.4,r:2.6,y:3.6,label:'Speak with the King and Queen',act:royalTalk});
+    if(S.tpBack&&!H.onShip)L.push({x:TP_AT.x,z:TP_AT.z,r:2.6,y:3.8,label:'Step into your portal: back to '+FLOORS[S.tpBack.fi].name,act:tpBackIn});
     if(DKFX.spicer)L.push({x:SPICE_AT.x,z:SPICE_AT.z-2.3,r:2.6,y:3.2,label:'Shop with Rafi the spice merchant',act:()=>renderShop3('spice')});
     if(INV.nestFound&&!H.onShip)L.push({x:119.4,z:-30,r:3,y:3.4,label:'Enter the Spider Nest',act:()=>goDungeon(flIdx('nest'))});
     if(DKFX.maren)L.push({x:DKFX.maren.x,z:DKFX.maren.z+0.9,r:2.3,y:2.8,label:'Shop with Old Maren',act:()=>{gemSel=null;renderShop3('maren');}});
