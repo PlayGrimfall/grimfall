@@ -5681,7 +5681,7 @@ var WBOW=[Math.PI,0,-1.5708];
 const HAND_R=new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,0, 0,0,0,1),HAND_L=new THREE.Matrix4().set(0,0,-1,0, 0,-1,0,0, -1,0,0,0, 0,0,0,1);
 function buildReal(h){
   const G=THREE,mi0=modelInfo(h.cls,h),mi=REALS[mi0.f]&&REALS[mi0.f].state==='ready'?mi0:MODEL_FOR[h.cls]||MODEL_FOR.barbarian,REAL=REALS[mi.f],g=REAL.gltf,model=h.remote&&THREE.SkeletonUtils?THREE.SkeletonUtils.clone(g.scene):g.scene,cls=h.cls,d=HEROES[cls],c=Object.assign({},d.col,h.look||{}),heavy=cls==='barbarian';
-  const root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);if(mi.ownBody)fistify(model); /* closed hands */
+  const root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);if(mi.ownBody)fistify(model,FIST_FLIP[mi.f]); /* closed hands */
   // armor set: its own file, so give each piece this body's bones
   for(const o of model.children.filter(o=>o.userData.armc))model.remove(o);
   const AR=mi.arm&&REALS[mi.arm];if(AR&&AR.state==='ready'){const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});const ac=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(AR.gltf.scene):AR.gltf.scene,list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
@@ -5783,7 +5783,9 @@ function stripStrays(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skelet
   if(hand.Left===undefined||hand.Right===undefined)return;let y0=1e9,y1=-1e9;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(bm);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}const cut=(y1-y0)*0.2;
   const bad=new Uint8Array(P.count);let nb=0;for(let i=0;i<P.count;i++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw){bw=w;bi=SI.array[i*4+k];}}const s=side[bi];if(!s)continue;v.fromBufferAttribute(P,i).applyMatrix4(bm);if(v.y<hand[s]-cut){bad[i]=1;nb++;}}
   if(!nb)return;const ix=g.index.array,keep=[];for(let t=0;t<ix.length;t+=3)if(!bad[ix[t]]&&!bad[ix[t+1]]&&!bad[ix[t+2]])keep.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(keep);g.userData.strays=nb;});}
-function fistify(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
+/* models whose mitten hands fool the thumb test (it picks the back of the hand): their fingers would curl backward, so the curl is turned round */
+const FIST_FLIP={h_arch:1};
+function fistify(model,flip){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)return;const g=sk.geometry;if(g.userData.fist)return;g.userData.fist=1;
   const bones=sk.skeleton.bones;if(bones.some(b=>/Hand(Index|Middle)1(_\d+)?$/.test(b.name)))return; /* real finger bones: leave those hands alone */
   const P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight;if(!P||!I||!W)return;const wn=W.normalized?(W.array instanceof Uint8Array?255:W.array instanceof Uint16Array?65535:1):1;
   const V=THREE.Vector3,bindInv=sk.bindMatrixInverse;
@@ -5798,7 +5800,7 @@ function fistify(model){model.traverse(sk=>{if(!sk.isSkinnedMesh||!sk.skeleton)r
     const ev=v=>{let s=0;for(const p of pts){const d=p.clone().sub(c).dot(v);s+=d*d;}return s/pts.length;};/* (hands that are already fists just curl a little tighter, so every hand goes through the same step) */
     {const aa=new V().crossVectors(f,n);let L0=0;for(const p of pts)L0=Math.max(L0,p.clone().sub(hp).dot(f));const mid=pts.filter(p=>{const sv=p.clone().sub(hp).dot(f);return sv>0.15*L0&&sv<0.6*L0;});
       const ws=mid.map(p=>Math.abs(p.clone().sub(hp).dot(aa))).sort((x,y)=>x-y),cut=ws[Math.floor(ws.length*0.9)]||0;let hT=0,nT=0,h0=0;for(const p of mid){const d=p.clone().sub(hp);h0+=d.dot(n);if(Math.abs(d.dot(aa))>=cut){hT+=d.dot(n);nT++;}}
-      if(nT&&hT/nT<h0/Math.max(1,mid.length))n.negate();} /* the palm side: the thumb hangs toward the palm */
+      if(nT&&hT/nT<h0/Math.max(1,mid.length))n.negate();if(flip)n.negate();} /* the palm side: the thumb hangs toward the palm */
     let L=0;for(const p of pts)L=Math.max(L,p.clone().sub(hp).dot(f));if(L<=0)continue;
     const s0=0.45*L,K=hp.clone().addScaledVector(f,s0),k=2.7/(L-s0),rho=1/k,a=new V().crossVectors(f,n),q=new V(),r=new V();
     idx.forEach((i,j)=>{q.fromBufferAttribute(P,i).sub(K);const u=q.dot(f);if(u<=0)return;const h=q.dot(n),w=q.dot(a),blend=Math.min(1,(wt[j]-0.25)/0.35),phi=k*u*blend,rr=rho-h;
@@ -5910,7 +5912,14 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
    if(ht){let a=0;for(let i=1;i<ht.values.length;i+=3)a+=ht.values[i];a/=ht.values.length/3;const K={};for(const [sx,hv] of hipN){const k=hv.position.y/a;if(k>0&&(k<0.2||k>5))K[pre+'Hips'+sx]=k;}
      if(Object.keys(K).length)REAL.clips=REAL.clips.map(c=>{const n=c.clone();for(const t of n.tracks){const k=K[t.name.split('.')[0]];if(k&&/\.position$/.test(t.name))t.values=Float32Array.from(t.values,v=>v*k);}return n;});}}
   REAL.clips=retargetRest(REAL.clips,REAL.gltf.scene,(REAL.gltf.animations||[]).find(c=>/^idle$/i.test(c.name)));
+  /* a rig whose hands are rolled half a turn from the shared moves shows its palms forward (the archer's "backward hands"):
+     turn each hand half a turn round the forearm in the everyday moves. Bow, knife and dance moves keep the hand as made, so the bow and knife stay in the grip */
+  {const fn=Object.keys(REALS).find(k=>REALS[k]===REAL),tw=HAND_TWIST[fn];if(tw){const hb={};REAL.gltf.scene.traverse(o=>{const m=/(Left|Right)Hand(_\d+)?$/.exec(o.name||'');if(m&&o.isBone&&!hb[o.name])hb[o.name]=o.position.clone().normalize();});
+    REAL.clips=REAL.clips.map(c=>{if(!/^(idle|run|walk|strafeL|strafeR|jump|hit|death|carry|cast|magic|area)$/.test(c.name))return c;const n=c.clone();
+      for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],r=new THREE.Quaternion().setFromAxisAngle(ax,/Left/.test(m[1])?tw:-tw),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
+        for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(r).toArray(v,i);}t.values=v;}return n;});}}
   return REAL.clips;}
+const HAND_TWIST={h_arch:Math.PI};
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
 // a weapon from the 3DRT pack in a boss's right hand (Grimtusk carries the big red-and-gold war axe)
