@@ -6466,7 +6466,7 @@ let INTRO_W=null;
 document.getElementById('intro').addEventListener('click',e=>{if(e.target.id==='introSkip'){endIntro();return;}if(e.target.closest('.iwho')){const b=e.target.closest('[data-sex]');if(b)introPick(b.dataset.sex);else if(e.target.id==='introWake')introWake();return;}introNext();});
 addEventListener('keydown',e=>{if(!INTRO)return;if(INTRO.phase==='who'&&e.key!=='Escape'){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();introWake();}return;}if(e.key==='Enter'||e.key===' '||e.key==='j'||e.key==='J'){e.preventDefault();e.stopPropagation();introNext();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endIntro();}},true);
 
-document.getElementById('contBtn').addEventListener('click',()=>{if(loadGame()){document.getElementById('start').hidden=true;wakeInBed();S.banner={top:'Grimfall',text:'The Infirmary',t:150};sfx('go');}});
+document.getElementById('contBtn').addEventListener('click',()=>{if(loadGame()){document.getElementById('start').hidden=true;wakeInBed();S.banner={top:'Grimfall',text:'The Infirmary',t:150};sfx('go');schedule(60,()=>{voPlay('rw4');toast('Sister Rowan: "There you are. You slept the night through. The castle is still waiting, and so are we."');});}});
 document.getElementById('bBag').addEventListener('click',()=>{if(S.state==='play')openInv();});
 document.getElementById('bHero').addEventListener('click',()=>{if(S.state==='play')openHero();});
 // ================= accounts, age groups and cloud saves (Supabase) =================
