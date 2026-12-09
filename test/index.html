@@ -6493,10 +6493,12 @@ function introNext(){if(!INTRO||performance.now()-INTRO.t0<500)return;INTRO.t0=p
 function introPick(sx){if(!INTRO||INTRO.phase!=='who')return;INTRO.sex=sx;H.sex=sx;loadReal(H.cls);const el=introEl();el.querySelectorAll('[data-sex]').forEach(b=>b.classList.toggle('sel',b.dataset.sex===sx));el.querySelector('#introWake').disabled=false;}
 function introWake(){if(!INTRO||INTRO.phase!=='who'||!INTRO.sex)return;const el=introEl(),nm=el.querySelector('#introName').value.replace(/[<>]/g,'').trim().slice(0,16);H.name=nm||HEROES[H.cls].name;
   el.querySelector('.iwho').classList.remove('on');INTRO.phase='black';INTRO.i=0;INTRO.t0=performance.now();loadReal(H.cls);setTimeout(()=>{if(INTRO&&INTRO.phase==='black')introShow();},400);}
+/* the opening shot: a fixed camera inside the Infirmary, from the side, so you see your hero by the bed and Sister Rowan beside her, with no wall in the way */
+function introCam(){const n=S.hnpc;if(n){const dx=n.x-H.x,dz=n.z-H.z,l=Math.hypot(dx,dz)||1;H.fx=dx/l;H.fz=dz/l;}camUpdate(true);camera.position.set(0.6,2.7,-0.6);camera.lookAt(-3.4,1.1,-2.1);SEE.uCam.value.copy(camera.position);}
 function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';INTRO.i=0;const t0=performance.now();
   // stay dark until the chosen body has loaded, so the old model never flashes up
-  const go=()=>{if(!INTRO)return;if(performance.now()-t0<9000&&(loadReal(H.cls)!=='ready'||animState!=='ready')){setTimeout(go,250);return;}H.fx=0.2;H.fz=-1;camUpdate(true);el.classList.remove('black'); /* camera inside the infirmary, not behind its wall */
-    setTimeout(()=>{if(!INTRO)return;H.state='ok';H.fx=0.2;H.fz=-1;camUpdate(true);INTRO.phase='talk';introShow();},2200);};go();}
+  const go=()=>{if(!INTRO)return;if(performance.now()-t0<9000&&(loadReal(H.cls)!=='ready'||animState!=='ready')){setTimeout(go,250);return;}introCam();el.classList.remove('black');
+    setTimeout(()=>{if(!INTRO)return;H.state='ok';introCam();INTRO.phase='talk';introShow();},2200);};go();}
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
   Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
