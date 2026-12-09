@@ -3752,7 +3752,7 @@ function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)ret
     INF.figs.push(R);});}
 function infTick(){}
 /* waking in your bed: at the start, and whenever you fall in the castle */
-function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:-0.2,fz:1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
+function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:0.2,fz:-1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
 const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
 // ================= houses =================
 const HOUSES=[
