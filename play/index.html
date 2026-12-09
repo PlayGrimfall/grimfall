@@ -5760,11 +5760,20 @@ function poseReal(R,h,blink){
   /* standing, walking or running, the archer holds her bow upright at her side (tips up and down, string toward her); in her bow moves it goes back to the drawn grip */
   if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
     const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
+    /* carrying the bow with the string on the inside, her bow arm swings a little away from her hip so the string and limbs clear her body */
+    R.bowW=Math.max(0,Math.min(1,(R.bowW||0)+(held&&(h.fx||h.fz)?1:-1)*dt*5));
+    if(R.bowW>0&&(h.fx||h.fz)){if(R.lArm===undefined){R.lArm=null;R.model.traverse(o=>{if(o.isBone&&/LeftArm$/.test(o.name))R.lArm=o;});}
+      if(R.lArm){const b=R.lArm,fl=Math.hypot(h.fx,h.fz)||1;b.parent.updateWorldMatrix(true,false);const pw=b.parent.getWorldQuaternion(new THREE.Quaternion()),r=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(h.fx/fl,0,h.fz/fl),0.26*R.bowW);b.quaternion.copy(pw.clone().invert().multiply(r).multiply(pw).multiply(b.quaternion));
+      /* her bow hand turns half around her forearm so the knuckles face out and the fingers wrap the handle on the inside */
+      if(R.lHand===undefined){R.lHand=R.lFore=null;R.model.traverse(o=>{if(o.isBone&&/LeftHand$/.test(o.name))R.lHand=o;if(o.isBone&&/LeftForeArm$/.test(o.name))R.lFore=o;});}
+      if(R.lHand&&R.lFore){const hb=R.lHand,TW=Math.PI;for(const [bn,fr] of [[R.lFore,0.5],[hb,0.5]]){bn.parent.updateWorldMatrix(true,true);const ax=(bn===hb?hb.getWorldPosition(new THREE.Vector3()).sub(R.lFore.getWorldPosition(new THREE.Vector3())):hb.getWorldPosition(new THREE.Vector3()).sub(R.lFore.getWorldPosition(new THREE.Vector3()))).normalize(),pw2=bn.parent.getWorldQuaternion(new THREE.Quaternion()),r2=new THREE.Quaternion().setFromAxisAngle(ax,TW*fr*R.bowW);bn.quaternion.copy(pw2.clone().invert().multiply(r2).multiply(pw2).multiply(bn.quaternion));}}}}
     if(held&&(h.fx||h.fz)){R.bow.parent.updateWorldMatrix(true,false);const pq=R.bow.getWorldQuaternion(new THREE.Quaternion()).invert(),fl=Math.hypot(h.fx,h.fz)||1,x=new THREE.Vector3(h.fx/fl,0,h.fz/fl),z=new THREE.Vector3(0,1,0),y=z.clone().cross(x);
-      /* the bow lies along her fist's grip: tips up-forward and down-back, the string toward her leg */
-      const zz=x.clone().multiplyScalar(0.75).add(new THREE.Vector3(0,0.66,0)).normalize(),xx=new THREE.Vector3(0,1,0).cross(x).normalize(),yy=zz.clone().cross(xx);
-      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx,yy,zz)));}
-    bw.quaternion.slerp(tq,held?0.15:0.5);}
+      /* the bow lies along her fist's grip: tips up-forward and down-back, the string on the inside toward her body */
+      const BK=[0.75,0.66,0.25],so=new THREE.Vector3(0,1,0).cross(x).normalize(),zz=x.clone().multiplyScalar(BK[0]).add(new THREE.Vector3(0,BK[1],0)).addScaledVector(so,-BK[2]).normalize(),xx=new THREE.Vector3(0,1,0).cross(zz).normalize(),yy=zz.clone().cross(xx);
+      tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx.negate(),yy.negate(),zz)));} /* turned half around its length so the string faces her body and the curved back faces out */
+    /* no lag: the bow follows her hand exactly every frame; only the switch between held and drawn blends over a fraction of a second */
+    bw.quaternion.copy(R.qBow).slerp(tq,R.bowW);
+    if(R.bwP0===undefined)R.bwP0=bw.position.clone();bw.position.copy(R.bwP0);}
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
 /* the red knight's sword is part of his body mesh and the auto-rig tied it to his arms: pin those vertices to his upper back so it stays put */
