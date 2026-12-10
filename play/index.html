@@ -2387,6 +2387,26 @@ function hangAt(G,x,z){const top=WALL_H+0.35,col=0xff9a40;
     if(HB.st==='ready')put();else{loadHB();(MZ.hbQ=MZ.hbQ||[]).push(put);}}
 /* single-mesh props loaded once and shared (egg sacs, cocoons, webbed skeletons, the Widow's Crest) */
 const SMOD={};function smod(nm){return SMOD[nm]||(SMOD[nm]=loadModelData(nm).then(gl=>{let o=null;const more=[];gl.scene.traverse(q=>{if(q.isMesh){if(!o)o=q;else more.push(q);}});if(!o)throw new Error('no mesh '+nm);for(const q of [o,...more])q.material.side=THREE.DoubleSide;o.userData.more=more;return o;}));} /* a big model can come in more than one part: the extra parts ride along as children */
+/* the user's door: its stone frame and wooden door are one piece, so the door is cut out by position and hung on its left hinge to swing open when you walk up */
+const HDOORS=[];let DOOR_PARTS=null;
+function doorParts(){return DOOR_PARTS||(DOOR_PARTS=smod('idoor').then(o=>{const g=o.geometry,P=g.attributes.position,ix=g.index.array,fr=[],lf=[];
+  for(let t=0;t<ix.length;t+=3){const a=ix[t],b=ix[t+1],c=ix[t+2],cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3;(Math.abs(cx)<0.204&&cy<0.409?lf:fr).push(a,b,c);}
+  const part=arr=>{const q=g.clone();q.setIndex(arr);q.computeBoundingSphere();return q;},leaf=part(lf);leaf.translate(0.205,0,0);return {frame:part(fr),leaf,mat:o.material};}));}
+function hangDoor(G,x,z,s,ry,o={}){const D=Object.assign({g:new THREE.Group(),pv:new THREE.Group(),a:0,dir:1,r:2.6},o);D.g.position.set(x,0.5*s,z);D.g.rotation.y=ry;D.g.scale.setScalar(s);D.pv.position.set(-0.205,0,0);D.g.add(D.pv);G.add(D.g);
+  if(o.dark){const dk=new THREE.Mesh(new THREE.PlaneGeometry(0.41,0.91),new THREE.MeshBasicMaterial({color:0x0b0806}));dk.position.set(0,-0.045,-0.07);D.g.add(dk);} /* a dark doorway behind the door, so the building's own painted door doesn't show when yours swings open */
+  doorParts().then(p=>{const m=p.mat.clone();m.userData.baseT=m.transparent;m.userData.baseO=m.opacity;m.userData.baseD=m.depthWrite;D.mat=m;
+    const f=new THREE.Mesh(p.frame,m),l=new THREE.Mesh(p.leaf,m);for(const q of [f,l]){q.castShadow=true;q.receiveShadow=true;}D.g.add(f);D.pv.add(l);
+    const oc=D.occ&&OCC.find(q=>q.obj===D.occ);if(oc)oc.mats.push(m);});HDOORS.push(D);return D;}
+function doorsTick(){if(!H||!HDOORS.length)return;const now=performance.now(),dt=Math.min(0.05,(now-(doorsTick.t||now))/1000);doorsTick.t=now;
+  for(const D of HDOORS){const here=D.lvl===S.level&&(D.lvl!=='house'||S.house===D.hid);if(!here)continue;if(!D.wp){D.g.updateWorldMatrix(true,false);D.wp=D.g.getWorldPosition(new THREE.Vector3());}
+    const near=Math.hypot(H.x-D.wp.x,H.z-D.wp.z)<D.r&&(!D.ok||D.ok()),k=Math.min(1,dt*(near?5:3));D.a+=((near?1.75:0)-D.a)*k;D.pv.rotation.y=D.dir*D.a;
+    if(D.mat&&D.lvl==='town'){const inside=!!(WALK.cur&&WALK.cur.id===D.hid);if(inside!==D.faded){D.faded=inside;D.mat.transparent=inside||D.mat.userData.baseT;D.mat.opacity=inside?0.25:1;D.mat.depthWrite=!inside;D.mat.needsUpdate=true;}}}}
+/* your door on the front of every town building, over the building's own door; the spot is measured on each model */
+const DOOR_DX={baker:0.375,sailor:-1.125,weaver:-1.125}; /* where each building's own door is, measured across its front */
+function townDoors(){if(townDoors.done)return;townDoors.done=1;const rc=new THREE.Raycaster();
+  for(const t of TOWN_BLD){const hid=t.o.hid;if(!hid)continue;const hd=HOUSES.find(h=>h.id===hid);if(!hd)continue;t.g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(t.g),d=t.o.z<0?1:-1,fz=d>0?bb.max.z:bb.min.z;
+    const dx=DOOR_DX[hid]||0;let hz=null;rc.set(new THREE.Vector3(hd.x+dx,1.5,fz+d*3),new THREE.Vector3(0,0,-d));rc.far=8;const h=rc.intersectObject(t.g,true).find(q=>q.object.visible);if(h)hz=h.point.z;if(hz===null)continue;
+    hangDoor(TOWN_GRP,hd.x+dx,hz+d*0.2,3.0,d>0?0:Math.PI,{lvl:'town',hid,dir:-1,dark:true,occ:t.g,ok:hd.shop?()=>shopOpen(hid):null});}}
 /* thread shelf: the spools come out dark, so each spool (found by where it sits between the posts and on which shelf) is dyed its own bright color, keeping the shading of the thread */
 const THREAD_COL=[0xd8344a,0xf2a03a,0xf4d03f,0x5fbf5a,0x2fa89a,0x3f7fe0,0x7a54d8,0xc05ad0,0xf28ab0,0xe8e0d0,0x8a5a3a,0x4a9ad8];
 function threadColors(m){const g=m.geometry;if(!g.attributes.tint){g.computeBoundingBox();const bb=g.boundingBox,W=bb.max.clone().sub(bb.min),P=g.attributes.position,T=new Float32Array(P.count*3),tops=[0.07,0.30,0.55,0.78],c=new THREE.Color();
@@ -3719,7 +3739,7 @@ function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)ret
     INF.figs.push(R);});}
 function infTick(){}
 /* waking in your bed: at the start, and whenever you fall in the castle */
-function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:-0.2,fz:1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
+function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:0.2,fz:-1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
 const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
 // ================= houses =================
 const HOUSES=[
@@ -4285,7 +4305,7 @@ function buildHouses(){
     const back=new THREE.Group();back.add(mesh(new THREE.BoxGeometry(12.8,4.2,0.3),wm(12.8,4.2),0,2.1,-4.9));back.add(mesh(new THREE.BoxGeometry(12.8,0.25,0.4),beamMat(12.8),0,4.2,-4.9));g.add(back);occluder(back,-6.4,6.4,-5.1,-4.7,false,'house');
     for(const s of [-1,1]){const sw=new THREE.Group();sw.add(mesh(new THREE.BoxGeometry(0.3,4.2,10),wm(10,4.2),s*6.45,2.1,0));sw.add(mesh(new THREE.BoxGeometry(0.4,0.25,10),beamMat(10),s*6.45,4.2,0));g.add(sw);occluder(sw,s*6.45-0.2,s*6.45+0.2,-5,5,false,'house');}
     const fr=new THREE.Group();fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wm(5.6,4.2),-3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(5.6,4.2,0.3),wm(5.6,4.2),3.6,2.1,4.9));fr.add(mesh(new THREE.BoxGeometry(1.6,1.5,0.3),wm(1.6,1.5),0,3.45,4.9));
-    const dr=mesh(new THREE.PlaneGeometry(1.6,2.6),M.door,0,1.3,4.73,false,true);dr.rotation.y=Math.PI;fr.add(dr);g.add(fr);occluder(fr,-6.4,6.4,4.7,5.1,true,'house');
+    g.add(fr);occluder(fr,-6.4,6.4,4.7,5.1,true,'house');hangDoor(fr,0,4.88,3.0,Math.PI,{lvl:'house',hid:hd.id,dir:1,r:2.4,occ:fr}); /* the user's door in the front wall, opening outward as you walk up */
     for(const x of [-6.3,6.3])for(const z of [-4.8,4.8])g.add(mesh(new THREE.BoxGeometry(0.4,4.3,0.4),beamMat(4.3,1),x,2.15,z));
     for(const x of [-3.2,3.2])g.add(mesh(new THREE.PlaneGeometry(1.4,1.2),new THREE.MeshBasicMaterial({map:x<0?TX.nightWin2:TX.nightWin}),x+(hd.id==='home'?0:0),2.5,-4.73,false,false));
     if(hd.id==='sailor')smesh('sq_rug',g,0,0.03,0.4,3.6,Math.PI/2,m=>{m.scale.set(3.6,1,3.6);m.castShadow=false;m.receiveShadow=true;m.material.metalness=0;m.material.roughness=0.95;}); /* the captain's own woven rug */
@@ -6219,7 +6239,7 @@ function netFrame(){netLinkCheck();if(!NET.on)return;const now=performance.now()
 let heroLight=null;
 function render3D(){
   const lv=S.level, emis=lv==='town'?0.55:0.5;
-  netFrame();townUpgrade();gateGuards();walkIn();
+  netFrame();townUpgrade();gateGuards();walkIn();doorsTick();if(bldState==='ready'&&TOWN_GRP)townDoors();
   // hero
   if(H){
     const h=H,sp=h.spr;h.face=screenFace(h.fx,h.fz,h.face);
@@ -6459,10 +6479,12 @@ function introNext(){if(!INTRO||performance.now()-INTRO.t0<500)return;INTRO.t0=p
 function introPick(sx){if(!INTRO||INTRO.phase!=='who')return;INTRO.sex=sx;H.sex=sx;loadReal(H.cls);const el=introEl();el.querySelectorAll('[data-sex]').forEach(b=>b.classList.toggle('sel',b.dataset.sex===sx));el.querySelector('#introWake').disabled=false;}
 function introWake(){if(!INTRO||INTRO.phase!=='who'||!INTRO.sex)return;const el=introEl(),nm=el.querySelector('#introName').value.replace(/[<>]/g,'').trim().slice(0,16);H.name=nm||HEROES[H.cls].name;
   el.querySelector('.iwho').classList.remove('on');INTRO.phase='black';INTRO.i=0;INTRO.t0=performance.now();loadReal(H.cls);setTimeout(()=>{if(INTRO&&INTRO.phase==='black')introShow();},400);}
+/* the opening shot: a fixed camera inside the Infirmary, from the side, so you see your hero by the bed and Sister Rowan beside her, with no wall in the way */
+function introCam(){const n=S.hnpc;if(n){const dx=n.x-H.x,dz=n.z-H.z,l=Math.hypot(dx,dz)||1;H.fx=dx/l;H.fz=dz/l;}camUpdate(true);camera.position.set(0.6,2.7,-0.6);camera.lookAt(-3.4,1.1,-2.1);SEE.uCam.value.copy(camera.position);}
 function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';INTRO.i=0;const t0=performance.now();
   // stay dark until the chosen body has loaded, so the old model never flashes up
-  const go=()=>{if(!INTRO)return;if(performance.now()-t0<9000&&(loadReal(H.cls)!=='ready'||animState!=='ready')){setTimeout(go,250);return;}el.classList.remove('black');
-    setTimeout(()=>{if(!INTRO)return;H.state='ok';H.fx=0.6;H.fz=0.8;INTRO.phase='talk';introShow();},2200);};go();}
+  const go=()=>{if(!INTRO)return;if(performance.now()-t0<9000&&(loadReal(H.cls)!=='ready'||animState!=='ready')){setTimeout(go,250);return;}introCam();el.classList.remove('black');
+    setTimeout(()=>{if(!INTRO)return;H.state='ok';introCam();INTRO.phase='talk';introShow();},2200);};go();}
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
   Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
