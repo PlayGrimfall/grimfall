@@ -1679,10 +1679,11 @@ function buildTown(){
     dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.repeat.set(16,1.5);const pth=new THREE.Mesh(new THREE.PlaneGeometry(40,4.8),new THREE.MeshLambertMaterial({map:dt,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));pth.rotation.x=-Math.PI/2;pth.position.set(70,0.02,1.5);pth.receiveShadow=true;T.add(pth);
     const cb=TX.cobble.clone();cb.needsUpdate=true;cb.wrapS=cb.wrapT=THREE.RepeatWrapping;cb.repeat.set(4,4);cb.repeat.set(15,11);const pl=new THREE.Mesh(new THREE.PlaneGeometry(38,28.5),new THREE.MeshStandardMaterial({map:cb,normalMap:TX.cobbleN,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));pl.rotation.x=-Math.PI/2;pl.position.set(105,0.03,1.75);pl.receiveShadow=true;T.add(pl);}
   // harbor: pier and ship
-  for(let x=-40.5;x>-50;x-=1.1){T.add(mesh(new THREE.BoxGeometry(1,0.2,2.4),M.wood,x,-0.08,2.2,true,true));}
-  for(let x=-41;x>-50;x-=3)for(const z of [1,3.4])T.add(mesh(new THREE.CylinderGeometry(0.14,0.14,1.4,6),M.wood,x,-0.6,z));
+  if(!M.dockWood){M.dockWood=M.wood.clone();M.dockWood.color=new THREE.Color(0x2c2219);} /* the docks are a darker, weathered wood */
+  for(let x=-40.5;x>-50;x-=1.1){T.add(mesh(new THREE.BoxGeometry(1,0.2,2.4),M.dockWood,x,-0.08,2.2,true,true));}
+  for(let x=-41;x>-50;x-=3)for(const z of [1,3.4])T.add(mesh(new THREE.CylinderGeometry(0.14,0.14,1.4,6),M.dockWood,x,-0.6,z));
   ship=buildShip();ship.rotation.y=Math.PI;ship.scale.setScalar(1.4);ship.position.set(-55.7,-0.15,-2.4);ship.userData.baseY=-0.15;T.add(ship);pearlLoad(); // bigger, stern backed up to the quay without touching it
-  {const gp=new THREE.Group(),L=Math.hypot(2.55,2.75),pl=mesh(new THREE.BoxGeometry(1.0,0.08,L),M.wood,0,0,0);gp.add(pl);for(const sx of [-0.52,0.52])gp.add(mesh(new THREE.BoxGeometry(0.05,0.5,L),M.wood,sx,0.25,0));
+  {const gp=new THREE.Group(),L=Math.hypot(2.55,2.75),pl=mesh(new THREE.BoxGeometry(1.0,0.08,L),M.dockWood,0,0,0);gp.add(pl);for(const sx of [-0.52,0.52])gp.add(mesh(new THREE.BoxGeometry(0.05,0.5,L),M.dockWood,sx,0.25,0));
    gp.position.set(-52.2,1.42,1.75);gp.rotation.x=Math.atan2(2.75,2.55);gp.userData.gang=1;T.add(gp);DKFX.gang=gp;} // gangplank from the pier up to the deck
   dockDeco(T);
   tree(-39.6,-8.6,T,0.8,false,true);tree(46,-7.4,T,1,false,true);tree(-38,10.5,T,1.1,true);tree(44,12,T,0.9,true,true);tree(-16,-19.5,T,1.3);tree(18,-17.5,T,1.4);tree(-24,-17.6,T,1.2);tree(48.5,17,T,1.2,true); /* oaks only where their wide crowns have room; slim pines between the houses */
@@ -1742,12 +1743,17 @@ function dockDeco(T){
   const darkW=new THREE.MeshStandardMaterial({color:0x4a3424,roughness:0.85}),rope=new THREE.MeshStandardMaterial({color:0xb89a6a,roughness:0.95}),
     iron=new THREE.MeshStandardMaterial({color:0x34343a,metalness:0.6,roughness:0.5}),wet=new THREE.MeshStandardMaterial({color:0x6a5038,roughness:0.75});
   const add=(m)=>{DK.add(m);return m;},col=(x0,x1,z0,z1)=>TOWN_COL.push([x0,x1,z0,z1]);
-  const crate=(x,z,sz,y=Y,ry=0)=>{const g=new THREE.Group();g.add(mesh(new THREE.BoxGeometry(sz,sz,sz),M.wood,0,sz/2,0));
+  /* crates and barrels are the user's own models (the iron-cornered crate, the smithy barrels) */
+  const tame=m=>{const f=q=>{q.material=q.material.clone();q.material.metalness=Math.min(q.material.metalness||0,0.35);};f(m);m.children.forEach(f);m.castShadow=m.receiveShadow=true;};
+  const crate=(x,z,sz,y=Y,ry=0)=>smesh('icrate',DK,x,y+sz/2,z,sz,ry,tame);
+  const BH=0.9,BD=0.71*BH; /* barrel height and width */
+  const barrel=(x,z,y=Y,lay=0,k=0)=>smesh(k%2?'ibarrel2':'ibarrel1',DK,x,y+(lay?BD/2:BH/2),z,BH,lay?0:k*1.3,m=>{tame(m);if(lay)m.rotation.set(0,lay,Math.PI/2);});
+  const crateOld=(x,z,sz,y=Y,ry=0)=>{const g=new THREE.Group();g.add(mesh(new THREE.BoxGeometry(sz,sz,sz),M.wood,0,sz/2,0));
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])g.add(mesh(new THREE.BoxGeometry(0.07,sz+0.02,0.07),darkW,a*sz/2,sz/2,b*sz/2));
     for(const yy of [0.035,sz-0.035])for(const b of [-1,1]){g.add(mesh(new THREE.BoxGeometry(sz+0.02,0.07,0.07),darkW,0,yy,b*sz/2));g.add(mesh(new THREE.BoxGeometry(0.07,0.07,sz+0.02),darkW,b*sz/2,yy,0));}
     g.add(mesh(new THREE.BoxGeometry(0.06,sz*1.3,0.04),darkW,0,sz/2,sz/2+0.01)).rotation.z=0.78;g.position.set(x,y,z);g.rotation.y=ry;add(g);};
   const bG=new THREE.LatheGeometry([...Array(9)].map((_,i)=>{const k=i/8;return new THREE.Vector2(0.27+0.06*Math.sin(k*Math.PI),k*0.86);}),14);
-  const barrel=(x,z,y=Y,lay=0)=>{const g=new THREE.Group();g.add(mesh(bG,M.wood,0,0,0));const cap=mesh(new THREE.CircleGeometry(0.28,14),darkW,0,0.85,0);cap.rotation.x=-Math.PI/2;g.add(cap);
+  const barrelOld=(x,z,y=Y,lay=0)=>{const g=new THREE.Group();g.add(mesh(bG,M.wood,0,0,0));const cap=mesh(new THREE.CircleGeometry(0.28,14),darkW,0,0.85,0);cap.rotation.x=-Math.PI/2;g.add(cap);
     for(const yy of [0.12,0.74]){const h=mesh(new THREE.TorusGeometry(0.305,0.02,4,16),iron,0,yy,0);h.rotation.x=Math.PI/2;g.add(h);}
     if(lay){g.rotation.set(0,lay,Math.PI/2);g.position.set(x,y+0.31,z);}else g.position.set(x,y,z);add(g);};
   const coil=(x,z,y=Y)=>{for(let i=0;i<4;i++){const c=mesh(new THREE.TorusGeometry(0.27-i*0.045,0.032,5,18),rope,x,y+0.035+i*0.045,z);c.rotation.x=Math.PI/2;add(c);}};
@@ -1764,8 +1770,11 @@ function dockDeco(T){
   line(new THREE.Vector3(-43.6,Y+0.4,1.05),new THREE.Vector3(-44.4,1.9,-0.1),0.25);line(new THREE.Vector3(-47,Y+0.4,1.05),new THREE.Vector3(-47.6,1.9,-0.1),0.25);
   coil(-44.6,3.2);coil(-48.3,1.2);basket(-46.3,3.2);crate(-41.6,3.15,0.42,Y,0.3);
   // the shore at the head of the pier: stacked crates and barrels, kept off the walkway
-  crate(-38.9,-0.4,0.8,Y,0.1);crate(-38.1,-0.9,0.7,Y,-0.25);crate(-38.7,-0.55,0.55,Y+0.8,0.5);barrel(-39.6,-1.2);barrel(-37.3,-0.2);barrel(-38.2,0.4,Y,0.6);col(-40,-36.8,-1.6,0.8);
-  barrel(-39.3,4.3);barrel(-38.6,4.75);barrel(-39.5,5.05,Y+0.86);crate(-38.2,5.5,0.62,Y,0.4);coil(-37.6,4.4);col(-39.9,-37.2,3.9,6);
+  /* stacked neatly: crates squared up two by two with one on top, barrels standing in a row, and a pyramid of barrels on their sides */
+  {const c=0.72;for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])crate(-39.55+i*c,-1.15+j*c,c,Y,0);crate(-39.55+c/2,-1.15+c/2,c,Y+c,0);
+   for(let k=0;k<3;k++)barrel(-37.45,-1.25+k*(BD+0.04),Y,0,k);col(-40,-36.9,-1.6,0.8);}
+  {const x=-38.75,z0=4.25,st=BD+0.03;for(let k=0;k<3;k++)barrel(x,z0+k*st,Y,1e-4,k);for(let k=0;k<2;k++)barrel(x,z0+st/2+k*st,Y+BD*0.86,1e-4,k+1);barrel(x,z0+st,Y+BD*1.72,1e-4,0);
+   crate(-37.75,5.55,0.6,Y,0);crate(-37.75,5.55,0.5,Y+0.6,0);coil(-37.6,4.4);col(-39.9,-37.2,3.9,6);}
   // a rack of fishing nets drying in the sun, with cork floats
   {const x=-38.8,z0=6.6,z1=9.2;for(const z of [z0,z1])add(mesh(new THREE.CylinderGeometry(0.07,0.08,2.1,7),darkW,x,Y+1.05,z));add(mesh(new THREE.CylinderGeometry(0.05,0.05,z1-z0+0.3,6),darkW,x,Y+2.02,(z0+z1)/2)).rotation.x=Math.PI/2;
     const nt=canvasTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(70,62,48,0.95)';g.lineWidth=2;for(let i=-w;i<w*2;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}});nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.repeat.set(3,2);
@@ -1786,7 +1795,7 @@ function dockDeco(T){
     const sit=gull();sit.position.set(-42.2,Y+2.45,3.55);sit.rotation.y=1.2;sit.userData.wings.forEach(w=>w.scale.set(0.35,1,1));add(sit);}
 
   // ---- the bigger harbor: a long quay outside the wall and three piers ----
-  const deck=(x0,x1,z0,z1)=>{const lx=x1-x0,lz=z1-z0,along=lx>lz;const m=texRep(M.wood,Math.max(1,Math.round((along?lx:lz)/1.1)),1);
+  const deck=(x0,x1,z0,z1)=>{const lx=x1-x0,lz=z1-z0,along=lx>lz;const m=texRep(M.dockWood||M.wood,Math.max(1,Math.round((along?lx:lz)/1.1)),1);
     const d=mesh(new THREE.BoxGeometry(lx,0.2,lz),m,(x0+x1)/2,-0.08,(z0+z1)/2,true,true);if(!along){d.rotation.y=Math.PI/2;d.geometry=new THREE.BoxGeometry(lz,0.2,lx);}add(d);
     for(const e of along?[z0,z1]:[x0,x1])add(along?mesh(new THREE.BoxGeometry(lx,0.16,0.14),darkW,(x0+x1)/2,-0.1,e):mesh(new THREE.BoxGeometry(0.14,0.16,lz),darkW,e,-0.1,(z0+z1)/2));
     for(let k=0;k<=1.001;k+=3/Math.max(lx,lz)){for(const e of along?[z0,z1]:[x0,x1]){const px=along?x0+k*lx:e,pz=along?e:z0+k*lz;add(mesh(new THREE.CylinderGeometry(0.14,0.15,1.6,7),darkW,px,-0.75,pz));}}};
@@ -1978,7 +1987,8 @@ function updDayNight(){if(!DN.sky)return;DN.t=(DN.t+1/DN.len)%1;if(FW.party>0&&S
 
 
 // ================= maze dungeons (Diablo-style camera, cutaway walls) =================
-const TS=2,MW=5,MH=4,CS=15,WALL_H=4.0;
+/* ROOM_K sets how big the dungeon rooms are: 1 was the old size, 1.5 is half again as big (the user's choice). Change only this number to resize them; the grid squares grow with it */
+const ROOM_K=1.5,TS=2,MW=5,MH=4,CS=Math.ceil(15*ROOM_K)-1,WALL_H=4.0,rsz=n=>Math.round(n*ROOM_K);
 const MZ_CFG=[{start:[0,1],boss:[4,2],piece:[2,0]},{start:[0,2],boss:[4,1],piece:[2,3]},{start:[0,0],boss:[4,3],piece:[3,1]},{start:[0,3],boss:[4,0],piece:[2,1]}];
 const GKEY=new Proxy([],{get:(t,k)=>FLOORS[k]&&FLOORS[k].key}); // read from FLOORS, which is defined further down
 const PIECE_N=new Proxy([],{get:(t,k)=>FLOORS[k]&&FLOORS[k].piece});
@@ -2003,7 +2013,7 @@ function genMazeTry(fi,force){
   const rooms=[],cellRoom=[];
   for(let mz=0;mz<MH;mz++)for(let mx=0;mx<MW;mx++){const c=[mx,mz],k=K(mx,mz);
     const kind=eq(c,cfg.start)?'start':eq(c,cfg.boss)?'boss':eq(c,cfg.piece)?'piece':closets.has(k)?'closet':'normal';
-    const [w,d]=kind==='start'?[7,6]:kind==='boss'?[11,10]:kind==='piece'?[11,8]:kind==='closet'?[4,4]:[ri(7,10),ri(6,8)];
+    const [w,d]=kind==='start'?[rsz(7),rsz(6)]:kind==='boss'?[rsz(11),rsz(10)]:kind==='piece'?[rsz(11),rsz(8)]:kind==='closet'?[4,4]:[ri(rsz(7),rsz(10)),ri(rsz(6),rsz(8))]; /* closets stay small on purpose */
     const ox=1+mx*CS,oz=1+mz*CS,top=kind==='piece'?5:2,x0=ox+2+ri(0,CS-4-w),z0=oz+top+ri(0,Math.max(0,CS-2-top-d));
     const r={i:rooms.length,mx,mz,kind,x0,z0,x1:x0+w-1,z1:z0+d-1,doors:[],state:kind==='start'||kind==='closet'?'clear':'idle',key:null,foes:[]};rooms.push(r);cellRoom[k]=r;
     for(let z=r.z0;z<=r.z1;z++)for(let x=r.x0;x<=r.x1;x++){t[I(x,z)]=1;rid[I(x,z)]=r.i;}}
@@ -2037,7 +2047,7 @@ function genMazeTry(fi,force){
   P.key='great';const norm=rooms.filter(r=>r.kind==='normal').sort(()=>Math.random()-0.5);for(let k=0;k<rusty&&k<norm.length;k++)norm[k].key='rusty';
   // monsters
   const F=FLOORS[fi],pool=[...new Set(F.waves.filter(w=>!w.boss).flatMap(w=>w.list))];
-  for(const r of rooms){if(r.kind==='normal')r.foes=[...Array(ri(4,5+Math.min(fi,2)))].map(()=>pool[ri(0,pool.length-1)]);
+  for(const r of rooms){if(r.kind==='normal')r.foes=[...Array(ri(4,5+Math.min(fi,2))+(ROOM_K>1.2?(ROOM_K>1.4?2:1):0))] /* bigger rooms get one or two more foes */.map(()=>pool[ri(0,pool.length-1)]);
     else if(r.kind==='piece')r.foes=(F.rider?['deathRider']:[]).concat(F.waves[2].list);else if(r.kind==='boss')r.foes=F.waves.find(w=>w.boss).list.slice();}
   // traps in corridors
   const traps=[],near=(x,z,R)=>{for(const d of doors)if(Math.abs(d.tx-x)<=R&&Math.abs(d.tz-z)<=R)return true;return false;};
@@ -2163,7 +2173,7 @@ function buildMaze(fi){
   const disc=mesh(gl,new THREE.MeshBasicMaterial({map:swirl,transparent:true,opacity:0.55,color:pc.tint}),0,0,0,false,false);disc.onBeforeRender=()=>{swirl.rotation-=0.012;};portal.add(disc);MZ.mats.push(disc.material);
   const fire=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),fireMat(pc));fire.position.set(0,2.55,0.04);fire.renderOrder=2;portal.add(fire);
   const pl=new THREE.PointLight(pc.light,0,12,2);pl.position.set(0,2,1);portal.add(pl);portal.userData={ring,disc,pl};portal.visible=false;G.add(portal);MZ.portal=portal;
-  MZ.motes=makeMotes(G,F.mote,180,{x0:2,x1:W*TS-2,z0:2,z1:H2*TS-2,y0:0.5,y1:4});
+  MZ.motes=makeMotes(G,F.mote,Math.round(180*ROOM_K*ROOM_K),{x0:2,x1:W*TS-2,z0:2,z1:H2*TS-2,y0:0.5,y1:4});
   mzRefreshBlk();
   return MZ;
 }
@@ -2527,7 +2537,30 @@ function townPortal(){if(S.state!=='play'||!H)return;if(S.level==='town'){toast(
 function portTick(){if(!(S.portT>0))return;if(H.state==='down'){S.portT=0;toast('The portal fizzled out.');return;}
   /* (the old swirl of round dots is gone: the portal is just the smoke now) */
   if(S.portT===40)fogPuff(H.x,H.z,1.1,0xd8d0ff);
-  if(--S.portT===0){sfx('go');S.tp=1;goTown();}}
+  if(--S.portT===0){sfx('go');tpStash();S.tp=1;goTown();tpPlace();}}
+/* ---- the town portal stays open (like Diablo): the floor you left is kept just as it was, a portal waits in town,
+   and stepping back through it returns you to the same spot. Once you are back, the portal is gone ---- */
+const TP_AT={x:-30.4,z:3}; /* in town, just behind where a portal drops you */
+const sprObjs=sp=>sp?[sp.grp,sp.blob,sp.rfig&&sp.rfig.root,sp.fig&&sp.fig.root,sp.sfig&&sp.sfig.root].filter(Boolean):[];
+function tpStash(){if(S.level!=='dungeon'||!MZ)return;tpDrop();
+  const B={fi:S.floor,mz:MZ,x:H.x,z:H.z,fx:H.fx,fz:H.fz,keep:{},objs:[]};
+  for(const k of ['enemies','pickups','props','keys','aRoom','roomWaves','queue','exitOpen','boss','waves','wave','wallX','pris','gilp'])B.keep[k]=S[k];
+  for(const e of S.enemies)B.objs.push(...sprObjs(e.spr));for(const p of S.pickups)B.objs.push(p.spr);B.objs.push(...sprObjs(S.pris&&!S.pris.gone&&S.pris.spr),...sprObjs(S.gilp&&!S.gilp.gone&&S.gilp.spr));
+  for(const o of B.objs)scene.remove(o);
+  S.enemies=[];S.pickups=[];S.props=[];S.pris=null;S.gilp=null;S.queue=[];S.roomWaves=[];S.eproj=[]; /* clearLevel now leaves the kept floor alone */
+  const P=MZ.portal;B.pP={pos:P.position.clone(),rot:P.rotation.clone(),vis:P.visible,pl:P.userData.pl.intensity,par:P.parent};B.portal=P;S.tpBack=B;}
+function tpPlace(){const B=S.tpBack;if(!B||!townGroup)return;const P=B.portal;if(P.parent)P.parent.remove(P);townGroup.add(P);P.position.set(TP_AT.x,0,TP_AT.z);P.rotation.set(0,Math.PI/2,0);P.visible=true;P.userData.pl.intensity=1.8;
+  schedule(40,()=>toast('Your portal stays open behind you. Step back into it to return to '+FLOORS[B.fi].name+'.'));}
+function tpUnplace(B){const P=B.portal;if(P.parent)P.parent.remove(P);if(B.pP.par)B.pP.par.add(P);P.position.copy(B.pP.pos);P.rotation.copy(B.pP.rot);P.visible=B.pP.vis;P.userData.pl.intensity=B.pP.pl;}
+/* walking into the dungeon another way closes the old portal: the kept floor is let go */
+function tpDrop(){const B=S.tpBack;if(!B)return;S.tpBack=null;tpUnplace(B);const K=B.keep;for(const e of K.enemies||[])killSprite(e.spr);for(const p of K.pickups||[])p.spr.material.dispose();if(K.pris&&!K.pris.gone)killSprite(K.pris.spr);if(K.gilp&&!K.gilp.gone)killSprite(K.gilp.spr);}
+function tpBackIn(){const B=S.tpBack;if(!B)return;S.tpBack=null;S.tp=0;
+  clearLevel();tpUnplace(B);
+  MZ=B.mz;dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;S.floor=B.fi;Object.assign(S,B.keep);S.eproj=[];for(const o of B.objs)scene.add(o);
+  setLevel('dungeon');Object.assign(H,{x:B.x,z:B.z,y:0,vy:0,fx:B.fx,fz:B.fz,state:'ok',swing:0,castT:0,dash:0,inv:60});
+  setTimeout(()=>{if(H&&S.level==='dungeon')fogPuff(H.x,H.z,1,0xd8d0ff);},60);sfx('go');
+  S.banner={top:FLOORS[B.fi].sub,text:FLOORS[B.fi].name,t:150};S.state='play';camUpdate(true);updateTouch();
+  schedule(60,()=>toast('The portal closes behind you.'));}
 // where everyone in the party is on this floor (the host sees friends through their last sent position)
 function partyXZ(){const L=[[H.x,H.z]];if(NET.on&&S.level==='dungeon')for(const id in NET.peers){const t=NET.peers[id].s;if(t&&t.lvl==='dungeon'&&t.floor===S.floor&&t.state!=='down')L.push([+t.x,+t.z]);}return L;}
 function mzInside(r,x,z){const tx=Math.floor(x/TS),tz=Math.floor(z/TS);return tx>r.x0-1&&tx<r.x1+1&&tz>r.z0-1&&tz<r.z1+1;}
@@ -3639,7 +3672,7 @@ function goTown(spot){const tp=S.tp;S.tp=0;if(tp)for(const ms of [80,450])setTim
   if(SET.cam==='free')CAM.yaw=spot.yaw!=null?spot.yaw:spot.house?Math.PI-0.35:0.35;
   S.banner={top:'Sumera',text:'Town of Grimfall',t:170};S.state='play';camUpdate(true);updateTouch();save();
 }
-function goDungeon(fi=0){const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
+function goDungeon(fi=0){tpDrop();const tp=S.tp;S.tp=0;if(tp)setTimeout(()=>{if(H&&S.level==='dungeon'&&!S.demo)fogPuff(H.x,H.z,1,0xd8d0ff);},60);
   if(INV.rack)INV.rack=null;if(INV.arack)INV.arack=null; // the smith and the armory restock while you're away
   clearLevel();loadKeys();loadHB();loadDP();loadDC();loadCoin();loadWpn();loadArm();Object.assign(NET,{gh:{},gdead:{},linked:false,bars:false});S.floor=fi;buildMaze(fi);dunGroup=MZ.grp;portal=MZ.portal;motesD=MZ.motes;setLevel('dungeon');H.fairyUsed=false;
   const sr=MZ.rooms.find(r=>r.kind==='start'),[sx,sz]=mzCenter(sr);
@@ -4468,6 +4501,7 @@ function interactables(){
     for(const id of SHOP_IDS){const B=SHOP_BOARDS[id];if(B&&B.visible&&walkable(id))L.push({x:B.userData.x,z:B.userData.z,r:2.4,y:3.1,label:KEEPER_OF[id].shop+': boarded up',act:()=>shutMsg(id)});}
     if(DKFX.msgr&&won()&&!H.onShip)L.push({x:DKFX.msgr.x,z:DKFX.msgr.z,r:2.4,y:2.8,label:INV.letter?'Read the letter from Kemet again':'Take the letter',act:()=>showLetter()});
     if(DKFX.king&&royalsHome()&&!H.onShip&&FW.party<=0)L.push({x:6.6,z:-3.4,r:2.6,y:3.6,label:'Speak with the King and Queen',act:royalTalk});
+    if(S.tpBack&&!H.onShip)L.push({x:TP_AT.x,z:TP_AT.z,r:2.6,y:3.8,label:'Step into your portal: back to '+FLOORS[S.tpBack.fi].name,act:tpBackIn});
     if(DKFX.spicer)L.push({x:SPICE_AT.x,z:SPICE_AT.z-2.3,r:2.6,y:3.2,label:'Shop with Rafi the spice merchant',act:()=>renderShop3('spice')});
     if(INV.nestFound&&!H.onShip)L.push({x:119.4,z:-30,r:3,y:3.4,label:'Enter the Spider Nest',act:()=>goDungeon(flIdx('nest'))});
     if(DKFX.maren)L.push({x:DKFX.maren.x,z:DKFX.maren.z+0.9,r:2.3,y:2.8,label:'Shop with Old Maren',act:()=>{gemSel=null;renderShop3('maren');}});
@@ -6487,7 +6521,7 @@ function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';IN
     setTimeout(()=>{if(!INTRO)return;H.state='ok';introCam();INTRO.phase='talk';introShow();},2200);};go();}
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
-  Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
+  Object.assign(H,{state:'ok',inv:30,fx:0.2,fz:-1});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true); /* she turns to the room's back wall so the play camera starts inside the Infirmary */updateTouch();save();
   schedule(120,()=>toast(H.weapon&&H.weapon.none?'Your weapon is in the chest at the foot of your bed. Open the chest to take it.':INV.gift?'Your bed and your chest are here in the Infirmary. Walk out the door to go into town.':'Sister Rowan sent you to Captain Jordan. Walk out the door, then follow the path east to the gate.'));}
 function introWaves(on){try{if(!on){if(INTRO_W){const w=INTRO_W;INTRO_W=null;w.g.gain.setTargetAtTime(0,AC.currentTime,0.6);setTimeout(()=>{try{w.src.stop();}catch(e){}},2500);}return;}
   if(muted)return;musStart();const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();

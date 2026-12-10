@@ -6521,7 +6521,7 @@ function introWakeUp(){if(!INTRO)return;const el=introEl();INTRO.phase='wake';IN
     setTimeout(()=>{if(!INTRO)return;H.state='ok';introCam();INTRO.phase='talk';introShow();},2200);};go();}
 function endIntro(){if(!INTRO)return;voStop();const el=introEl();el.hidden=true;el.querySelector('.iwho').classList.remove('on');el.classList.remove('black');el.querySelector('.itxt').classList.remove('on');el.querySelector('.ibox').classList.remove('on');
   const n=INTRO.npc;if(n){killSprite(n.spr);if(n.spr.rfig)n.spr.rfig=null;S.npcs=S.npcs.filter(x=>x!==n);}INTRO=null;introWaves(false);
-  Object.assign(H,{state:'ok',inv:30});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true);updateTouch();save();
+  Object.assign(H,{state:'ok',inv:30,fx:0.2,fz:-1});S.state='play';S.banner={top:'Grimfall',text:'The Infirmary',t:170};camUpdate(true); /* she turns to the room's back wall so the play camera starts inside the Infirmary */updateTouch();save();
   schedule(120,()=>toast(H.weapon&&H.weapon.none?'Your weapon is in the chest at the foot of your bed. Open the chest to take it.':INV.gift?'Your bed and your chest are here in the Infirmary. Walk out the door to go into town.':'Sister Rowan sent you to Captain Jordan. Walk out the door, then follow the path east to the gate.'));}
 function introWaves(on){try{if(!on){if(INTRO_W){const w=INTRO_W;INTRO_W=null;w.g.gain.setTargetAtTime(0,AC.currentTime,0.6);setTimeout(()=>{try{w.src.stop();}catch(e){}},2500);}return;}
   if(muted)return;musStart();const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
