@@ -3775,6 +3775,16 @@ function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)ret
     const low=Math.min(loc('Hips').y,loc('Spine1').y,loc('Head').y-0.06);R.root.position.y+=0.71-low-(INF_TOP+0.13); /* the hips sit 12 cm above the mattress top (0.59 m), where the back rests */
     INF.figs.push(R);});}
 function infTick(){}
+/* the opening: you lie in your own bed (the first one) until you wake: your standing pose laid flat on your back, head on the pillow (toward the wall),
+   lowered until your back (measured from your own body: the deepest point behind you) rests on the mattress top (0.59 m) */
+const inBedNow=h=>!!(INTRO&&h===H&&h.state==='down'&&S.level==='house'&&S.house==='home');
+function bedLie(R,h){if(!inBedNow(h)){if(R.root.rotation.x){R.root.rotation.x=0;R.root.updateMatrixWorld(true);}return;}const b=INF_BEDS[0];
+  if(R.bedBack==null){R.root.rotation.set(0,0,0);R.root.position.set(0,0,0);R.root.updateMatrixWorld(true);const bx=new THREE.Box3();R.model.traverse(o=>{if(o.isSkinnedMesh&&o.visible)bx.union(new THREE.Box3().setFromObject(o));});R.bedLen=bx.isEmpty()?1.8:bx.max.y;
+    /* the back: deepest point of the torso only (between the hips and the shoulders, within 22 cm of the middle), so capes, quivers and arms don't count */
+    let back=0;const v=new THREE.Vector3(),L=R.bedLen;R.model.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const P=o.geometry.attributes.position,st=Math.max(1,Math.floor(P.count/6000));
+      for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>0.5*L&&v.y<0.78*L&&Math.abs(v.x)<0.22&&v.z<back)back=v.z;}});
+    R.bedBack=Math.max(-0.3,back||-0.12);}
+  R.yaw=0;R.root.rotation.set(-Math.PI/2,0,0);R.root.position.set(b.x,0.60-R.bedBack,b.z-0.1+R.bedLen/2);R.root.updateMatrixWorld(true);}
 /* waking in your bed: at the start, and whenever you fall in the castle */
 function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:0.2,fz:-1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
 const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
@@ -5810,7 +5820,8 @@ function poseReal(R,h,blink){
   let dd=Math.atan2(h.fx,h.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.3;R.root.rotation.y=R.yaw;R.root.scale.setScalar(h.rage>0?1.1:1);
   const now=performance.now(),cls=h.cls,clipLen=n=>R.act[n]?R.act[n].getClip().duration:1,bow=cls==='archer'&&!h.melee&&S.level==='dungeon'; // archers move with the longbow pack (bow-ready idle and runs) only in the dungeon; in town the bow is on the back, so they walk and stand like everyone else
   const once=(n,secs)=>{R.play(n,true,clipLen(n)/secs);R.lock=now+secs*1000*0.92;};
-  if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
+  if(h.state==='down'&&inBedNow(h)){if(R.cur!=='idle')R.play('idle',false,0.6);} /* asleep in your bed at the start: still and calm, laid flat by bedLie */
+  else if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
   else if(R.wx&&wxM(h)&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h),dl=wxDual(h),n=wm.t==='rep'||(dl&&h.wxHand&&wxO(h).t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
@@ -6361,7 +6372,7 @@ function render3D(){
     const useReal=SET.style==='real'&&loadReal(h.cls)==='ready';
     if(FIG&&(FIG.h!==h||FIG.key!==figKey(h)||SET.style==='2d'||useReal)){disposeFig(FIG);FIG=null;}
     if(RFIG&&(!useReal||RFIG.h!==h||RFIG.key!==figKey(h))){disposeReal(RFIG);RFIG=null;}
-    if(useReal){if(!RFIG)RFIG=buildReal(h);poseReal(RFIG,h,blink);sp.mesh.visible=false;}
+    if(useReal){if(!RFIG)RFIG=buildReal(h);poseReal(RFIG,h,blink);bedLie(RFIG,h);sp.mesh.visible=false;}
     else if(SET.style!=='2d'){if(!FIG)FIG=buildFigure(h);poseFigure(FIG,h,blink);FIG.root.visible=!(realWaiting()&&loadReal(h.cls)!=='fail');sp.mesh.visible=false;}
     else{sp.mesh.visible=true;paintSprite(sp,g=>drawHero(g,heroView({face:h.face,anim:h.anim,moving:h.moving,swing:h.swing,swingMax:h.swingMax,castT:h.castT,dash:h.dash,melee:h.melee,z:h.y>0?1:0})),
       {rot,alpha:h.state==='down'?0.7:blink?0.55:1,glow:h.rage>0?'#ff4a2a':null});}
