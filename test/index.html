@@ -2794,7 +2794,7 @@ function story(){return INV.cleared?4:Math.min(3,Math.floor((INV.deepest||0)*4/F
 // ================= input =================
 const keys=Object.create(null);
 const touch={mx:0,my:0,attack:false,jump:false,sp1:false,sp2:false};
-const GK=new Set(['Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','KeyK','KeyL','KeyI','KeyQ','KeyE','Space','Comma','Period','Slash','Semicolon']);
+const GK=new Set(['Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','KeyK','KeyL','KeyI','KeyQ','KeyE','KeyU','Space','Comma','Period','Slash','Semicolon']);
 addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(S.state==='play'&&GK.has(e.code)){e.preventDefault();if(scrollY>0&&!document.body.classList.contains('phone'))scrollTo(0,0);}
@@ -2833,7 +2833,7 @@ let prevIn={};
 function readInput(){
   const k=c=>!!keys[c];
   const r={mx:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),my:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0),
-    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
+    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),sp3:k('KeyU'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
   if(touch.mx||touch.my){r.mx=touch.mx;r.my=touch.my;if(camMode()==='behind'&&!PREV&&!r.tn)r.tn=touch.tx||touch.mx;} /* behind the hero: stick left/right turns, up/down walks */r.attack=r.attack||touch.attack;r.jump=r.jump||touch.jump;r.run=r.run||!!touch.run;r.sp1=r.sp1||touch.sp1;r.sp2=r.sp2||touch.sp2;
   try{const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0,b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
     if(Math.abs(ax)>0.35)r.mx=sgn(ax);if(Math.abs(ay)>0.35)r.my=sgn(ay);r.attack=r.attack||b(2);r.jump=r.jump||b(0);r.sp1=r.sp1||b(1);r.sp2=r.sp2||b(3);r.run=r.run||b(10);
@@ -3027,7 +3027,7 @@ if(H.dance&&(inp.mx||inp.my||inp.mv||inp.attack||S.level!=='town'))H.dance=0;
       if(h===H&&h.y<=0){h.stepD=(h.stepD||0)+spd;if(h.stepD>1.05){h.stepD=0;stepSnd();}}}
     if(inp.jump&&h.y<=0&&h.castT<=0){h.vy=0.24;sfx('jump');}
     if(inp.attack&&h.atkCD<=0&&h.castT<=0&&!S.near)heroAttack();
-    if(S.level==='dungeon'){if(inp.sp1)special(1);else if(inp.sp2)special(2);}
+    if(S.level==='dungeon'){if(inp.sp1)special(1);else if(inp.sp2)special(2);else if(inp.sp3)special(3);}
   }
   clampPos(h);
   if(S.level!=='town')for(const p of S.pickups){if(p.dead||p.age<14)continue;if(Math.hypot(p.x-h.x,p.z-h.z)<0.75&&h.y<1)collect(p);}
@@ -3042,25 +3042,27 @@ function autoAim(range,props){
 function heroAttack(){
   const d=HEROES[H.cls];if(S.level==='dungeon')autoAim(d.shot||H.cls==='healer'?11:4.5,d.shot||H.cls==='healer'?7:2.6);
   if(H.cls==='archer')H.melee=S.level==='dungeon'&&enemyNear(d.range*U+0.45);
-  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
+  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;if(wxM(H)){if(wxDual(H))H.atkCD=Math.max(4,Math.round(H.atkCD/1.5));H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;} /* every swing is numbered, so the body plays it even when a frame is skipped */sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
 }
 function enemyNear(r){return S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-H.x,e.z-H.z)<r+eRad(e));}
 function heroStrike(){
   const d=HEROES[H.cls];let dmg=heroDmg(d.dmg)*(1+0.08*pr('cleave'));const fin=H.combo===3,air=H.y>0.15;if(fin)dmg*=1.5;if(air)dmg*=1.3;
   const sx=H.x+H.fx*0.5,sz=H.z+H.fz*0.5,y=H.y+1.0;
-  if(H.cls==='archer'&&H.melee){dmg*=1.15;}
+  const wm=wxM(H);if(wm){const hand=wxDual(H)&&H.wxHand?wxO(H):wm;if(wxDual(H))dmg*=0.7;if(wxBuffOn(H))dmg*=1.5;if(hand.t==='rep'){wxBolt(dmg);return;}} /* studio weapons: each hand hits for 70% when dual wielding; Overcharge adds 50% */
+  if(wm){}else if(H.cls==='archer'&&H.melee){dmg*=1.15;}
   else if(H.cls==='archer'){addProj({kind:'arrow',x:sx,y,z:sz,vx:H.fx*0.26,vz:H.fz*0.26,dmg,life:60,pierce:(fin?1:0)+pr('pierce'),r:0.25});return;}
-  if(H.cls==='necromancer'){addProj({kind:'spark',x:sx,y:y+0.1,z:sz,vx:H.fx*0.2,vz:H.fz*0.2,dmg,life:24,pierce:0,r:0.25});return;}
-  if(H.cls==='healer'){addProj({kind:'ice',x:sx,y:y+0.15,z:sz,vx:H.fx*0.24,vz:H.fz*0.24,dmg:dmg*1.1,life:42,pierce:0,r:0.32,tint:spellTint()});sfx('magic');return;}
-  if(H.cls==='elf'&&!enemyNear(d.range*U+0.3)){
+  if(!wm&&H.cls==='necromancer'){addProj({kind:'spark',x:sx,y:y+0.1,z:sz,vx:H.fx*0.2,vz:H.fz*0.2,dmg,life:24,pierce:0,r:0.25});return;}
+  if(!wm&&H.cls==='healer'){addProj({kind:'ice',x:sx,y:y+0.15,z:sz,vx:H.fx*0.24,vz:H.fz*0.24,dmg:dmg*1.1,life:42,pierce:0,r:0.32,tint:spellTint()});sfx('magic');return;}
+  if(!wm&&H.cls==='elf'&&!enemyNear(d.range*U+0.3)){
     const ang=fin?[-0.18,0.18]:[0];for(const a of ang){const c=Math.cos(a),s=Math.sin(a),fx=H.fx*c-H.fz*s,fz=H.fx*s+H.fz*c;addProj({kind:'knife',x:sx,y,z:sz,vx:fx*0.24,vz:fz*0.24,dmg:dmg*(fin?0.8:1),life:30,pierce:0,r:0.22});}return;}
-  const gw=buffOn('gulper'),range=(d.range*U+0.35)*(gw?1.6:1),arcMin=gw?-0.35:0.25;let any=false;if(gw)for(let k=0;k<10;k++){const a=Math.atan2(H.fz,H.fx)+rnd(-1.9,1.9);addPart({x:H.x+Math.cos(a)*range*0.8,y:H.y+0.9,z:H.z+Math.sin(a)*range*0.8,vy:0,g:0,life:10,size:0.1,color:'#bfe8ff',kind:'star'});}
+  const gw=buffOn('gulper'),range=((wm?Math.max(d.range,70):d.range)*U+0.35)*(gw?1.6:1),arcMin=gw?-0.35:0.25;let any=false;if(gw)for(let k=0;k<10;k++){const a=Math.atan2(H.fz,H.fx)+rnd(-1.9,1.9);addPart({x:H.x+Math.cos(a)*range*0.8,y:H.y+0.9,z:H.z+Math.sin(a)*range*0.8,vy:0,g:0,life:10,size:0.1,color:'#bfe8ff',kind:'star'});}
   for(const e of S.enemies){if(e.state==='dead')continue;const dx=e.x-H.x,dz=e.z-H.z,dist=Math.hypot(dx,dz);
     if(dist<range+eRad(e)&&(dist<0.6||(dx*H.fx+dz*H.fz)/dist>arcMin)){if(hurtEnemy(e,dmg,H.fx,H.fz,fin||air))any=true;}}
   for(const p of S.props){if(p.dead)continue;const dx=p.x-H.x,dz=p.z-H.z,dist=Math.hypot(dx,dz);if(dist<range+0.5&&(dist<0.6||(dx*H.fx+dz*H.fz)/dist>0.2)){hitProp(p);any=true;}}
   if(any)S.hitStop=3;
 }
 function special(n){
+  if(wxSkill(n))return;
   const d=HEROES[H.cls],cost=H.freeSp?0:spCost(n);
   if(H.castT>0||H.dash>0)return;
   if(H.mp<cost){if(H.noMpT<=0){floatText(H.x,2.3,H.z,'Need mana','#8fbfff',15);H.noMpT=60;}return;}
@@ -3365,7 +3367,8 @@ function keyMesh(name){if(KEYM.st!=='ready'){loadKeys();return null;}const L=KEY
 function keyIcon(name){if(KEY_ICON[name])return KEY_ICON[name];const m=keyMesh(name);if(!m)return null;const c=studio('key'+name,p=>p.add(m),{rz:-0.7,ry:0.3});if(c)KEY_ICON[name]=c;return c||null;}
 // dropped gear shows the real thing from the weapons pack and the paladin armor: your class's weapon at that tier, or the helm / plate / gauntlets / boots, spinning
 function gearLoot(it){if(!it||!H)return null;const mats=[],g=new THREE.Group();
-  if(it.kind==='weapon'){if(WPN_ST!=='ready'||!WPN_SET[H.cls]){loadWpn();return null;}const w=wpnMesh(H.cls,it.tier,mats);if(w.userData.tip)w.userData.tip.visible=false;w.rotation.x=-Math.PI/2;g.add(w);}
+  if(it.wx&&WX[it.wx]){const m=WXG[it.wx];if(!m){wxModel(it.wx);return null;}const c=m.clone(true);c.rotation.z=-0.7;g.add(c);}
+  else if(it.kind==='weapon'){if(WPN_ST!=='ready'||!WPN_SET[H.cls]){loadWpn();return null;}const w=wpnMesh(H.cls,it.tier,mats);if(w.userData.tip)w.userData.tip.visible=false;w.rotation.x=-Math.PI/2;g.add(w);}
   else if(ARM_ICON[it.kind]){if(ARM_ST!=='ready'){loadArm();return null;}const mt=armMat(it.tier,mats);for(const [k,mir] of ARM_ICON[it.kind].p)g.add(new THREE.Mesh(armGeo(k,!!mir),mt));}
   else return null;
   g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),k=1/Math.max(sz.x,sz.y,sz.z,0.001);
@@ -3513,7 +3516,7 @@ function rollGrade(b=0){const r=Math.random()+b;return r<0.5?0:r<0.78?1:r<0.94?2
 const DROP_KINDS=[['weapon',28],['armor',18],['helm',11],['hands',11],['feet',11],['cape',10],['off',11]];
 function pickKind(){let r=Math.random()*100;for(const [k,w] of DROP_KINDS){if((r-=w)<0)return k;}return 'armor';}
 function gearFor(b=0,kind){kind=kind||pickKind();const tier=clamp((S.level==='dungeon'?S.floor+1:0)+(Math.random()<0.45?1:0)-(Math.random()<0.3?1:0),0,kind==='weapon'?5:4);const grade=rollGrade(b);
-  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];return it;}
+  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];return it;} /* test, base bodies: most weapon drops are the studio weapons */
 // ---- Sumeran Steel: one piece from each floor's boss (the first time you beat it); the smith forges them into bottom-tier gear whose value is extra crystal settings (crystals in Sumeran Steel count 50% more) ----
 const SUMP={castle:{id:'blade',n:'Broken Sumeran blade',g:'wpn'},crypt:{id:'grip',n:'Sumeran grip',g:'wpn'},fungal:{id:'pommel',n:'Sumeran pommel',g:'wpn'},
   cistern:{id:'chestL',n:'Left half of a Sumeran chest plate',g:'armor'},ice:{id:'chestR',n:'Right half of a Sumeran chest plate',g:'armor'},
@@ -3533,7 +3536,7 @@ function sumHtml(){const sm=INV.sum||{};let h=`<div class="scard"><h3>Sumeran St
     const where=need.map(q=>(sm[q.id]?'✓ ':'')+q.n+' ('+FLOORS[flIdx(Object.keys(SUMP).find(f=>SUMP[f]===q))].name+')').join('<br>');
     h+=done?`<p class="note l"><b>${esc(G.n())}</b>: forged ✓</p>`:`<p class="note l" style="margin-bottom:4px">${where}</p>`+buyBtn('sumf-'+G.g,`Forge the ${G.n()}`,`Bottom-tier metal with ${G.s} crystal settings${G.jewel?(H.jewels[G.jewel]?', replaces your '+jwName(JEWELS.find(j=>j.id===G.jewel),H.jewels[G.jewel]).toLowerCase():''):''}`,100,have>=need.length&&INV.gold>=100);}
   return h+'</div>';}
-function gearName(it,cls){cls=cls||H.cls;const k=it.kind,t=it.tier;if(it.sum&&SUM_N[k])return k==='weapon'?'Sumeran Steel '+HEROES[cls].weapon:SUM_N[k]();if(it.set&&SETS[it.set]&&SETS[it.set].names[k])return SETS[it.set].names[k];if(k==='weapon'&&it.rb)return rbName(cls)+(it.plus?' +'+it.plus:'');if(k==='weapon')return `${WEAPON_TIERS[t]} ${HEROES[cls].weapon}`;if(k==='armor')return ARMOR_SETS[cls][t];
+function gearName(it,cls){cls=cls||H.cls;const k=it.kind,t=it.tier;if(it.wx&&WX[it.wx])return WX[it.wx].n;if(it.sum&&SUM_N[k])return k==='weapon'?'Sumeran Steel '+HEROES[cls].weapon:SUM_N[k]();if(it.set&&SETS[it.set]&&SETS[it.set].names[k])return SETS[it.set].names[k];if(k==='weapon'&&it.rb)return rbName(cls)+(it.plus?' +'+it.plus:'');if(k==='weapon')return `${WEAPON_TIERS[t]} ${HEROES[cls].weapon}`;if(k==='armor')return ARMOR_SETS[cls][t];
   if(k==='helm')return GEARN.helm[cls==='barbarian'?'heavy':(cls==='necromancer'||cls==='healer')?'robe':'light'][t];if(k==='off')return GEARN.off[cls][t];return GEARN[k][t];}
 function itemLabel(it){return it.type==='gear'?`${GRADES[it.grade].n} ${gearName(it)}`:it.n+((it.q||1)>1?' ×'+it.q:'');}
 function itemValue(it){return it.type==='gear'?Math.round(22*(1+it.tier)*(1+it.grade*0.6)):it.v*(it.q||1);}
@@ -3545,9 +3548,9 @@ function isUpgrade(it){return it.type==='gear'&&gearScore(it)>gearScore(worn(it.
 function pushStack(arr,it,max){if(it.type==='goods'){const s0=arr.find(o=>o.type==='goods'&&o.n===it.n&&(o.q||1)+(it.q||1)<=STACK);if(s0){s0.q=(s0.q||1)+(it.q||1);return true;}}if(arr.length>=max)return false;arr.push(it);return true;}
 function addToBag(it){return pushStack(INV.bag,it,BAG_MAX);}
 const TAP2={i:-1,t:0};
-function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.kind,cur=H[k]&&H[k].none?null:H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum};
-  if(cur)INV.bag[i]={type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum};else{INV.bag.splice(i,1);invSel=null;}recalc(H);sfx('chest');}
-function unequip(k){if(!EXTRA.includes(k)||!H[k])return;if(INV.bag.length>=BAG_MAX){toast('Your bag is full.');return;}const cur=H[k];INV.bag.push({type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum});H[k]=null;recalc(H);sfx('door');}
+function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.wx?(!wxM(H)?'weapon':!wxO(H)?'off':'weapon'):it.kind,cur=H[k]&&H[k].none?null:H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum,wx:it.wx}; /* a studio weapon goes to the empty hand: main first, then off hand */
+  if(cur)INV.bag[i]={type:'gear',kind:cur.wx?'weapon':k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum,wx:cur.wx};else{INV.bag.splice(i,1);invSel=null;}recalc(H);sfx('chest');}
+function unequip(k){if(!EXTRA.includes(k)||!H[k])return;if(INV.bag.length>=BAG_MAX){toast('Your bag is full.');return;}const cur=H[k];INV.bag.push({type:'gear',kind:cur.wx?'weapon':k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum,wx:cur.wx});H[k]=null;recalc(H);sfx('door');}
 function gearLines(it){const k=it.kind,out=[];
   if(k==='weapon')out.push(`<span>Damage <b>×${((1+0.25*it.tier)*(1+0.08*it.grade)).toFixed(2)}</b></span>`);
   const r=itemRating(k,it,H.cls);if(r)out.push(`<span>Armor <b>${r}</b></span>`);
@@ -3608,8 +3611,8 @@ function partIcon(g,P,it){const t=document.createElement('canvas');t.width=t.hei
   g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=4;g.drawImage(t,-35,-35,70,70);g.restore();
   if(it.set){g.fillStyle=tint;g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(24,-34);g.lineTo(34,-24);g.lineTo(24,-14);g.lineTo(14,-24);g.closePath();g.fill();g.stroke();}}
 function iconURL(it){
-  const A3s=it.type==='gear'&&PART_KINDS.includes(it.kind)?setShot(H.cls,it.kind,it.tier):null,A3=A3s||(it.type==='gear'&&PART_KINDS.includes(it.kind)?armShot(H.cls,it.kind,it.tier):null),P=!A3&&it.type==='gear'&&PART_KINDS.includes(it.kind)?partShot(H.cls,it.kind):null,W=it.type==='gear'&&it.kind==='weapon'?wpnShot(H.cls,it.tier):null,S3=A3||(!P&&!W&&it.type!=='empty'?stuIcon(it):null);
-  const key=(S3?'s':'')+(it.type==='gear'?`g${it.kind}${it.tier}${it.grade}${H.cls}${it.set||''}${P?'r':''}${W?'w':''}${A3s?'d':''}`:it.type==='goods'?'o'+it.i+(it.i==='pouch'&&COINBAG.st==='ready'?'b':''):it.type==='crystal'?'c'+it.t+(GEMCUT.st==='ready'?'g':''):it.type==='jewel'?'j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''):'x'+it.type);
+  const A3s=it.type==='gear'&&PART_KINDS.includes(it.kind)?setShot(H.cls,it.kind,it.tier):null,A3=A3s||(it.type==='gear'&&PART_KINDS.includes(it.kind)?armShot(H.cls,it.kind,it.tier):null),P=!A3&&it.type==='gear'&&PART_KINDS.includes(it.kind)?partShot(H.cls,it.kind):null,W=it.type==='gear'&&it.kind==='weapon'&&!it.wx?wpnShot(H.cls,it.tier):null,S3=A3||(!P&&!W&&it.type!=='empty'?stuIcon(it):null);
+  const key=(S3?'s':'')+(it.type==='gear'?`g${it.kind}${it.tier}${it.grade}${H.cls}${it.set||''}${it.wx||''}${P?'r':''}${W?'w':''}${A3s?'d':''}`:it.type==='goods'?'o'+it.i+(it.i==='pouch'&&COINBAG.st==='ready'?'b':''):it.type==='crystal'?'c'+it.t+(GEMCUT.st==='ready'?'g':''):it.type==='jewel'?'j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''):'x'+it.type);
   if(ICON[key])return ICON[key];
   const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,36);
   if(it.type==='gear'){const gc=GRADES[it.grade].c;const gr=g.createRadialGradient(0,0,4,0,0,34);gr.addColorStop(0,gc+'66');gr.addColorStop(1,gc+'00');g.fillStyle=gr;g.fillRect(-36,-36,72,72);
@@ -5451,7 +5454,7 @@ const CARDF={};let cardAng=0.5,cardTick=0;
 function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,hands:null,feet:null,cape:null,
   x:0,y:0,z:0,fx:0,fz:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,state:'ok',dash:0,rage:0,inv:0,melee:false};}
 const CARDR={};
-function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0);const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
+function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0)+'|x'+(h&&h.weapon&&h.weapon.wx||'')+(h&&h.off&&h.off.wx||'');const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
   // show the hero right away; swap in the armored picture once the armor file has arrived
   if(CARDR[ck]){if((!CARDR[ck].noArm||!armOk)&&(!CARDR[ck].noWpn||WPN_ST!=='ready'))return CARDR[ck];PS.remove(CARDR[ck].root);delete CARDR[ck];}if(loadReal(cls)!=='ready'||animState!=='ready')return null;
   if(loadReal(null,mi.f)!=='ready')return null;const REAL=REALS[mi.f],m=THREE.SkeletonUtils.clone(REAL.gltf.scene),root=new THREE.Group();for(const o of m.children.filter(o=>o.userData.armc))m.remove(o);
@@ -5465,13 +5468,14 @@ function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null
   // like the hero in the world: each armor piece shows once it is worn (the start screen shows the whole set)
   if(mi.slots){const on=eq||{helm:1,armor:1,hands:1,feet:1};m.traverse(o=>{if(!o.isMesh)return;const r=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name);if(r)o.visible=r[1]==='arm'?!!on[r[2]]:(!on[r[2]]||(mi.keepHead&&r[2]==='helm'));});}
   // the hero holds his weapon in the picture, just as in the dungeon (the same hand mounts as buildReal)
-  if(WPN_ST==='ready'&&WPN_SET[cls]){const G=THREE,hh=h||{cls,sex:'m',weapon:{tier:0}},t=hh.weapon?hh.weapon.tier|0:0;m.updateMatrixWorld(true);let toy=null;try{toy=buildFigure(hh,new G.Group());}catch(e){}
+  let wxMiss=false;if(mi.base&&h)wxMiss=wxCard(m,h);
+  if(!mi.base&&WPN_ST==='ready'&&WPN_SET[cls]){const G=THREE,hh=h||{cls,sex:'m',weapon:{tier:0}},t=hh.weapon?hh.weapon.tier|0:0;m.updateMatrixWorld(true);let toy=null;try{toy=buildFigure(hh,new G.Group());}catch(e){}
     const bone=n=>{let b=null;m.traverse(o=>{if(!b&&o.isBone&&o.name.replace(/_\d+$/,'').endsWith(n))b=o;});return b;};
     const attach=(bn,obj,mat)=>{const b=bone(bn);if(!b||!obj)return null;const ws=new G.Vector3();b.getWorldScale(ws);const cont=new G.Group();cont.applyMatrix4(mat);cont.scale.multiplyScalar(0.95/ws.x);if(mi.grip&&/Hand$/.test(bn))cont.position.add(new G.Vector3(0,0.075/ws.x,0.025/ws.x));b.add(cont);if(obj.parent)obj.parent.remove(obj);obj.position.set(0,0,0);cont.add(obj);return cont;};
     const swap=grp=>{if(!grp)return;for(const ch of [...grp.children])grp.remove(ch);grp.add(wpnMesh(cls,t,[]));};
     if(cls==='archer'){m.traverse(o=>{if(o.isSkinnedMesh){const si=o.geometry.attributes.skinIndex;if(si&&/arch/i.test((o.skeleton.bones[si.array[0]]||{}).name||''))o.visible=false;}});const bw=new G.Group();bw.add(wpnMesh(cls,t,[]));attach('LeftHand',bw,HAND_L);bw.rotation.set(WBOW[0],WBOW[1],WBOW[2]);}
     else if(toy){const r=cls==='necromancer'||cls==='healer'?toy.wpn:toy.wR;attach('RightHand',r,HAND_R);if(toy.wpnL)attach('LeftHand',toy.wpnL,HAND_L);if(cls==='barbarian'){swap(toy.wR);swap(toy.wpnL);}else swap(r);}}
-  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk,noWpn:WPN_ST!=='ready'};}
+  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk,noWpn:WPN_ST!=='ready'||wxMiss};}
 function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
   const RC=cardReal(cls);if(RC){for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=CARDR[k]===RC;if(PFIG)PFIG.root.visible=false;
     RC.root.rotation.y=ang;RC.mx.setTime((performance.now()/1000)%10);const hh=RC.h;PR.setPixelRatio(1);PR.setSize(cv.width,cv.height,false);PC.aspect=1;PC.fov=27;PC.position.set(0,hh*0.56,hh*2.75);PC.lookAt(0,hh*0.5,0);PC.updateProjectionMatrix();PR.render(PS,PC);
@@ -5686,6 +5690,7 @@ function goodsModel(i){const M=(c,o)=>o,G=THREE;
   function potion(p,K,c){K.add(p,new G.SphereGeometry(0.32,20,14),K.mat(c,{rough:0.05,glow:0.4,op:0.85}),0,-0.12,0).material.envMapIntensity=2;K.add(p,new G.CylinderGeometry(0.09,0.11,0.24,12),K.mat('#dfe8f0',{rough:0.1,op:0.7}),0,0.28,0);K.add(p,new G.CylinderGeometry(0.1,0.1,0.1,10),K.mat('#8a5a2c'),0,0.44,0);}
   return B[i]?{b:B[i],rx:0.2,ry:0.3}:null;}
 function stuIcon(it){if(!portraitInit())return null;
+  if(it.type==='gear'&&it.wx&&WX[it.wx]){const g=WXG[it.wx];if(!g){wxModel(it.wx);return null;}return studio('wx'+it.wx,p=>{p.add(g.clone(true));},{rx:0,ry:0.35,rz:-0.75});} /* the studio weapons draw from their own models */
   if(it.type==='gear'&&it.kind==='off'){const m=offModel(H.cls,it.tier);return m?studio(`off${H.cls}${it.tier}${m.shield&&WPN_ST==='ready'?'w':''}`,m.b,m):null;}
   if(it.type==='gear'&&it.kind==='cape')return studio('cape2'+it.tier,capeModel(it.tier),{rx:0.15,ry:0.55});
   if(it.type==='jewel'){const m=jewelModel(it.id,it.tier);return studio('j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''),m.b,m);}
@@ -5758,6 +5763,7 @@ function buildReal(h){
     if(cls==='archer'){model.traverse(o=>{if(o.isSkinnedMesh){const si=o.geometry.attributes.skinIndex;if(si&&/arch/i.test((o.skeleton.bones[si.array[0]]||{}).name||''))o.visible=false;}});
       if(R.bow&&R.bow.parent)R.bow.parent.remove(R.bow);const bw=new G.Group();bw.add(wpnMesh(cls,t,mats));R.bow=attach('LeftHand',bw,HAND_L);bw.rotation.set(WBOW[0],WBOW[1],WBOW[2]);}
     else if(cls==='barbarian'){swap(toy.wR);swap(toy.wpnL);}else swap(toy.wpn);}
+  if(mi.base){for(const c of [R.wR,R.wL,R.bow,R.knife])if(c&&c.parent)c.parent.remove(c);R.wR=R.wL=R.bow=R.knife=null;R.wx={};} /* base bodies: the studio weapons replace the class weapons */
   // blank-body heroes: each armor slot shows its piece when equipped, and the body part under it is hidden
   if(mi.slots){const on={helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet};model.traverse(o=>{if(!o.isMesh)return;const m=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name)||/^(arm)_[a-z]+_(helm|armor|hands|feet)$/.exec(o.name);if(m)o.visible=m[1]==='arm'?on[m[2]]:(!on[m[2]]||(mi.keepHead&&m[2]==='helm'));});}
   // close the weapon hand: Mixamo animations leave the fingers open, so curl them around the grip
@@ -5805,6 +5811,7 @@ function poseReal(R,h,blink){
   if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
+  else if(R.wx&&wxM(h)&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h),dl=wxDual(h),n=wm.t==='rep'||(dl&&h.wxHand&&wxO(h).t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):wm.t==='axe'?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
@@ -5830,6 +5837,7 @@ function poseReal(R,h,blink){
       for(let i=0;i<P.count;i++){let bk=-1,bw2=0;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw2){bw2=w;bk=SI.array[i*4+k];}}if(bk!==bi||bw2<0.5)continue;v.fromBufferAttribute(P,i).applyMatrix4(sm.bindMatrix).applyMatrix4(sk.boneInverses[bi]);c.add(v);n++;}
       if(n>20){c.divideScalar(n);R.bow.updateMatrix();R.fistL=c.applyMatrix4(R.bow.matrix.clone().invert());}}}}
     bw.position.copy(R.bwP0);if(R.fistL)bw.position.lerp(R.fistL,R.bowW);}
+  if(R.wx)wxPose(R,h,dt);
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
 /* the red knight's sword is part of his body mesh and the auto-rig tied it to his arms: pin those vertices to his upper back so it stays put */
@@ -5985,10 +5993,53 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
     REAL.clips=REAL.clips.map(c=>{if(!/^(idle|run|walk|strafeL|strafeR|jump|hit|death|carry|cast|magic|area)$/.test(c.name))return c;const n=c.clone();
       for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],tws=Array.isArray(tw)?(/Left/.test(m[1])?tw[0]:tw[1]):(/Left/.test(m[1])?tw:-tw);if(!tws)continue;const r=new THREE.Quaternion().setFromAxisAngle(ax,tws),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
         for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(r).toArray(v,i);}t.values=v;}return n;});}}
-  {const own=REAL.gltf.animations||[];if(own.some(c=>c.name==='Idle')&&own.some(c=>c.name==='Run')){REAL.clips=REAL.clips.map(c=>{const o=BODY_OWN[c.name]&&own.find(x=>x.name===BODY_OWN[c.name]);if(!o)return c;const n=o.clone();n.name=c.name;return n;});}} /* a base body plays its own everyday moves */
+  {const own=REAL.gltf.animations||[];if(own.some(c=>c.name==='Idle')&&own.some(c=>c.name==='Run')){REAL.clips=REAL.clips.map(c=>{const o=BODY_OWN[c.name]&&own.find(x=>x.name===BODY_OWN[c.name]);if(!o)return c;const n=o.clone();n.name=c.name;return n;});for(const k in WX_CLIPS)if(!REAL.clips.some(c=>c.name===k)){const o=own.find(x=>x.name===WX_CLIPS[k]);if(o){const n=o.clone();n.name=k;REAL.clips.push(n);}}}} /* a base body plays its own everyday moves, and its own sword and pistol moves for the studio weapons */
   return REAL.clips;}
 /* test only (?body=1): every hero uses the new base bodies, with their own everyday moves; other moves come from the shared set */
 const BASE_BODY=/[?&]body=1/.test(location.search),BODY_OWN={idle:'Idle',walk:'Walk',run:'Run',strafeL:'Strafe left',strafeR:'Strafe right',jump:'Jump',hit:'Hit',death:'Death'};
+/* ---- the studio's weapons (test, base bodies): one-handed, held in either hand. Each model was stood upright (handle on top), cut to 1 unit long, and its grip measured: g = grip centre above the middle, in model lengths ---- */
+const WX={sw0:{n:'Crimson Fang',t:'sword',len:0.95,g:0.34},sw1:{n:'Gemguard Blade',t:'sword',len:0.95,g:0.335},sw2:{n:'Rubyhilt Sword',t:'sword',len:0.95,g:0.335},sw3:{n:'Duskiron Sword',t:'sword',len:0.95,g:0.355},
+  sw4:{n:'Knight\'s Edge',t:'sword',len:0.95,g:0.335},sw5:{n:'Redwrap Sword',t:'sword',len:0.95,g:0.345},axe4:{n:'Four-Bladed Axe',t:'axe',len:0.8,g:0.27},ax1:{n:'Bloodied Axe',t:'axe',len:0.75,g:0.27},
+  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]}},
+  WX_IDS=Object.keys(WX),WX_CLIPS={wxSlash:'Sword slash',wxCombo:'Sword combo',wxChop:'Heavy chop',wxSpin:'Spin slash',wxPistol:'Pistol shoot'},WXG={},WXP={};
+function wxModel(id){return WXP[id]||(WXP[id]=loadModelData('wx_'+id).then(gl=>{const g=new THREE.Group();gl.scene.updateMatrixWorld(true);gl.scene.traverse(q=>{if(q.isMesh){const m=new THREE.Mesh(q.geometry.clone().applyMatrix4(q.matrixWorld),q.material);m.castShadow=true;m.frustumCulled=false;g.add(m);}});WXG[id]=g;return g;}));} /* the file's upright turn is baked into the mesh */
+function wxOf(it){return it&&!it.none&&it.wx&&WX[it.wx]?Object.assign({id:it.wx},WX[it.wx]):null;}
+const wxM=h=>wxOf(h&&h.weapon),wxO=h=>wxOf(h&&h.off),wxDual=h=>!!(wxM(h)&&wxO(h)),wxHasRep=h=>{const a=wxM(h),b=wxO(h);return !!((a&&a.t==='rep')||(b&&b.t==='rep'));},wxBuffOn=h=>!!(h&&h.wxBuffEnd&&performance.now()<h.wxBuffEnd&&wxHasRep(h));
+function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tier:1,grade:1,sockets:[null,null],aff:[],wx:id});toast('All 12 studio weapons are in your bag.');} /* test helper */
+/* each frame: the weapon sits in the closed fist, measured from the finger bones (grip line from index to pinky knuckle, palm side), blade out of the thumb side.
+   In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
+function wxPose(R,h,dt){const want={R:wxM(h),L:wxO(h)};
+  for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
+    if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
+  if(!R.wxB){const B={};R.model.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});R.wxB=B;}
+  const relaxed=/^(idle|walk|run|ownRun|strafeL|strafeR|jump)$/.test(R.cur||'');R.wxW=Math.max(0,Math.min(1,(R.wxW||0)+(relaxed?1:-1)*dt*6));
+  const T=THREE,f=new T.Vector3(Math.sin(R.yaw),0,Math.cos(R.yaw)),B=R.wxB,V=b=>b.getWorldPosition(new T.Vector3());R.root.updateMatrixWorld(true);
+  const rq=R.root.getWorldQuaternion(new T.Quaternion()).invert(),rs=R.root.getWorldScale(new T.Vector3()).x;
+  for(const [sd,side] of [['R','Right'],['L','Left']]){const slot=R.wx[sd];if(!slot||!slot.obj)continue;const w=WX[slot.id],hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];if(!hb||!i1b||!p1b){slot.obj.visible=false;continue;}
+    const [q,ctr,x,y]=wxFit(B,side,w);
+    if(R.wxW>0){const cur=w.t==='rep'?x.clone():y.clone().negate(),tgt=f.clone().multiplyScalar(0.45).add(new T.Vector3(0,-0.89,0)).normalize(),dq=new T.Quaternion().setFromUnitVectors(cur,tgt);q.premultiply(new T.Quaternion().slerp(dq,R.wxW));}
+    const gl=w.t==='rep'?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q));
+    slot.obj.visible=true;slot.obj.quaternion.copy(rq).multiply(q);slot.obj.position.copy(R.root.worldToLocal(pos));slot.obj.scale.setScalar(w.len/rs);}
+  if(wxBuffOn(h)&&Math.random()<0.4)addPart({x:h.x+rnd(-.35,.35),y:h.y+rnd(.4,1.6),z:h.z+rnd(-.35,.35),vy:rnd(.01,.03),g:0,life:18,size:.05,color:'#ffd27a',kind:'star'});} /* Overcharge glow */
+/* where the weapon sits in a hand: returns its turn, the grip point, and its long (y) and guard (x) directions, all in world space */
+function wxFit(B,side,w){const T=THREE,V=b=>b.getWorldPosition(new T.Vector3()),hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];
+  const h0=V(hb),i1=V(i1b),p1=V(p1b),m1=V(B[side+'HandMiddle1']||i1b),r1=V(B[side+'HandRing1']||p1b),kn=i1.clone().add(m1).add(r1).add(p1).multiplyScalar(0.25),fing=kn.clone().sub(h0).normalize(),grip=i1.clone().sub(p1).normalize(),
+    palm=grip.clone().cross(fing).multiplyScalar(side==='Left'?-1:1).normalize(),ctr=kn.clone().addScaledVector(fing,0.012).addScaledVector(palm,0.03),
+    y=w.t==='rep'?grip.clone():grip.clone().negate(),x=fing.clone().sub(y.clone().multiplyScalar(fing.dot(y))).normalize(),z=x.clone().cross(y);
+  return [new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),ctr,x,y];}
+/* the bag and paper-doll picture: the weapons ride on the hand bones (fitted once), so they follow the picture's idle */
+function wxCard(m,h){m.updateMatrixWorld(true);const B={};m.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});let miss=false;
+  for(const [it,side] of [[h.weapon,'Right'],[h.off,'Left']]){const w=wxOf(it);if(!w)continue;const g=WXG[w.id];if(!g){wxModel(w.id);miss=true;continue;}const hb=B[side+'Hand'];if(!hb||!B[side+'HandIndex1']||!B[side+'HandPinky1'])continue;
+    const [q,ctr]=wxFit(B,side,w),gl=w.t==='rep'?new THREE.Vector3(...w.gp):new THREE.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q)),o=g.clone(true);
+    hb.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(pos,q,new THREE.Vector3(w.len,w.len,w.len))).decompose(o.position,o.quaternion,o.scale);hb.add(o);}
+  return miss;}
+function wxBolt(dmg,a=0){const c=Math.cos(a),s=Math.sin(a),fx=H.fx*c-H.fz*s,fz=H.fx*s+H.fz*c;addProj({kind:'arrow',x:H.x+fx*0.5,y:H.y+1.15,z:H.z+fz*0.5,vx:fx*0.34,vz:fz*0.34,dmg,life:45,pierce:0,r:0.2});}
+/* repeater skills: L = Rapid Fire (a 2-second stream of bolts), U = Overcharge (10 seconds of 1.5x damage); only while a repeater is held */
+function wxSkill(n){if(!H)return false;const rep=wxHasRep(H);if(n===3&&!rep)return true;if(!rep||(n!==1&&n!==3))return false;
+  const cost=H.freeSp?0:(n===1?spCost(1):30);if(H.castT>0||H.dash>0)return true;if(H.mp<cost){if(H.noMpT<=0){floatText(H.x,2.3,H.z,'Need mana','#8fbfff',15);H.noMpT=60;}return true;}
+  H.mp-=cost;H.spOK=1;sfx('magic');
+  if(n===3){H.wxBuffEnd=performance.now()+10000;floatText(H.x,2.3,H.z,'Overcharge! x1.5','#ffd27a',22);return true;}
+  H.castT=6;autoAim(10);floatText(H.x,2.3,H.z,'Rapid Fire!','#ffd27a',20);for(let k=0;k<24;k++)schedule(k*5,()=>{if(!H||H.state!=='ok')return;wxBolt(spDmg(7,1)*(wxBuffOn(H)?1.5:1),rnd(-0.06,0.06));H.swing=H.swingMax=6;H.combo=1;sfx('shoot');});return true;}
 const HAND_TWIST={h_arch:[Math.PI,0]}; /* [left, right] half-turns. Measured against a mirror of the right hand: the archer's left hand plays 169° turned (palm out), the other heroes are within 17° */
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
