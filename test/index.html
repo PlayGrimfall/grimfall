@@ -3516,7 +3516,7 @@ function rollGrade(b=0){const r=Math.random()+b;return r<0.5?0:r<0.78?1:r<0.94?2
 const DROP_KINDS=[['weapon',28],['armor',18],['helm',11],['hands',11],['feet',11],['cape',10],['off',11]];
 function pickKind(){let r=Math.random()*100;for(const [k,w] of DROP_KINDS){if((r-=w)<0)return k;}return 'armor';}
 function gearFor(b=0,kind){kind=kind||pickKind();const tier=clamp((S.level==='dungeon'?S.floor+1:0)+(Math.random()<0.45?1:0)-(Math.random()<0.3?1:0),0,kind==='weapon'?5:4);const grade=rollGrade(b);
-  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];if(BASE_BODY&&H&&H.sex==='f'&&AS_SLOT[kind]&&!it.set&&Math.random()<0.6){const ids=Object.keys(ASET).filter(s=>asHas(s,kind));it.as=ids[Math.floor(Math.random()*ids.length)];}return it;} /* test, base bodies: most weapon drops are the studio weapons */
+  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];if(BASE_BODY&&H&&AS_SLOT[kind]&&!it.set&&Math.random()<0.6){const sx=H.sex==='f'?'f':'m',ids=Object.keys(ASET).filter(s=>asHas(s,kind)&&(ASET[s].sex||'f')===sx);if(ids.length)it.as=ids[Math.floor(Math.random()*ids.length)];}return it;} /* test, base bodies: most weapon drops are the studio weapons */
 // ---- Sumeran Steel: one piece from each floor's boss (the first time you beat it); the smith forges them into bottom-tier gear whose value is extra crystal settings (crystals in Sumeran Steel count 50% more) ----
 const SUMP={castle:{id:'blade',n:'Broken Sumeran blade',g:'wpn'},crypt:{id:'grip',n:'Sumeran grip',g:'wpn'},fungal:{id:'pommel',n:'Sumeran pommel',g:'wpn'},
   cistern:{id:'chestL',n:'Left half of a Sumeran chest plate',g:'armor'},ice:{id:'chestR',n:'Right half of a Sumeran chest plate',g:'armor'},
@@ -6036,11 +6036,11 @@ function wxCard(m,h){m.updateMatrixWorld(true);const B={};m.traverse(o=>{if(o.is
   return miss;}
 /* ---- armor sets from the character program (test, female base): every piece is rigged to the female base's own skeleton, so it is put straight on her bones.
    Slots: helm = helmet, armor = chest + shoulders + legs, hands = both arm guards, feet = boots (pieces that came out broken are left out) ---- */
-const ASET={al:{n:'Legendary Archer'},ao:{n:'Ornate Archer',no:['Boots']},hl:{n:'Legendary Healer'},wl:{n:'Legendary Warlock'},nl:{n:'Legendary Necromancer',no:['Shoulders']},bl:{n:'Legendary Barbarian'},bd:{n:'Dark Elite Barbarian'}},
+const ASET={al:{n:'Legendary Archer'},ao:{n:'Ornate Archer',no:['Boots']},hl:{n:'Legendary Healer'},wl:{n:'Legendary Warlock'},nl:{n:'Legendary Necromancer',no:['Shoulders']},bl:{n:'Legendary Barbarian'},bd:{n:'Dark Elite Barbarian'},mbl:{n:'Legendary Barbarian',sex:'m'}}, /* sex: which base body a set is fitted to (female unless marked) */
   AS_SLOT={helm:['Helmet'],armor:['Chest','Shoulders','Legs'],hands:['Arms_R','Arms_L'],feet:['Boots']},AS_WORD={helm:'Helm',armor:'Armor',hands:'Arm Guards',feet:'Boots'},ASP={};
 const asPieces=(id,k)=>(AS_SLOT[k]||[]).filter(pc=>!(ASET[id].no||[]).includes(pc)),asHas=(id,k)=>asPieces(id,k).length>0;
 function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{P.val=gl;P.done=1;});ASP[key]=P;}return ASP[key];}
-function asWant(h){const o={};if(!h||h.sex!=='f')return o;for(const k in AS_SLOT){const it=h[k];if(it&&!it.none&&it.as&&ASET[it.as])for(const pc of asPieces(it.as,k))o[it.as+'_'+pc]=1;}return o;}
+function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m';for(const k in AS_SLOT){const it=h[k];if(it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx)for(const pc of asPieces(it.as,k))o[it.as+'_'+pc]=1;}return o;}
 /* keeps the pieces on a body model in step with what the hero wears; store remembers what is on. Returns true while a piece is still loading */
 function asDress(m,h,store){const want=asWant(h),key=Object.keys(want).sort().join(',');if(store.key===key)return false;store.on=store.on||{};
   if(!store.bones){store.bones={};m.traverse(o=>{if(o.isBone)store.bones[o.name.replace(/_\d+$/,'')]=o;if(o.isSkinnedMesh&&!store.host)store.host=o.parent;});}
