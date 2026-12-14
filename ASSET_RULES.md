@@ -40,6 +40,7 @@ Every worn piece must:
 4. Have no flat sheets, lids, planks or strips that aren't part of the armor.
 5. Bracers: two separate pieces (`Arms_R`, `Arms_L`), each covering one forearm from wrist to just below the elbow, centred on that forearm.
 6. Move cleanly in a T-pose and in a running pose, with nothing sticking out past the hands or feet.
+7. Be the right size for its slot (H = body height): helmet at most 0.42 H tall; boots no higher than 0.75 H; shoulders at most 0.35 H tall and 0.30 H front-to-back; any other piece at most 0.35 H front-to-back. A piece over these is usually a whole little figure or a stretched model. The Studio's export warns about it (`sizeCheck` in `set.json`), and it must be remade.
 
 Icons: each piece's icon is drawn from the **fitted** piece (the exact mesh in the zip), not the raw 3D model, so it shows only that piece.
 
@@ -54,3 +55,4 @@ Icons: each piece's icon is drawn from the **fitted** piece (the exact mesh in t
 1. **Skeleton**: every piece's bones and rest pose against the body (must be an exact match).
 2. **Off-skin**: the share of each piece's triangles more than 6 cm from the body's skin. Fitted chests and bracers come in at 0–5%; helmets, shoulders and bulky plate at 20–45%; a broken piece shows 50–100%.
 3. **Renders**: front, back, running and sword combo on the body.
+4. **Size**: the slot limits in rule 7.
