@@ -2905,7 +2905,7 @@ let toastT=null;function toast(msg){const el=document.getElementById('toast');el
 // ================= hero =================
 function makeHero(cls){const d=HEROES[cls];return {cls,x:0,z:2,y:0,vy:0,fx:1,fz:0,face:1,hp:d.hp,maxHp:d.hp,mp:d.mp,maxMp:d.mp,
   weapon:{tier:0,grade:0,sockets:[null],aff:[]},armor:{tier:0,grade:0,sockets:[null],aff:[]},jewels:{neck:null,ears:null,ring1:null,ring2:null,ring3:null,ring4:null},rune:null,vit:0,foc:0,fairyUsed:false,
-  off:null,helm:null,hands:null,feet:null,cape:null,lvl:1,xp:0,pts:0,sp:0,st:{str:0,dex:0,vit:0,mag:0},sk:{s1:1,s2:1},look:null,sex:'m',name:d.name,
+  off:null,helm:null,shoulders:null,hands:null,legs:null,feet:null,cape:null,lvl:1,xp:0,pts:0,sp:0,st:{str:0,dex:0,vit:0,mag:0},sk:{s1:1,s2:1},look:null,sex:'m',name:d.name,
   anim:0,moving:false,swing:0,swingMax:1,hitPending:false,combo:0,comboT:0,atkCD:0,castT:0,state:'ok',hurtT:0,kdT:0,vx:0,vz:0,inv:0,dash:0,dashHit:null,rage:0,noMpT:0,
   spr:makeSprite(512,512,256,472,2)};}
 // ================= character: levels, stats, skills, gear =================
@@ -2933,15 +2933,16 @@ function setLines(it){const out=[],k=it.kind;if(!SET_SLOTS.includes(k))return ''
     out.push(`<span class="setl">${S0.n} set${mine?` (${n} of 4 worn)`:` · for the ${HEROES[S0.cls].name}`}</span>`,`<span class="setl ${n>=2?'':'off'}">2 pieces: ${S0.b2}</span>`,`<span class="setl ${n>=4?'':'off'}">4 pieces: ${S0.b4}</span>`);}
   if(it.grade>=2){const on=colorGrade(H)===it.grade,b=COLOR_BONUS[it.grade];out.push(`<span class="setl ${on?'':'off'}" style="color:${GRADES[it.grade].c}">All 4 armor pieces ${GRADES[it.grade].n}: +${b}% damage, ${b}% less damage taken</span>`);}
   return out.join('');}
-const EXTRA=['off','helm','hands','feet','cape'];
-const SLOT_N={weapon:'Weapon',off:'Off-hand',helm:'Helmet',armor:'Armor',hands:'Gloves',feet:'Boots',cape:'Cape'};
+const EXTRA=['off','helm','shoulders','hands','legs','feet','cape'];
+const SLOT_N={weapon:'Weapon',off:'Off-hand',helm:'Helmet',shoulders:'Shoulders',armor:'Armor',hands:'Gloves',legs:'Legs',feet:'Boots',cape:'Cape'};
 const GEARN={helm:{heavy:['Leather Cap','Iron Helm','Knight Helm','Mithril Helm','Runic Helm'],robe:['Felt Hat','Starry Hat','Silk Hat','Moonweave Hat','Archmage Hat'],light:['Leather Circlet','Ranger Circlet','Silver Circlet','Mithril Circlet','Runic Circlet']},
   hands:['Leather Gloves','Studded Gloves','Steel Gauntlets','Mithril Gauntlets','Runic Gauntlets'],feet:['Leather Boots','Studded Boots','Steel Boots','Mithril Boots','Runic Boots'],
+  shoulders:['Leather Pauldrons','Studded Pauldrons','Steel Pauldrons','Mithril Pauldrons','Runic Pauldrons'],legs:['Leather Leggings','Studded Leggings','Steel Greaves','Mithril Greaves','Runic Greaves'],
   cape:['Wool Cape',"Traveler's Cloak",'Velvet Cape','Starthread Cape','Dragon Cape'],
   off:{barbarian:['Wooden Shield','Iron Shield','Knight Shield','Mithril Shield','Runic Shield'],necromancer:['Glass Orb','Ember Orb','Sun Orb','Frost Orb','Void Orb'],healer:['Prayer Book','Blue Tome','Holy Tome','Mithril Tome','Golden Tome'],
     elf:['Wooden Buckler','Iron Buckler','Elven Buckler','Mithril Buckler','Runic Buckler'],archer:['Leather Quiver','Hunter Quiver','Silver Quiver','Mithril Quiver','Runic Quiver']}};
-const SLOT_E={off:{barbarian:'A shield on your back. Lots of armor',other:'Raises your main stat'},helm:'Armor for your head',hands:'Armor for your hands',feet:'Armor, and you run a little faster',cape:'Light armor that flows behind you'};
-const RATE={armor:[6,12,4],helm:[3,5,2],hands:[2,3,1.5],feet:[2,3,1.5],cape:[2,3,1],shield:[5,7,3]};
+const SLOT_E={off:{barbarian:'A shield on your back. Lots of armor',other:'Raises your main stat'},helm:'Armor for your head',shoulders:'Armor for both shoulders',legs:'Armor for your legs',hands:'Armor for your hands',feet:'Armor, and you run a little faster',cape:'Light armor that flows behind you'};
+const RATE={armor:[6,12,4],helm:[3,5,2],shoulders:[2,3,1.5],legs:[3,4,2],hands:[2,3,1.5],feet:[2,3,1.5],cape:[2,3,1],shield:[5,7,3]};
 const AFF={str:{n:'Strength',v:t=>ri(1,3)+t*2},dex:{n:'Dexterity',v:t=>ri(1,3)+t*2},vit:{n:'Vitality',v:t=>ri(1,3)+t*2},mag:{n:'Magic',v:t=>ri(1,3)+t*2},
   def:{n:'Armor',v:t=>ri(3,6)+t*3},life:{n:'Health',v:t=>ri(6,10)+t*8},mana:{n:'Mana',v:t=>ri(5,8)+t*6},crit:{n:'% crit chance',v:t=>1+Math.floor(t*0.7)+ri(0,1)}};
 const affText=a=>a.s==='crit'?`+${a.v}% crit chance`:`+${a.v} ${AFF[a.s].n}`;
@@ -2987,7 +2988,7 @@ function gainXP(n){if(!H||H.lvl>=LV_MAX)return;H.xp+=n;
   ring(H.x,H.z,'#d8c4ff',0.3,0.12,30);ring(H.x,H.z,'#ffd35c',0.5,0.09,36);
   for(let i=0;i<22;i++)addPart({x:H.x+rnd(-.5,.5),y:rnd(0,1.8),z:H.z+rnd(-.5,.5),vy:rnd(.02,.06),g:0,life:ri(30,50),size:rnd(.05,.09),color:i%2?'#ffd35c':'#d8c4ff',kind:'star'});
   toast(`Level ${H.lvl}! You have ${H.pts} stat point${H.pts>1?'s':''} and ${H.sp} skill point${H.sp>1?'s':''}. Press H to spend them.`);}
-function heroView(o){return Object.assign({cls:H.cls,face:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,weapon:H.weapon,armor:H.armor,jewels:H.jewels,off:H.off,helm:H.helm,hands:H.hands,feet:H.feet,cape:H.cape,look:H.look,dash:0,z:0},o||{});}
+function heroView(o){return Object.assign({cls:H.cls,face:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,weapon:H.weapon,armor:H.armor,jewels:H.jewels,off:H.off,helm:H.helm,shoulders:H.shoulders,hands:H.hands,legs:H.legs,feet:H.feet,cape:H.cape,look:H.look,dash:0,z:0},o||{});}
 function addGem(pu,t,lv,n=1){const k=t+lv;pu.gems[k]=(pu.gems[k]||0)+n;if(pu.gems[k]<=0)delete pu.gems[k];}
 function bounds(){return S.level==='town'?TOWN:S.level==='house'?ROOM:MZ?{minX:0.5,maxX:MZ.W*TS-0.5,minZ:0.5,maxZ:MZ.H*TS-0.5}:{minX:DUN.minX,maxX:Math.min(DUN.maxX,S.wallX),minZ:DUN.minZ,maxZ:DUN.maxZ};}
 function clampPos(o,r=0.3){if(o===H&&H.onShip)return;
@@ -3514,10 +3515,10 @@ function randGoods(rich=0){const i=clamp(Math.floor(Math.pow(Math.random(),1.5-r
 function goodsNamed(n){return Object.assign({type:'goods',q:1},GOODS.concat(GOODS_RARE).find(g=>g.n===n));}
 function randGem(){return Math.random()<0.05?'amber':GEM_TYPES.filter(t=>t!=='amber')[ri(0,GEM_TYPES.length-2)];}
 function rollGrade(b=0){const r=Math.random()+b;return r<0.5?0:r<0.78?1:r<0.94?2:r<1.04?3:4;}
-const DROP_KINDS=[['weapon',28],['armor',18],['helm',11],['hands',11],['feet',11],['cape',10],['off',11]];
+const DROP_KINDS=[['weapon',26],['armor',14],['helm',10],['shoulders',7],['hands',9],['legs',7],['feet',9],['cape',8],['off',10]];
 function pickKind(){let r=Math.random()*100;for(const [k,w] of DROP_KINDS){if((r-=w)<0)return k;}return 'armor';}
 function gearFor(b=0,kind){kind=kind||pickKind();const tier=clamp((S.level==='dungeon'?S.floor+1:0)+(Math.random()<0.45?1:0)-(Math.random()<0.3?1:0),0,kind==='weapon'?5:4);const grade=rollGrade(b);
-  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];if(BASE_BODY&&H&&AS_SLOT[kind]&&!it.set&&Math.random()<0.6){const sx=H.sex==='f'?'f':'m',ids=Object.keys(ASET).filter(s=>asHas(s,kind)&&(ASET[s].sex||'f')===sx);if(ids.length)it.as=ids[Math.floor(Math.random()*ids.length)];}return it;} /* test, base bodies: most weapon drops are the studio weapons */
+  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];if(BASE_BODY&&H&&AS_SLOT[kind]&&!it.set&&Math.random()<0.6){const sx=H.sex==='f'?'f':'m',ids=Object.keys(ASET).filter(s=>!ASET[s].uni&&asHas(s,kind)&&(ASET[s].sex||'f')===sx);if(ids.length)it.as=ids[Math.floor(Math.random()*ids.length)];}return it;} /* test, base bodies: most weapon drops are the studio weapons */
 // ---- Sumeran Steel: one piece from each floor's boss (the first time you beat it); the smith forges them into bottom-tier gear whose value is extra crystal settings (crystals in Sumeran Steel count 50% more) ----
 const SUMP={castle:{id:'blade',n:'Broken Sumeran blade',g:'wpn'},crypt:{id:'grip',n:'Sumeran grip',g:'wpn'},fungal:{id:'pommel',n:'Sumeran pommel',g:'wpn'},
   cistern:{id:'chestL',n:'Left half of a Sumeran chest plate',g:'armor'},ice:{id:'chestR',n:'Right half of a Sumeran chest plate',g:'armor'},
@@ -3588,6 +3589,8 @@ function drawSlotIcon(g,k,t,cls){const mc=GEAR_COL[t];
     else{g.beginPath();g.arc(0,14,18,Math.PI*1.1,Math.PI*1.9);g.lineWidth=7;g.strokeStyle=OUT;g.stroke();g.lineWidth=4.5;g.strokeStyle=mc;g.stroke();gemShape(g,0,-6,5,'#5aaeff');}}
   else if(k==='hands'){for(const s of [-1,1]){g.save();g.translate(s*9,0);g.rotate(s*0.18);rrp(g,-7,-14,14,18,5);fillOut(g,mc,2);rrp(g,-8,2,16,9,3);fillOut(g,t>=2?mc:'#6b4221',2);g.restore();}}
   else if(k==='feet'){for(const s of [-1,1]){g.save();g.translate(s*10-3,0);rrp(g,-5,-16,10,22,3);fillOut(g,mc,2);rrp(g,-5,1,15,9,3.5);fillOut(g,mc,2);g.restore();}}
+  else if(k==='shoulders'){for(const s of [-1,1]){g.save();g.translate(s*13,2);g.beginPath();g.arc(0,0,12,Math.PI,0);g.lineTo(12,6);g.quadraticCurveTo(0,2,-12,6);g.closePath();fillOut(g,mc,2.5);g.beginPath();g.arc(0,-1,6,Math.PI,0);g.lineWidth=1.5;g.strokeStyle=OUT;g.stroke();g.restore();}}
+  else if(k==='legs'){for(const s of [-1,1]){g.save();g.translate(s*8,0);g.rotate(s*0.05);rrp(g,-6,-20,12,40,4);fillOut(g,mc,2.2);rrp(g,-7,-2,14,7,3);fillOut(g,t>=2?mc:'#6b4221',1.8);g.restore();}}
   else if(k==='cape'){g.beginPath();g.moveTo(-8,-18);g.lineTo(8,-18);g.quadraticCurveTo(14,2,19,18);g.quadraticCurveTo(0,22,-19,18);g.quadraticCurveTo(-14,2,-8,-18);g.closePath();fillOut(g,CAPE_COL[t],2.5);if(t>=3){g.beginPath();g.moveTo(-18,15);g.quadraticCurveTo(0,19,18,15);g.lineWidth=2;g.strokeStyle='#ffd35c';g.stroke();}circ(g,0,-16,3.6);fillOut(g,'#e1b23d',1.5);}
   else if(k==='off'){
     if(cls==='barbarian'||cls==='elf'){const r=cls==='elf'?14:18;ell(g,0,0,r,r*1.12);fillOut(g,t>=2?mc:'#8a5a32',2.5);ell(g,0,0,r*0.68,r*0.76);g.lineWidth=2;g.strokeStyle=t>=2?'rgba(0,0,0,.25)':mc;g.stroke();circ(g,0,0,4.5);fillOut(g,'#e1b23d',1.5);}
@@ -4718,7 +4721,7 @@ function renderShop3(id){
     extra=`<div class="scard"><h3>Helmets, gloves, boots, capes${H.cls==='barbarian'?' and shields':''}</h3>`+EXTRA.map(k=>{const it=H[k],ic=iconURL({type:'gear',kind:k,tier:it?it.tier:0,grade:it?it.grade:0,set:it&&it.set}),desc=k==='off'?SLOT_E.off[H.cls==='barbarian'?'barbarian':'other']:SLOT_E[k];
       if(!it)return buyBtn('xbuy-'+k,`Common ${gearName({kind:k,tier:0})}`,`${SLOT_N[k]} · ${desc}`,COST.xbuy,G0>=COST.xbuy,ic);
       const tc=it.tier<4?COST.xtier(it.tier):null,gc2=it.grade<4?COST.xgrade(it.grade):null;
-      return `<div class="itemline"><img src="${ic}" width="34" height="34" alt=""><b style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum}))}</b></div>`
+      return `<div class="itemline"><img src="${ic}" width="34" height="34" alt=""><b style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx}))}</b></div>`
         +buyBtn('xtier-'+k,it.tier<4?`Upgrade to ${gearName({kind:k,tier:it.tier+1})}`:'Best metal reached',SLOT_N[k]+'. Keeps your crystals',tc,tc!==null&&G0>=tc)
         +buyBtn('xgrade-'+k,it.grade<4?`Improve to ${GRADES[it.grade+1].n}`:'Legendary already','Adds a bonus stat',gc2,gc2!==null&&G0>=gc2);}).join('')+`</div>`;}
   else if(id==='magic'){
@@ -4820,7 +4823,7 @@ function invDnD(){if(INVD_ON)return;INVD_ON=true;
   addEventListener('pointercancel',()=>{if(INVD&&INVD.g)INVD.g.remove();INVD=null;document.querySelectorAll('#dlg .hot,#dlg .hotz').forEach(e=>e.classList.remove('hot','hotz'));},true);
   addEventListener('click',ev=>{if(INVD_EAT&&ev.target.closest&&ev.target.closest('#dlg')){ev.stopPropagation();ev.preventDefault();}},true);}
 function openInv(){bagGlow(false);
-  const eq=['weapon','off','helm','armor','hands','feet','cape'].map(k=>{const it=H[k];return [k,it?{type:'gear',kind:k,...it}:{type:'empty',label:'+'},it?`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum})}`:`No ${SLOT_N[k].toLowerCase()}`,it?GRADES[it.grade].c:'var(--dim)',it];})
+  const eq=['weapon','off','helm','shoulders','armor','hands','legs','feet','cape'].map(k=>{const it=H[k];return [k,it?{type:'gear',kind:k,...it}:{type:'empty',label:'+'},it?`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx})}`:`No ${SLOT_N[k].toLowerCase()}`,it?GRADES[it.grade].c:'var(--dim)',it];})
     .concat(JEWELS.map(J=>{const it=H.jewels[J.id];return [J.id,it?{type:'jewel',id:J.id,tier:it.tier}:{type:'empty',label:'+'},it?`${jwName(J,it)}`:`No ${J.n.toLowerCase()}`,it?METAL_COL[it.tier]:'var(--dim)',it];}));
   const cells=[];for(let i=0;i<BAG_MAX;i++){const it=INV.bag[i];cells.push(it?`<button class="cell ${isUpgrade(it)?'up':isDowngrade(it)?'down':''} ${invSel===i?'sel':''}" type="button" data-act="sel-${i}" data-bi="${i}" title="${esc(itemLabel(it))}"><img src="${iconURL(it)}" alt="">${(it.q||1)>1?`<span class="q">${it.q}</span>`:''}</button>`:'<div class="cell empty"></div>');}
   let det='<p class="note l">Tap an item in your bag to see it. Green items are better than what you have on, red ones are weaker.</p>';
@@ -4870,22 +4873,22 @@ let heroTab='gear',heroSel=null,resetArm=false;
 const pips=(n,m)=>`<span class="pips">${Array.from({length:m},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
 function slotBtn(k){const isJ=!SLOT_N[k];const it=isJ?H.jewels[k]:H[k];const J=isJ?JEWELS.find(j=>j.id===k):null;
   const ic=it?(isJ?{type:'jewel',id:k,tier:it.tier}:{type:'gear',kind:k,...it}):{type:'empty',label:'+'};
-  const label=it?(isJ?`${jwName(J,it)}`:`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum})}`):(isJ?J.n:SLOT_N[k]);
+  const label=it?(isJ?`${jwName(J,it)}`:`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx})}`):(isJ?J.n:SLOT_N[k]);
   const col=it?(isJ?METAL_COL[it.tier]:GRADES[it.grade].c):'var(--dim)';
   return `<button class="slotb ${it?'':'empty'} ${heroSel===k?'sel':''}" type="button" data-act="slot-${k}"><img src="${iconURL(ic)}" alt=""><span style="min-width:0"><span style="color:${col}">${esc(label)}</span><small>${it?(isJ?it.sockets.map(x=>x?gemSpan(x.t):'<span class="gem" style="--gc:rgba(255,255,255,.18)"></span>').join(' '):(it.aff&&it.aff.length?esc(affText(it.aff[0]))+(it.aff.length>1?' +'+(it.aff.length-1)+' more':''):SLOT_N[k])):'Empty'}</small></span></button>`;}
 function slotDetail(k){const isJ=!SLOT_N[k];const it=isJ?H.jewels[k]:H[k];
   if(!it)return `<div class="detail"><h4>${isJ?'No '+JEWELS.find(j=>j.id===k).n.toLowerCase()+' yet':'Empty '+SLOT_N[k].toLowerCase()+' slot'}</h4><span class="note l">${isJ?'Buy jewelry at Crystals &amp; Jewels in town, or craft a silver ring at a workbench.':'Find one in chests and on monsters, or buy a common one at the Armory.'}</span></div>`;
   if(isJ){const J=JEWELS.find(j=>j.id===k);return `<div class="detail"><h4 style="color:${METAL_COL[it.tier]}">${jwName(J,it)}</h4><div class="stats3"><span>${esc(J.bonus)}</span></div><div class="itemline">${socketsHtml(it,'',false)}</div></div>`;}
-  return `<div class="detail"><h4 style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum}))}</h4><span class="note l">${SLOT_N[k]}</span><div class="stats3">${gearLines(Object.assign({kind:k},it))}</div><div class="itemline">${socketsHtml(it,'',false)}</div>
+  return `<div class="detail"><h4 style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx}))}</h4><span class="note l">${SLOT_N[k]}</span><div class="stats3">${gearLines(Object.assign({kind:k},it))}</div><div class="itemline">${socketsHtml(it,'',false)}</div>
     ${EXTRA.includes(k)?`<div class="row left"><button class="btn alt" type="button" data-act="unequip-${k}" style="font-size:17px">Take off</button></div>`:''}</div>`;}
 function openHero(tab){if(tab)heroTab=tab;const d=HEROES[H.cls];
   const tabs=[['gear','Gear',0],['stats','Stats',H.pts],['skills','Skills',H.sp],['look','Name',0]].map(([id,n,dot])=>`<button class="tab ${heroTab===id?'sel':''}" type="button" data-act="tab-${id}">${n}${dot?`<span class="dot">${dot}</span>`:''}</button>`).join('');
   const need=xpNeed(H.lvl),lv=`<div class="lvl"><div class="stats3" style="justify-content:space-between"><span>Level <b>${H.lvl}</b></span><span>${H.lvl>=LV_MAX?'Top level!':`<b>${H.xp}</b> / ${need} XP`}</span></div><div class="xpbar"><i style="width:${H.lvl>=LV_MAX?100:Math.round(100*H.xp/need)}%"></i></div></div>`;
   let body='';
   if(heroTab==='gear'){
-    body=`<div class="scard"><div class="doll"><div class="col">${['helm','neck','ears','armor','cape'].map(slotBtn).join('')}</div>
+    body=`<div class="scard"><div class="doll"><div class="col">${['helm','neck','ears','shoulders','armor','cape'].map(slotBtn).join('')}</div>
       <div class="mid">${heroPic(200)}${lv}</div>
-      <div class="col">${['weapon','off','hands','feet'].map(slotBtn).join('')}</div></div>
+      <div class="col">${['weapon','off','hands','legs','feet'].map(slotBtn).join('')}</div></div>
       <p class="sub l">Rings · two on each hand</p><div class="rings">${RINGS.map(slotBtn).join('')}</div>
       ${heroSel?slotDetail(heroSel):'<p class="note l">Tap a slot to see what it does. Equip new gear from your bag.</p>'}
       <div class="row left"><button class="btn alt" type="button" data-act="bag" style="font-size:18px">Open bag</button></div></div>`;}
@@ -4956,12 +4959,12 @@ function showMap(){
 
 // ================= save =================
 const SAVE3='hollowdeep-3d-save-v1';
-function save(){if(!H||S.state==='start'||S.demo)return;try{localStorage.setItem(SAVE3,JSON.stringify({v:1,cls:H.cls,weapon:H.weapon,armor:H.armor,jewels:H.jewels,rune:H.rune,vit:H.vit,foc:H.foc,off:H.off,helm:H.helm,hands:H.hands,feet:H.feet,cape:H.cape,lvl:H.lvl,xp:H.xp,pts:H.pts,sp:H.sp,st:H.st,sk:H.sk,look:H.look,sex:H.sex,name:H.name,inv:INV,t:Date.now(),uid:ACCT.user?ACCT.user.id:undefined}));cloudQueue();}catch(e){}}
+function save(){if(!H||S.state==='start'||S.demo)return;try{localStorage.setItem(SAVE3,JSON.stringify({v:1,cls:H.cls,weapon:H.weapon,armor:H.armor,jewels:H.jewels,rune:H.rune,vit:H.vit,foc:H.foc,off:H.off,helm:H.helm,shoulders:H.shoulders,hands:H.hands,legs:H.legs,feet:H.feet,cape:H.cape,lvl:H.lvl,xp:H.xp,pts:H.pts,sp:H.sp,st:H.st,sk:H.sk,look:H.look,sex:H.sex,name:H.name,inv:INV,t:Date.now(),uid:ACCT.user?ACCT.user.id:undefined}));cloudQueue();}catch(e){}}
 function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE3)||'null');if(s&&(s.name==='Druid Barbarian'||s.name==='Healer Wizard'))s.name=s.name.split(' ')[s.name[0]==='D'?1:0]; /* the heroes are just the Barbarian and the Healer now */
   if(s&&s.cls==='elf'){s.cls='archer';if(!s.name||s.name==='Elf')s.name='Archer';}if(s&&s.cls==='sorceress'){s.cls='necromancer';if(s.name==='Sorceress')s.name='Necromancer';}return s&&s.v===1&&HEROES[s.cls]?s:null;}catch(e){return null;}}
 function loadGame(){const sv=readSave();if(!sv)return false;if(H)killSprite(H.spr);H=makeHero(sv.cls);
   Object.assign(H,{weapon:sv.weapon||H.weapon,armor:sv.armor||H.armor,jewels:Object.assign({},H.jewels,sv.jewels||{}),rune:sv.rune||null,vit:sv.vit||0,foc:sv.foc||0,
-    off:sv.off||null,helm:sv.helm||null,hands:sv.hands||null,feet:sv.feet||null,cape:sv.cape||null,lvl:sv.lvl||1,xp:sv.xp||0,pts:sv.pts||0,sp:sv.sp||0,
+    off:sv.off||null,helm:sv.helm||null,shoulders:sv.shoulders||null,hands:sv.hands||null,legs:sv.legs||null,feet:sv.feet||null,cape:sv.cape||null,lvl:sv.lvl||1,xp:sv.xp||0,pts:sv.pts||0,sp:sv.sp||0,
     st:Object.assign({str:0,dex:0,vit:0,mag:0},sv.st||{}),sk:Object.assign({s1:1,s2:1},sv.sk||{}),look:sv.look||null,sex:sv.sex==='f'?'f':'m',name:sv.name||HEROES[sv.cls].name});
   for(const it of allGear(H))it.aff=it.aff||[];
   Object.assign(INV,{gold:0,gems:{},bag:[],stash:[],belt:{hp:2,mp:2},looted:{},tps:3},sv.inv||{});for(const it of INV.bag.concat(INV.stash))if(it.type==='gear')it.aff=it.aff||[];
@@ -5462,7 +5465,7 @@ function headBadge(){if(!use3dPortrait())return null;const key=figKey(H)+(cardRe
     if(PR.domElement.isConnected)portraitRender('full',PANG);}return HEADC;}
 // start-page hero cards in 3D
 const CARDF={};let cardAng=0.5,cardTick=0;
-function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,hands:null,feet:null,cape:null,
+function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,shoulders:null,hands:null,legs:null,feet:null,cape:null,
   x:0,y:0,z:0,fx:0,fz:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,state:'ok',dash:0,rage:0,inv:0,melee:false};}
 const CARDR={};
 function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0)+'|x'+(h&&h.weapon&&h.weapon.wx||'')+(h&&h.off&&h.off.wx||'')+'|a'+Object.keys(asWant(h||{})).join('');const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
@@ -6047,12 +6050,14 @@ function wxCard(m,h){m.updateMatrixWorld(true);const B={};m.traverse(o=>{if(o.is
     hb.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(pos,q,new THREE.Vector3(w.len,w.len,w.len))).decompose(o.position,o.quaternion,o.scale);hb.add(o);}
   return miss;}
 /* ---- armor sets from the character program (test, female base): every piece is rigged to the female base's own skeleton, so it is put straight on her bones.
-   Slots: helm = helmet, armor = chest + shoulders + legs, hands = both arm guards, feet = boots (pieces that came out broken are left out) ---- */
+   Slots: helm = helmet, shoulders = both shoulders, armor = chest, hands = both arm guards, legs = legs, feet = both boots (pieces that came out broken are left out).
+   Under the armor every hero wears their class uniform (UNIFORM: class_sex -> a set marked uni): a slot with no set piece on shows that slot's uniform piece. ---- */
 const ASET={al:{n:'Legendary Archer'},ao:{n:'Ornate Archer',no:['Boots']},hl:{n:'Legendary Healer'},wl:{n:'Legendary Warlock'},nl:{n:'Legendary Necromancer',no:['Shoulders']},bl:{n:'Legendary Barbarian'},bd:{n:'Dark Elite Barbarian'},mbl:{n:'Legendary Barbarian',sex:'m'}}, /* sex: which base body a set is fitted to (female unless marked) */
-  AS_SLOT={helm:['Helmet'],armor:['Chest','Shoulders','Legs'],hands:['Arms_R','Arms_L'],feet:['Boots']},AS_WORD={helm:'Helm',armor:'Armor',hands:'Arm Guards',feet:'Boots'},ASP={};
+  AS_SLOT={helm:['Helmet'],shoulders:['Shoulders'],armor:['Chest'],hands:['Arms_R','Arms_L'],legs:['Legs'],feet:['Boots']},AS_WORD={helm:'Helm',shoulders:'Shoulders',armor:'Chestpiece',hands:'Arm Guards',legs:'Leggings',feet:'Boots'},ASP={},
+  UNIFORM={}; /* e.g. archer_f:'auf' once the uniform files are in (ASET entry gets uni:1 so it never drops as loot) */
 const asPieces=(id,k)=>(AS_SLOT[k]||[]).filter(pc=>!(ASET[id].no||[]).includes(pc)),asHas=(id,k)=>asPieces(id,k).length>0;
 function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{P.val=gl;P.done=1;});ASP[key]=P;}return ASP[key];}
-function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m';for(const k in AS_SLOT){const it=h[k];if(it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx)for(const pc of asPieces(it.as,k))o[it.as+'_'+pc]=1;}return o;}
+function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx];for(const k in AS_SLOT){const it=h[k],id=it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:(u&&ASET[u]&&asHas(u,k)?u:null);if(id)for(const pc of asPieces(id,k))o[id+'_'+pc]=1;}return o;}
 /* keeps the pieces on a body model in step with what the hero wears; store remembers what is on. Returns true while a piece is still loading */
 function asDress(m,h,store){const want=asWant(h),key=Object.keys(want).sort().join(',');if(store.key===key)return false;store.on=store.on||{};
   if(!store.bones){store.bones={};m.traverse(o=>{if(o.isBone)store.bones[o.name.replace(/_\d+$/,'')]=o;if(o.isSkinnedMesh&&!store.host)store.host=o.parent;});}
@@ -6063,7 +6068,7 @@ function asDress(m,h,store){const want=asWant(h),key=Object.keys(want).sort().jo
       for(const o of list){const bs=o.skeleton.bones.map(b=>store.bones[b.name.replace(/_\d+$/,'')]);if(bs.some(b=>!b))continue;o.bind(new THREE.Skeleton(bs,o.skeleton.boneInverses),o.bindMatrix);o.frustumCulled=false;o.castShadow=true;o.material=o.material.clone();o.material.skinning=true;o.parent.remove(o);(store.host||m).add(o);put.push(o);}
       store.on[k]=put;}}
   if(!wait)store.key=key;return wait;}
-function asGive(id){for(const s of id?[id]:Object.keys(ASET))for(const k in AS_SLOT)if(asHas(s,k))addToBag({type:'gear',kind:k,tier:2,grade:2,sockets:[null,null],aff:[],as:s});toast('Armor sets are in your bag.');} /* test helper */
+function asGive(id){for(const s of id?[id]:Object.keys(ASET).filter(s=>!ASET[s].uni))for(const k in AS_SLOT)if(asHas(s,k))addToBag({type:'gear',kind:k,tier:2,grade:2,sockets:[null,null],aff:[],as:s});toast('Armor sets are in your bag.');} /* test helper */
 const ASI={};function asIcon(it){if(it.kind==='hands'){const P=asLoad(it.as+'_Arms_R');if(!P.done)return null;const g0=P.val;
     return studio('as'+it.as+'hands',p=>{g0.scene.updateMatrixWorld(true);g0.scene.traverse(q=>{if(q.isMesh){const mm=new THREE.Mesh(q.geometry,q.material.clone());mm.material.skinning=false;p.add(mm);}});},{rx:0.1,ry:0.6});}
   const k=it.as+'_'+it.kind;if(!ASI[k]){ASI[k]=new Image();ASI[k].src='fx/as/'+k+'.png';}return ASI[k].complete&&ASI[k].naturalWidth?ASI[k]:null;}
