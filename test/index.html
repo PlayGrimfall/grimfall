@@ -842,9 +842,9 @@ function drawMap(c){
 
 // ================= settings =================
 const TP=window.TEXPACK||null,PHOTO_IMGS=[];
-const SET={cam:'behind',shadows:true,glow:true,style:'real',speed:'auto',v:4};
+const SET={cam:'diablo',shadows:true,glow:true,style:'real',speed:'auto',v:5};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('hd3d-settings')||'{}'));}catch(e){}
-if(SET.v!==2&&SET.v!==3){SET.style='real';SET.v=2;}if(SET.v<3){SET.cam='diablo';SET.v=3;}if(SET.v<4){SET.cam='behind';SET.v=4;} // the camera now follows behind the hero's head by default (C still switches)
+if(!(SET.v>=2)){SET.style='real';SET.v=2;}if(SET.v<5){SET.cam='diablo';SET.v=5;try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}} // a fixed camera above and behind the hero by default: same angle all the time, no zooming in when turning (C still switches)
 function saveSet(){try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}}
 
 // ================= sound =================
@@ -3256,6 +3256,7 @@ function bossThink(e,dist){
   const summon=(types,txt)=>{floatText(e.x,3.9,e.z,txt,'#ffd39a',20);voPlay(voText(txt));for(const s of [-1,1])spawnEnemy(types[ri(0,types.length-1)],...mzRoomClamp(e.x+s*2.5,e.z+s*2));};
   if(e.type==='warden'&&e.sp%520===0&&n<7)summon(['goblin'],'Guards! Guards!');
   if(e.type==='boneKing'&&e.sp%560===0&&n<7)summon(['skeleton'],'Rise, my bones!');
+  if(e.type==='lich'&&!e.said&&Math.hypot(H.x-e.x,H.z-e.z)<12){e.said=1;floatText(e.x,3.9,e.z,'Serve me!','#ffd39a',20);voPlay(voText('Serve me!'));} /* she speaks the first time you come near (within 12 m), not only when she summons */
   if(e.type==='lich'&&e.sp%520===0&&n<7)summon(['skeleton','imp'],'Serve me!');
   if(e.type==='frostWraith'&&e.sp%540===0&&n<7)summon(['skeleton'],'Rise, frozen ones!');
   if(e.type==='moltenGiant'&&e.sp%600===0&&n<7)summon(['imp'],'Burn!');
@@ -6024,7 +6025,10 @@ const wxM=h=>wxOf(h&&h.weapon),wxO=h=>wxOf(h&&h.off),wxDual=h=>!!(wxM(h)&&wxO(h)
 function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tier:1,grade:1,sockets:[null,null],aff:[],wx:id});toast('All 12 studio weapons are in your bag.');} /* test helper */
 /* each frame: the weapon sits in the closed fist, measured from the finger bones (grip line from index to pinky knuckle, palm side), blade out of the thumb side.
    In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
-function wxPose(R,h,dt){const want={R:wxM(h),L:wxO(h)};
+/* the regular class weapons have no model on the base bodies: draw a studio weapon that matches (looks only – the weapon still works as before). No staff or bow model yet */
+const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null]};
+function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;}
+function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'L')};
   for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
     if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
   if(!R.wxB){const B={};R.model.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});R.wxB=B;}
