@@ -1605,6 +1605,7 @@ function walkClip(W,on){for(const m of Object.values(W.b.own||{})){m.clippingPla
   const oc=OCC.find(q=>q.obj===W.t.g);if(oc){if(on){oc._nf=oc.nofade;oc.nofade=true;}else oc.nofade=oc._nf;}}
 function walkIn(){const town=S.level==='town'&&bldState==='ready'&&H;let cur=null;
   if(town)for(const id in WALK.map){const w=WALK.map[id].b.wb;if(H.x>w.min.x+0.25&&H.x<w.max.x-0.25&&H.z>w.min.z+0.25&&H.z<w.max.z-0.25){cur=WALK.map[id];break;}}
+  if(cur&&cur.id==='home'&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;goHouse('home');return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
   if(cur!==WALK.cur){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=cur;if(cur)walkClip(cur,true);}
   if(cur){const n=new THREE.Vector3(H.x-camera.position.x,0,H.z-camera.position.z);if(n.lengthSq()<1e-6)n.set(0,0,-1);n.normalize();const p=new THREE.Vector3(H.x,0,H.z).addScaledVector(n,-1.1);WALK.pz.normal.copy(n);WALK.pz.constant=-n.dot(p);WALK.py.constant=cur.ceil;}
   sayTick();if(S.level==='town')shutTick();
