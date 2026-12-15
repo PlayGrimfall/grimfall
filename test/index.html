@@ -3045,7 +3045,7 @@ function autoAim(range,props){
 function heroAttack(){
   const d=HEROES[H.cls];if(S.level==='dungeon')autoAim(d.shot||H.cls==='healer'?11:4.5,d.shot||H.cls==='healer'?7:2.6);
   if(H.cls==='archer')H.melee=S.level==='dungeon'&&enemyNear(d.range*U+0.45);
-  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;if(wxM(H)){if(wxDual(H))H.atkCD=Math.max(4,Math.round(H.atkCD/1.5));H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;} /* every swing is numbered, so the body plays it even when a frame is skipped */sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
+  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;if(wxM(H)){if(wxDual(H))H.atkCD=Math.max(4,Math.round(H.atkCD/1.5));H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;}else if(wxLook(H,'R')){H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;} /* every swing is numbered, so the body plays it even when a frame is skipped */sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
 }
 function enemyNear(r){return S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-H.x,e.z-H.z)<r+eRad(e));}
 function heroStrike(){
@@ -5829,7 +5829,7 @@ function poseReal(R,h,blink){
   else if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
-  else if(R.wx&&wxM(h)&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h),dl=wxDual(h),n=wm.t==='rep'||(dl&&h.wxHand&&wxO(h).t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
+  else if(R.wx&&(wxM(h)||wxLook(h,'R'))&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h)||wxLook(h,'R'),wo=wxO(h)||wxLook(h,'L'),dl=!!wo,n=wm.t==='rep'||(dl&&h.wxHand&&wo.t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
@@ -6034,12 +6034,21 @@ function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'
     if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
   if(!R.wxB){const B={};R.model.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});R.wxB=B;}
   const relaxed=/^(idle|walk|run|ownRun|strafeL|strafeR|jump)$/.test(R.cur||'');R.wxW=Math.max(0,Math.min(1,(R.wxW||0)+(relaxed?1:-1)*dt*6));
+  /* weapons on the back when not fighting: always in town and indoors; in the dungeon after 4 s with no attack and no enemy within 9 m. Drawn the moment you attack or a fight comes close */
+  {const now=performance.now();if(!relaxed)R.lastFight=now;const near=S.level==='dungeon'&&S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-h.x,e.z-h.z)<9);if(near)R.lastFight=now;
+   const sheath=S.level!=='dungeon'||(now-(R.lastFight||0)>4000);R.shW=Math.max(0,Math.min(1,(R.shW==null?1:R.shW)+(sheath?dt*3:-dt*10)));}
   const T=THREE,f=new T.Vector3(Math.sin(R.yaw),0,Math.cos(R.yaw)),B=R.wxB,V=b=>b.getWorldPosition(new T.Vector3());R.root.updateMatrixWorld(true);
   const rq=R.root.getWorldQuaternion(new T.Quaternion()).invert(),rs=R.root.getWorldScale(new T.Vector3()).x;
   for(const [sd,side] of [['R','Right'],['L','Left']]){const slot=R.wx[sd];if(!slot||!slot.obj)continue;const w=WX[slot.id],hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];if(!hb||!i1b||!p1b){slot.obj.visible=false;continue;}
     const [q,ctr,x,y]=wxFit(B,side,w);
     if(R.wxW>0){const cur=w.t==='rep'?x.clone():y.clone().negate(),tgt=f.clone().multiplyScalar(0.45).add(new T.Vector3(0,-0.89,0)).normalize(),dq=new T.Quaternion().setFromUnitVectors(cur,tgt);q.premultiply(new T.Quaternion().slerp(dq,R.wxW));}
-    const gl=w.t==='rep'?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q));
+    const gl=w.t==='rep'?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.clone().multiplyScalar(w.len).applyQuaternion(q));
+    if(R.shW>0&&B.Spine2){const s=sd==='R'?1:-1,two=!!(R.wx.R&&R.wx.R.obj&&R.wx.L&&R.wx.L.obj),up=new T.Vector3(0,1,0),rt=new T.Vector3().crossVectors(up,f).negate(),   /* rt: the hero's right */
+        G=V(B.Spine2).addScaledVector(f,-0.2).addScaledVector(up,0.14).addScaledVector(rt,s*(two?0.18:0.12)),   /* the top end of the weapon sits just above that shoulder */
+        dn=up.clone().negate().addScaledVector(rt,-s*(two?0.55:0.45)).normalize(),Z=f.clone().negate(),X=new T.Vector3().crossVectors(dn,Z).normalize(),Zb=new T.Vector3().crossVectors(X,dn),
+        qb=new T.Quaternion().setFromRotationMatrix(w.t==='rep'?new T.Matrix4().makeBasis(dn,Zb.clone().negate(),X):new T.Matrix4().makeBasis(X,dn,Zb)),
+        pb=G.clone();   /* the weapon's own end (pommel, or an axe's head) at the top, the rest hangs down the back */
+      q.slerp(qb,R.shW);pos.lerp(pb,R.shW);}
     slot.obj.visible=true;slot.obj.quaternion.copy(rq).multiply(q);slot.obj.position.copy(R.root.worldToLocal(pos));slot.obj.scale.setScalar(w.len/rs);}
   if(wxBuffOn(h)&&Math.random()<0.4)addPart({x:h.x+rnd(-.35,.35),y:h.y+rnd(.4,1.6),z:h.z+rnd(-.35,.35),vy:rnd(.01,.03),g:0,life:18,size:.05,color:'#ffd27a',kind:'star'});} /* Overcharge glow */
 /* where the weapon sits in a hand: returns its turn, the grip point, and its long (y) and guard (x) directions, all in world space */
