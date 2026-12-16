@@ -2019,16 +2019,16 @@ function genMazeTry(fi,force){
     const ox=1+mx*CS,oz=1+mz*CS,top=kind==='piece'?5:2,x0=ox+2+ri(0,CS-4-w),z0=oz+top+ri(0,Math.max(0,CS-2-top-d));
     const r={i:rooms.length,mx,mz,kind,x0,z0,x1:x0+w-1,z1:z0+d-1,doors:[],state:kind==='start'||kind==='closet'?'clear':'idle',key:null,foes:[]};rooms.push(r);cellRoom[k]=r;
     for(let z=r.z0;z<=r.z1;z++)for(let x=r.x0;x<=r.x1;x++){t[I(x,z)]=1;rid[I(x,z)]=r.i;}}
-  const doors=[],cells=[],carve=(x,z)=>{if(rid[I(x,z)]<0)t[I(x,z)]=1;};
+  const doors=[],cells=[],carve=(x,z)=>{if(rid[I(x,z)]<0)t[I(x,z)]=1;},CW=3,cz=(x,z)=>{for(let k=0;k<CW;k++)carve(x,z+k);},cx=(x,z)=>{for(let k=0;k<CW;k++)carve(x+k,z);}; /* hallways are CW tiles wide (6 m); the doorways into rooms stay 2 tiles */
   const addDoor=(r,tx,tz,axis,inPos)=>{const d={i:doors.length,room:r.i,tx,tz,axis,inPos,lock:null,open:false,anim:0,bar:false,barA:0};doors.push(d);r.doors.push(d.i);return d;};
   for(const [a0,b0] of edges){let A=cellRoom[K(...a0)],B=cellRoom[K(...b0)];
     if(a0[1]===b0[1]){if(A.mx>B.mx)[A,B]=[B,A];
       const xa=A.x1+1,xb=B.x0-1,za=ri(A.z0,A.z1-1),zb=ri(B.z0,B.z1-1),xm=ri(xa+1,xb-2);
-      for(let x=xa;x<=xm+1;x++){carve(x,za);carve(x,za+1);}for(let z=Math.min(za,zb);z<=Math.max(za,zb)+1;z++){carve(xm,z);carve(xm+1,z);}for(let x=xm;x<=xb;x++){carve(x,zb);carve(x,zb+1);}
+      for(let x=xa;x<=xm+CW-1;x++)cz(x,za);for(let z=Math.min(za,zb);z<=Math.max(za,zb)+CW-1;z++)cx(xm,z);for(let x=xm;x<=xb;x++)cz(x,zb);
       addDoor(A,xa,za,'x',false);addDoor(B,xb,zb,'x',true);}
     else{if(A.mz>B.mz)[A,B]=[B,A];
       const za=A.z1+1,zb=B.z0-1,xa=ri(A.x0,A.x1-1),xb=ri(B.x0,B.x1-1),zm=ri(za+1,zb-2);
-      for(let z=za;z<=zm+1;z++){carve(xa,z);carve(xa+1,z);}for(let x=Math.min(xa,xb);x<=Math.max(xa,xb)+1;x++){carve(x,zm);carve(x,zm+1);}for(let z=zm;z<=zb;z++){carve(xb,z);carve(xb+1,z);}
+      for(let z=za;z<=zm+CW-1;z++)cx(xa,z);for(let x=Math.min(xa,xb);x<=Math.max(xa,xb)+CW-1;x++)cz(x,zm);for(let z=zm;z<=zb;z++)cx(xb,z);
       addDoor(A,xa,za,'z',false);addDoor(B,xb,zb,'z',true);}}
   const P=rooms.find(r=>r.kind==='piece');
   if(FLOORS[fi].cells){const kinds=['burst','locked','decor'].sort(()=>Math.random()-0.5);
