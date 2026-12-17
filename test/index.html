@@ -6078,8 +6078,14 @@ const ASET={al:{n:'Legendary Archer'},ao:{n:'Ornate Archer',no:['Boots']},hl:{n:
   AS_SLOT={helm:['Helmet'],shoulders:['Shoulders'],armor:['Chest'],hands:['Arms_R','Arms_L'],legs:['Legs'],feet:['Boots']},AS_WORD={helm:'Helm',shoulders:'Shoulders',armor:'Chestpiece',hands:'Arm Guards',legs:'Leggings',feet:'Boots'},ASP={},
   UNIFORM={barbarian_m:'mbs'}; /* e.g. archer_f:'auf' once the uniform files are in (ASET entry gets uni:1 so it never drops as loot) */
 const asPieces=(id,k)=>(AS_SLOT[k]||[]).filter(pc=>!(ASET[id].no||[]).includes(pc)),asHas=(id,k)=>asPieces(id,k).length>0;
-function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{P.val=gl;P.done=1;});ASP[key]=P;}return ASP[key];}
-function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx];for(const k in AS_SLOT){const it=h[k],id=it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:(u&&ASET[u]&&asHas(u,k)?u:null);if(id)for(const pc of asPieces(id,k))o[id+'_'+pc]=1;}return o;}
+function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{const S0=ASET[key.split('_')[0]];if(S0&&!S0.clothes&&!S0.uni)asPuff(gl.scene,0.015);P.val=gl;P.done=1;});ASP[key]=P;}return ASP[key];}
+/* armor sits over the clothes: push every armor piece out 1.5 cm along its surface, once, when it loads (the clones share this geometry) */
+function asPuff(sc,d){sc.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.userData.puffed)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;if(!N)return;
+  for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*d,P.getY(i)+N.getY(i)*d,P.getZ(i)+N.getZ(i)*d);P.needsUpdate=true;g.computeBoundingSphere();g.userData.puffed=1;});}
+function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx],cl=!!(u&&ASET[u]&&ASET[u].clothes);
+  for(const k in AS_SLOT){const it=h[k],arm=it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:null,uni=u&&ASET[u]&&asHas(u,k)?u:null;
+    /* clothes (a set marked clothes) are always worn and armor goes on top; an older uniform set is swapped out where armor is worn */
+    for(const id of cl?[uni,arm]:[arm||uni])if(id)for(const pc of asPieces(id,k))o[id+'_'+pc]=1;}return o;}
 /* keeps the pieces on a body model in step with what the hero wears; store remembers what is on. Returns true while a piece is still loading */
 function asDress(m,h,store){const want=asWant(h),key=Object.keys(want).sort().join(',');if(store.key===key)return false;store.on=store.on||{};
   if(!store.bones){store.bones={};m.traverse(o=>{if(o.isBone)store.bones[o.name.replace(/_\d+$/,'')]=o;if(o.isSkinnedMesh&&!store.host)store.host=o.parent;});}
