@@ -334,7 +334,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
       <span><kbd>B</kbd> bag <kbd>H</kbd> hero <kbd>1</kbd> <kbd>2</kbd> potions <kbd>M</kbd> map <kbd>T</kbd> town</span>
       <span><kbd>Q</kbd> <kbd>E</kbd> or drag to turn camera · <kbd>C</kbd> switch camera</span>
       <span>Online: <kbd>Enter</kbd> chat · <kbd>V</kbd> mute mic</span>
-      <span>Shortcuts: <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> jump to a floor · <kbd>Shift</kbd>+<kbd>B</kbd> skip to boss · <kbd>Shift</kbd>+<kbd>0</kbd> town · <kbd>Shift</kbd>+<kbd>F</kbd> victory party · <kbd>Shift</kbd>+<kbd>Y</kbd> Lich Queen falls</span>
+      <span>Shortcuts: <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>9</kbd> jump to a floor · <kbd>Alt</kbd>+<kbd>B</kbd> skip to boss · <kbd>Alt</kbd>+<kbd>0</kbd> town · <kbd>Alt</kbd>+<kbd>F</kbd> victory party · <kbd>Alt</kbd>+<kbd>Y</kbd> Lich Queen falls</span>
     </div>
     <div class="tools">
       <button class="tbtn" id="bBag" type="button">Bag</button>
@@ -2783,7 +2783,7 @@ function floorReach(){if(!INV.fcl){INV.fcl={};const old=['castle','crypt','funga
 /* the Spider Nest slots in between the Bone King and the Lich Queen: anyone who already won keeps the Crest and the royals; anyone past the King finds the woods path open */
 function nestMig(){const f=INV.fcl;if(!f)return;if(f.sanctum&&!f.nest){f.nest=1;INV.crest=1;INV.royals=1;INV.nestFound=1;}if(f.throne&&!INV.nestFound)INV.nestFound=1;}
 const royalsHome=()=>won()||!!INV.royals;
-// ---- test page only: jump straight to any floor's boss (Shift+1 to Shift+9, Shift+0 for 10, or the Bosses panel) ----
+// ---- test page only: jump straight to any floor's boss (Alt+1 to Alt+9, Alt+0 for 10, or the Bosses panel) ----
 const TESTPG=/\/test\//.test(location.pathname);
 // shortcut: clear the way and stand at the boss door
 function skipBoss(){if(!ADMIN||!(S.level==='dungeon'&&MZ&&!S.exitOpen))return;{S.enemies.forEach(en=>{if(en.state!=='dead'){en.state='dead';en.t=0;}});S.queue.length=0;mzRoomDone();
@@ -2810,18 +2810,18 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){if(S.state==='play')openSettings();else if(S.state==='settings')closeSettings();}
   if(e.code==='KeyC'&&S.state==='play')toggleCam();
   if(e.code==='KeyH'&&!(e.target&&e.target.tagName==='INPUT')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='hero'))){if(S.state==='play')openHero();else closeDlg();}
-  if((e.code==='KeyB'&&!e.shiftKey||e.code==='Tab')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='inv'))){e.preventDefault();if(S.state==='play')openInv();else closeDlg();}
+  if((e.code==='KeyB'&&!e.altKey||e.code==='Tab')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='inv'))){e.preventDefault();if(S.state==='play')openInv();else closeDlg();}
   if(e.code==='Escape'&&S.state==='dialog'&&dlgClosable)closeDlg();
   if(e.target&&e.target.tagName==='INPUT')return;
   /* testing shortcuts: only on the test page or for admins (the owner), never for regular players */
   const DEVK=ADMIN; /* only the owner's admin account, on the test page too */
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyS'){devBoss(flIdx('nest'));toast('Shortcut: the Spider Queen');return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyQ'){devBoss(flIdx('sanctum'));toast('Shortcut: the Lich Queen');return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyF'){partyNow(!INV.cleared);return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyY'){lqPreview();return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&/^Digit[0-9]$/.test(e.code)&&+e.code.slice(5)<=FLOORS.length){const n=+e.code.slice(5);if(n===0)goTown();else{goDungeon(n-1);toast('Shortcut: Floor '+n+' · '+FLOORS[n-1].name+' (Shift+B jumps to the boss)');}return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyB'){skipBoss();return;}
-  if(S.state==='play'&&!e.shiftKey&&(e.code==='Digit1'||e.code==='Digit2'))drinkPotion(e.code==='Digit1'?'hp':'mp');
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyS'){devBoss(flIdx('nest'));toast('Shortcut: the Spider Queen');return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyQ'){devBoss(flIdx('sanctum'));toast('Shortcut: the Lich Queen');return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyF'){partyNow(!INV.cleared);return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyY'){lqPreview();return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&/^Digit[0-9]$/.test(e.code)&&+e.code.slice(5)<=FLOORS.length){const n=+e.code.slice(5);if(n===0)goTown();else{goDungeon(n-1);toast('Shortcut: Floor '+n+' · '+FLOORS[n-1].name+' (Alt+B jumps to the boss)');}return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyB'){skipBoss();return;}
+  if(S.state==='play'&&!e.altKey&&(e.code==='Digit1'||e.code==='Digit2'))drinkPotion(e.code==='Digit1'?'hp':'mp');
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit3'){if(!INV.mealSel)nextMeal(true);eatMeal(INV.mealSel);}
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit4')nextMeal();
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit5'){if(!INV.scrSel)nextScroll(true);if(!readScroll(INV.scrSel)&&!INV.scrSel)toast('No scrolls. Find them in the dungeon or buy them at the magic shop.');}
