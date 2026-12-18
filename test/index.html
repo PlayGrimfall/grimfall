@@ -1608,7 +1608,7 @@ function walkClip(W,on){for(const m of Object.values(W.b.own||{})){m.clippingPla
   const oc=OCC.find(q=>q.obj===W.t.g);if(oc){if(on){oc._nf=oc.nofade;oc.nofade=true;}else oc.nofade=oc._nf;}}
 function walkIn(){const town=S.level==='town'&&bldState==='ready'&&H;let cur=null;
   if(town)for(const id in WALK.map){const w=WALK.map[id].b.wb;if(H.x>w.min.x+0.25&&H.x<w.max.x-0.25&&H.z>w.min.z+0.25&&H.z<w.max.z-0.25){cur=WALK.map[id];break;}}
-  if(cur&&houseGroups[cur.id]&&shopOpen(cur.id)&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;goHouse(cur.id);return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
+  if(cur&&houseGroups[cur.id]&&shopOpen(cur.id)&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;doorHold();goHouse(cur.id);return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
   if(cur!==WALK.cur){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=cur;if(cur)walkClip(cur,true);}
   if(cur){const n=new THREE.Vector3(H.x-camera.position.x,0,H.z-camera.position.z);if(n.lengthSq()<1e-6)n.set(0,0,-1);n.normalize();const p=new THREE.Vector3(H.x,0,H.z).addScaledVector(n,-1.1);WALK.pz.normal.copy(n);WALK.pz.constant=-n.dot(p);WALK.py.constant=cur.ceil;}
   sayTick();if(S.level==='town')shutTick();
@@ -2844,6 +2844,7 @@ function readInput(){
     if(Math.abs(ax)>0.35)r.mx=sgn(ax);if(Math.abs(ay)>0.35)r.my=sgn(ay);r.attack=r.attack||b(2);r.jump=r.jump||b(0);r.sp1=r.sp1||b(1);r.sp2=r.sp2||b(3);r.run=r.run||b(10);
     const rx=gp.axes[2]||0;if(Math.abs(rx)>0.3)r.rot=rx;if(b(4))r.rot=-1;if(b(5))r.rot=1;}}catch(e){}
   msInput(r);
+  if(DOOR_HOLD){if(r.mx||r.my||r.mv||MS.down){r.mx=0;r.my=0;r.mv=null;}else DOOR_HOLD=false;} /* just came through a door: stand still until the key or stick is let go, so holding 'down' doesn't walk you straight back in */
   const o={mx:r.mx,my:r.my,attack:r.attack,attackP:r.attack&&!prevIn.attack,jump:r.jump&&!prevIn.jump,sp1:r.sp1&&!prevIn.sp1,sp2:r.sp2&&!prevIn.sp2,sp3:r.sp3&&!prevIn.sp3,rot:r.rot,run:r.run,mv:r.mv,face:r.face,sx:r.sx||0,tn:r.tn||0};
   prevIn=r;return o;
 }
@@ -6426,12 +6427,12 @@ function netFrame(){netLinkCheck();if(!NET.on)return;const now=performance.now()
 let heroLight=null;
 function doorWalk(){if(!H||S.state!=='play'||INTRO||H.onShip)return;const D=doorWalk,mz=H.z-(D.pz===undefined?H.z:D.pz);D.pz=H.z; /* walk through any building door, in or out: no key press needed */
   const lv=S.level+'|'+(S.house||'');if(D.lv!==lv){D.lv=lv;D.arm=false;D.t0=performance.now();return;} /* just arrived: step away from the door first, so you don't bounce straight back */
-  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9||performance.now()-D.t0>1200)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
+  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9||performance.now()-D.t0>1200)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);doorHold();goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
   if(S.level!=='town')return;let near=null,dm=9;
   for(const d of DOORS)if(SHOP_IDS.includes(d.id)&&!walkable(d.id)){const k=Math.hypot(H.x-d.x,H.z-d.z);if(k<dm){dm=k;near={id:d.id,in:-1};}}
   for(const hd of HOUSES)if(!hd.shop&&!walkable(hd.id)){const k=Math.hypot(H.x-hd.x,H.z-12.5);if(k<dm){dm=k;near={id:hd.id,in:1};}}
-  if(dm>2.2)D.arm=true;if(D.arm&&near&&dm<DOOR_IN&&mz*near.in>0.0005){D.arm=false;if(SHOP_IDS.includes(near.id)&&!shopOpen(near.id))shutMsg(near.id);else goHouse(near.id);}}
-let DOOR_IN=0.9;
+  if(dm>2.2)D.arm=true;if(D.arm&&near&&dm<DOOR_IN&&mz*near.in>0.0005){D.arm=false;if(SHOP_IDS.includes(near.id)&&!shopOpen(near.id))shutMsg(near.id);else{doorHold();goHouse(near.id);}}}
+let DOOR_IN=0.9,DOOR_HOLD=false;function doorHold(){DOOR_HOLD=true;MS.tx=null;MS.foe=null;}
 function render3D(){
   const lv=S.level, emis=lv==='town'?0.55:0.5;
   netFrame();townUpgrade();gateGuards();walkIn();doorsTick();doorWalk();if(bldState==='ready'&&TOWN_GRP)townDoors();
