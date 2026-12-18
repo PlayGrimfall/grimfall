@@ -1133,9 +1133,12 @@ const M={
 };
 if(TP){const sw=(k,key,rx,ry,o)=>{const m=photoMat(key,rx,ry,o);if(m)M[k]=m;};
   sw('stone','castle',1,1);sw('slab','dfloor',1,1);sw('brick','castle',1,1);sw('wood','planks',1,1,{roughness:0.7});sw('plaster','hwall',3,1.4);sw('timber','hwall',2.5,1.6);
-  const cb=photoTex('cobble_d',1,1);if(cb){TX.cobble=cb;TX.cobbleN=photoTex('cobble_n',1,1,false);}}
+  const cb=photoTex('cobble_d',1,1);if(cb){TX.cobble=cb;TX.cobbleN=photoTex('cobble_n',1,1,false);}TX.dfloor=photoTex('dfloor',1,1);}
+/* stone floor for inside every building (was wooden planks): the dungeon's stone slabs */
+var STONE_M=3,STONE_TINT=0xcfc6bc; /* metres per stone picture, and a slightly warm tint for indoors */
+function stoneFloor(rx,ry){const b=TX.dfloor||TX.cobble;if(!b)return null;const t=b.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;}
 /* the user's dark worn plank floor for every room, with its own bumps and shine maps */
-let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;const TL=new THREE.TextureLoader(),ld=(u,s)=>{const t=TL.load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=4;if(s)t.encoding=THREE.sRGBEncoding;return t;};
+let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;{const st=stoneFloor(12.8/STONE_M,9.8/STONE_M);if(st)return FLOOR_MAT=new THREE.MeshStandardMaterial({map:st,color:STONE_TINT,roughness:0.9,metalness:0});}const TL=new THREE.TextureLoader(),ld=(u,s)=>{const t=TL.load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=4;if(s)t.encoding=THREE.sRGBEncoding;return t;};
   return FLOOR_MAT=new THREE.MeshStandardMaterial({map:ld('fx/floor_dark.jpg',1),normalMap:ld('fx/floor_dark_n.jpg'),roughnessMap:ld('fx/floor_dark_r.jpg'),roughness:1,metalness:0});}
 /* the user's dark stone for the room walls: each wall gets its own copy of the textures so the stones stay the same size on long and short walls */
 let WALL_TX=null;const WALL_MATS={};function wallMat(w,h,tint){const k=w+'x'+h+(tint||'');if(WALL_MATS[k])return WALL_MATS[k];if(!WALL_TX)WALL_TX=new THREE.TextureLoader();
@@ -1598,8 +1601,8 @@ function walkSetup(){renderer.localClippingEnabled=true;
     {let lo=9;for(const [ox,oz] of [[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){const rc=new THREE.Raycaster(new THREE.Vector3(cx+ox,0.3,cz+oz),new THREE.Vector3(0,1,0),0,6);const h=rc.intersectObject(t.g,true).find(x=>x.object.visible);if(h)lo=Math.min(lo,h.point.y);}if(lo<9)W.ceil=Math.max(1.3,Math.min(2.6,lo-0.12));}
     const hd=HOUSES.find(h=>h.id===W.id);if(hd&&hd.npc){const p=walkPos(W,hd.npc.x,hd.npc.z);W.npc=Object.assign({},hd.npc,{x:p.x,z:p.z,fx:0,fz:dz,pause:1,anim:0,rm:NPC_RM[W.id],spr:{mesh:{visible:false}}});}
     WALK.map[W.id]=W;
-    if(TX.plank){const w=b.wb,fw=w.max.x-w.min.x-0.5,fd=w.max.z-w.min.z-0.5,tx=TX.plank.clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(fw/0.45,fd/2.6);
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:tx,color:0xc8b49c,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.035,cz);fl.receiveShadow=true;TOWN_GRP.add(fl);}}}
+    {const w=b.wb,fw=w.max.x-w.min.x-0.5,fd=w.max.z-w.min.z-0.5,tx=stoneFloor(fw/STONE_M,fd/STONE_M);if(tx){
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:tx,color:STONE_TINT,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.035,cz);fl.receiveShadow=true;TOWN_GRP.add(fl);}}}}
 function walkPos(W,x,z){return {x:W.cx+x*W.sx*W.dz,z:W.cz+z*W.sz*W.dz};}
 function walkClip(W,on){for(const m of Object.values(W.b.own||{})){m.clippingPlanes=on?[WALK.py]:null;m.needsUpdate=true;}
   const oc=OCC.find(q=>q.obj===W.t.g);if(oc){if(on){oc._nf=oc.nofade;oc.nofade=true;}else oc.nofade=oc._nf;}}
