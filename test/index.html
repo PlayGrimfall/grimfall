@@ -6421,9 +6421,17 @@ function netFrame(){netLinkCheck();if(!NET.on)return;const now=performance.now()
   netBubbles();
 }
 let heroLight=null;
+function doorWalk(){if(!H||S.state!=='play'||INTRO||H.onShip)return;const D=doorWalk,mz=H.z-(D.pz===undefined?H.z:D.pz);D.pz=H.z; /* walk through any building door, in or out: no key press needed */
+  const lv=S.level+'|'+(S.house||'');if(D.lv!==lv){D.lv=lv;D.arm=false;return;} /* just arrived: step away from the door first, so you don't bounce straight back */
+  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
+  if(S.level!=='town')return;let near=null,dm=9;
+  for(const d of DOORS)if(SHOP_IDS.includes(d.id)&&!walkable(d.id)){const k=Math.hypot(H.x-d.x,H.z-d.z);if(k<dm){dm=k;near={id:d.id,in:-1};}}
+  for(const hd of HOUSES)if(!hd.shop&&!walkable(hd.id)){const k=Math.hypot(H.x-hd.x,H.z-12.5);if(k<dm){dm=k;near={id:hd.id,in:1};}}
+  if(dm>2.2)D.arm=true;if(D.arm&&near&&dm<DOOR_IN&&mz*near.in>0.0005){D.arm=false;if(SHOP_IDS.includes(near.id)&&!shopOpen(near.id))shutMsg(near.id);else goHouse(near.id);}}
+let DOOR_IN=0.9;
 function render3D(){
   const lv=S.level, emis=lv==='town'?0.55:0.5;
-  netFrame();townUpgrade();gateGuards();walkIn();doorsTick();if(bldState==='ready'&&TOWN_GRP)townDoors();
+  netFrame();townUpgrade();gateGuards();walkIn();doorsTick();doorWalk();if(bldState==='ready'&&TOWN_GRP)townDoors();
   // hero
   if(H){
     const h=H,sp=h.spr;h.face=screenFace(h.fx,h.fz,h.face);
