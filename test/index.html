@@ -1608,7 +1608,7 @@ function walkClip(W,on){for(const m of Object.values(W.b.own||{})){m.clippingPla
   const oc=OCC.find(q=>q.obj===W.t.g);if(oc){if(on){oc._nf=oc.nofade;oc.nofade=true;}else oc.nofade=oc._nf;}}
 function walkIn(){const town=S.level==='town'&&bldState==='ready'&&H;let cur=null;
   if(town)for(const id in WALK.map){const w=WALK.map[id].b.wb;if(H.x>w.min.x+0.25&&H.x<w.max.x-0.25&&H.z>w.min.z+0.25&&H.z<w.max.z-0.25){cur=WALK.map[id];break;}}
-  if(cur&&cur.id==='home'&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;goHouse('home');return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
+  if(cur&&houseGroups[cur.id]&&shopOpen(cur.id)&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;goHouse(cur.id);return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
   if(cur!==WALK.cur){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=cur;if(cur)walkClip(cur,true);}
   if(cur){const n=new THREE.Vector3(H.x-camera.position.x,0,H.z-camera.position.z);if(n.lengthSq()<1e-6)n.set(0,0,-1);n.normalize();const p=new THREE.Vector3(H.x,0,H.z).addScaledVector(n,-1.1);WALK.pz.normal.copy(n);WALK.pz.constant=-n.dot(p);WALK.py.constant=cur.ceil;}
   sayTick();if(S.level==='town')shutTick();
@@ -6028,7 +6028,7 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
   {const own=REAL.gltf.animations||[];if(own.some(c=>c.name==='Idle')&&own.some(c=>c.name==='Run')){REAL.clips=REAL.clips.map(c=>{const o=BODY_OWN[c.name]&&own.find(x=>x.name===BODY_OWN[c.name]);if(!o)return c;const n=o.clone();n.name=c.name;return n;});for(const k in WX_CLIPS)if(!REAL.clips.some(c=>c.name===k)){const o=own.find(x=>x.name===WX_CLIPS[k]);if(o){const n=o.clone();n.name=k;REAL.clips.push(n);}}}} /* a base body plays its own everyday moves, and its own sword and pistol moves for the studio weapons */
   return REAL.clips;}
 /* test only (?body=1): every hero uses the new base bodies, with their own everyday moves; other moves come from the shared set */
-const BASE_BODY=/[?&]body=1/.test(location.search),BODY_OWN={idle:'Idle',walk:'Walk',run:'Run',strafeL:'Strafe left',strafeR:'Strafe right',jump:'Jump',hit:'Hit',death:'Death'};
+const BASE_BODY=!/[?&]body=0/.test(location.search), /* test: the new base bodies are on by default (?body=0 for the old class models) */BODY_OWN={idle:'Idle',walk:'Walk',run:'Run',strafeL:'Strafe left',strafeR:'Strafe right',jump:'Jump',hit:'Hit',death:'Death'};
 /* ---- the studio's weapons (test, base bodies): one-handed, held in either hand. Each model was stood upright (handle on top), cut to 1 unit long, and its grip measured: g = grip centre above the middle, in model lengths ---- */
 const WX={sw0:{n:'Crimson Fang',t:'sword',len:0.95,g:0.34},sw1:{n:'Gemguard Blade',t:'sword',len:0.95,g:0.335},sw2:{n:'Rubyhilt Sword',t:'sword',len:0.95,g:0.335},sw3:{n:'Duskiron Sword',t:'sword',len:0.95,g:0.355},
   sw4:{n:'Knight\'s Edge',t:'sword',len:0.95,g:0.335},sw5:{n:'Redwrap Sword',t:'sword',len:0.95,g:0.345},axe4:{n:'Four-Bladed Axe',t:'axe',len:0.8,g:0.27},ax1:{n:'Bloodied Axe',t:'axe',len:0.75,g:0.27},
@@ -6425,8 +6425,8 @@ function netFrame(){netLinkCheck();if(!NET.on)return;const now=performance.now()
 }
 let heroLight=null;
 function doorWalk(){if(!H||S.state!=='play'||INTRO||H.onShip)return;const D=doorWalk,mz=H.z-(D.pz===undefined?H.z:D.pz);D.pz=H.z; /* walk through any building door, in or out: no key press needed */
-  const lv=S.level+'|'+(S.house||'');if(D.lv!==lv){D.lv=lv;D.arm=false;return;} /* just arrived: step away from the door first, so you don't bounce straight back */
-  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
+  const lv=S.level+'|'+(S.house||'');if(D.lv!==lv){D.lv=lv;D.arm=false;D.t0=performance.now();return;} /* just arrived: step away from the door first, so you don't bounce straight back */
+  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9||performance.now()-D.t0>1200)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
   if(S.level!=='town')return;let near=null,dm=9;
   for(const d of DOORS)if(SHOP_IDS.includes(d.id)&&!walkable(d.id)){const k=Math.hypot(H.x-d.x,H.z-d.z);if(k<dm){dm=k;near={id:d.id,in:-1};}}
   for(const hd of HOUSES)if(!hd.shop&&!walkable(hd.id)){const k=Math.hypot(H.x-hd.x,H.z-12.5);if(k<dm){dm=k;near={id:hd.id,in:1};}}
