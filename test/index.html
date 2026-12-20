@@ -4652,8 +4652,8 @@ function relicSpawn(fi){if(!MZ)return;MZ.relic=null;jobState();const j=JOBS.find
 function takeRelic(){const R=MZ&&MZ.relic;if(!R||R.got)return;R.got=true;jobState().relics[R.j.id]=1;R.g.visible=false;sfx('chest');sparks(R.x,1.4,R.z,18);floatText(R.x,2.4,R.z,'You found '+R.j.name+'!','#ffd35c',20);save();
   toast(`You have ${R.j.name}. It is not for sale: bring it to the gate captain.`);}
 function guardGift(){if(GATE.cap){if(INV.gift)jobTalk();else capTalk();return;}openDlg(`<h1 class="logo sm"><small>Captain Jordan</small>We need your help</h1><p class="tag">So Sister Rowan sent you. Good. We are being overrun, stranger. The castle is crawling with the Lich Queen's undead, and every night more of them pour out. There are too few of us left to hold this gate.</p><p class="tag">You look like you can fight. Take this armor. It is plain, but it is better than going down there in rags.</p><div class="row"><button class="btn" type="button" data-act="take">Take the armor</button></div>`,'gift',a=>{if(a!=='take')return;closeDlg();giveStarter();},false);}
-function giveStarter(){const g=k=>({type:'gear',kind:k,tier:0,grade:0,sockets:[null],aff:[]});for(const k of ['helm','hands','feet'])if(!H[k])H[k]=g(k);if(!H.armor||H.armor.tier<1)H.armor=Object.assign(g('armor'),{tier:1});
-  INV.gift=1;recalc(H);save();sfx('go');sparks(H.x,1.4,H.z,14);toast('You put on the guard\'s armor: helmet, chest, gloves and boots. Press H to see your gear.');}
+function giveStarter(){const sa=STARTER_AS[H.cls+'_'+(H.sex==='f'?'f':'m')],g=k=>Object.assign({type:'gear',kind:k,tier:0,grade:0,sockets:[null],aff:[]},sa&&asHas(sa,k)?{as:sa}:{});for(const k of ['helm','shoulders','hands','legs','feet'])if(!H[k])H[k]=g(k); /* the full Battle-worn suit for your class */if(!H.armor||H.armor.tier<1)H.armor=Object.assign(g('armor'),{tier:1});
+  INV.gift=1;recalc(H);save();sfx('go');sparks(H.x,1.4,H.z,14);toast('You put on the guard\'s battle-worn armor: helmet, shoulders, chest, bracers, legs and boots. Press H to see your gear.');}
 function openPlace(id){
   if(id==='gate')return INV.gift?showGate():guardGift();
   if(id==='harbor')return showMap();
@@ -6089,8 +6089,8 @@ function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{
 /* armor sits over the clothes: push every armor piece out 1.5 cm along its surface, once, when it loads (the clones share this geometry) */
 function asPuff(sc,d){sc.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.userData.puffed)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;if(!N)return;
   for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*d,P.getY(i)+N.getY(i)*d,P.getZ(i)+N.getZ(i)*d);P.needsUpdate=true;g.computeBoundingSphere();g.userData.puffed=1;});}
-/* armor with no 3D set of its own (Captain Jordan's gift, older loot, or a piece made for the other body) shows the class's Standard set */
-const STARTER_AS={barbarian_m:'mbs',archer_m:'mas',necromancer_m:'mns',healer_m:'mhs',barbarian_f:'bd',archer_f:'ao',necromancer_f:'ns',healer_f:'hs'};
+/* armor with no 3D set of its own (older loot, or a piece made for the other body) shows the class's free suit */
+const STARTER_AS={barbarian_m:'mbs',archer_m:'mab',necromancer_m:'mnb',healer_m:'mhb',barbarian_f:'bd',archer_f:'ao',necromancer_f:'nb',healer_f:'hb'}; /* Captain Jordan's free suit: the class's Battle-worn set (barbarians and the archer woman: their plainest set until a Battle-worn one is made) */
 function starterAs(cls,sx,k){const id=STARTER_AS[cls+'_'+sx];return id&&ASET[id]&&asHas(id,k)?id:null;}
 function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx],cl=!!(u&&ASET[u]&&ASET[u].clothes);
   for(const k in AS_SLOT){const it=h[k],arm=it&&!it.none?(it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:starterAs(h.cls,sx,k)):null,uni=u&&ASET[u]&&asHas(u,k)?u:null;
