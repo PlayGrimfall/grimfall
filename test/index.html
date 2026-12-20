@@ -6033,7 +6033,7 @@ const BASE_BODY=!/[?&]body=0/.test(location.search), /* test: the new base bodie
 /* ---- the studio's weapons (test, base bodies): one-handed, held in either hand. Each model was stood upright (handle on top), cut to 1 unit long, and its grip measured: g = grip centre above the middle, in model lengths ---- */
 const WX={sw0:{n:'Crimson Fang',t:'sword',len:0.95,g:0.34},sw1:{n:'Gemguard Blade',t:'sword',len:0.95,g:0.335},sw2:{n:'Rubyhilt Sword',t:'sword',len:0.95,g:0.335},sw3:{n:'Duskiron Sword',t:'sword',len:0.95,g:0.355},
   sw4:{n:'Knight\'s Edge',t:'sword',len:0.95,g:0.335},sw5:{n:'Redwrap Sword',t:'sword',len:0.95,g:0.345},axe4:{n:'Four-Bladed Axe',t:'axe',len:0.8,g:0.27},ax1:{n:'Bloodied Axe',t:'axe',len:0.75,g:0.27},
-  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]},scep:{n:'Sunlantern Scepter',t:'mace',len:0.85,g:0.33}},
+  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]},scep:{n:'Sunlantern Scepter',t:'mace',len:0.85,g:0.33},staff1:{n:'Skull Staff',t:'mace',len:1.2,g:0.15}},
   WX_IDS=Object.keys(WX),WX_CLIPS={wxSlash:'Sword slash',wxCombo:'Sword combo',wxChop:'Heavy chop',wxSpin:'Spin slash',wxPistol:'Pistol shoot'},WXG={},WXP={};
 function wxModel(id){return WXP[id]||(WXP[id]=loadModelData('wx_'+id).then(gl=>{const g=new THREE.Group();gl.scene.updateMatrixWorld(true);gl.scene.traverse(q=>{if(q.isMesh){const m=new THREE.Mesh(q.geometry.clone().applyMatrix4(q.matrixWorld),q.material);m.castShadow=true;m.frustumCulled=false;g.add(m);}});WXG[id]=g;return g;}));} /* the file's upright turn is baked into the mesh */
 function wxOf(it){return it&&!it.none&&it.wx&&WX[it.wx]?Object.assign({id:it.wx},WX[it.wx]):null;}
@@ -6042,7 +6042,7 @@ function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tie
 /* each frame: the weapon sits in the closed fist, measured from the finger bones (grip line from index to pinky knuckle, palm side), blade out of the thumb side.
    In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
 /* the regular class weapons have no model on the base bodies: draw a studio weapon that matches (looks only – the weapon still works as before). No staff or bow model yet */
-const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null]};
+const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null],necromancer:['staff1',null]};
 function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;}
 function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'L')};
   for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
