@@ -6089,8 +6089,11 @@ function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{
 /* armor sits over the clothes: push every armor piece out 1.5 cm along its surface, once, when it loads (the clones share this geometry) */
 function asPuff(sc,d){sc.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.userData.puffed)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;if(!N)return;
   for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*d,P.getY(i)+N.getY(i)*d,P.getZ(i)+N.getZ(i)*d);P.needsUpdate=true;g.computeBoundingSphere();g.userData.puffed=1;});}
+/* armor with no 3D set of its own (Captain Jordan's gift, older loot, or a piece made for the other body) shows the class's Standard set */
+const STARTER_AS={barbarian_m:'mbs',archer_m:'mas',necromancer_m:'mns',healer_m:'mhs',barbarian_f:'bd',archer_f:'ao',necromancer_f:'ns',healer_f:'hs'};
+function starterAs(cls,sx,k){const id=STARTER_AS[cls+'_'+sx];return id&&ASET[id]&&asHas(id,k)?id:null;}
 function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx],cl=!!(u&&ASET[u]&&ASET[u].clothes);
-  for(const k in AS_SLOT){const it=h[k],arm=it&&!it.none&&it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:null,uni=u&&ASET[u]&&asHas(u,k)?u:null;
+  for(const k in AS_SLOT){const it=h[k],arm=it&&!it.none?(it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:starterAs(h.cls,sx,k)):null,uni=u&&ASET[u]&&asHas(u,k)?u:null;
     /* clothes (a set marked clothes) are always worn and armor goes on top; an older uniform set is swapped out where armor is worn */
     for(const id of cl?[uni,arm]:[arm||uni])if(id)for(const pc of asPieces(id,k))o[id+'_'+pc]=1;}return o;}
 /* keeps the pieces on a body model in step with what the hero wears; store remembers what is on. Returns true while a piece is still loading */
