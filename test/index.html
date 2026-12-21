@@ -6043,7 +6043,7 @@ function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tie
    In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
 /* the regular class weapons have no model on the base bodies: draw a studio weapon that matches (looks only – the weapon still works as before). No staff or bow model yet */
 const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null],necromancer:['staff1',null]};
-function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;}
+function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.none&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.none&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;} /* nothing shows while the weapon is still in the chest */
 function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'L')};
   for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
     if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
