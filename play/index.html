@@ -116,6 +116,7 @@ body.phone .tb button[data-b="jump"]{right:86px;bottom:0;width:50px;height:50px}
 body.phone .tb button[data-b="sp1"]{right:74px;bottom:58px;width:56px;height:56px;background:rgba(26,34,92,.8)}
 body.phone .tb button[data-b="sp2"]{right:6px;bottom:88px;width:60px;height:60px;background:rgba(80,50,10,.8);border-color:rgba(255,210,120,.6)}
 body.phone .tb button.low{opacity:.4}
+body.phone .tb button[data-b="sp3"]{right:72px;bottom:118px;width:48px;height:48px;font:700 14px system-ui;background:rgba(80,50,10,.8);border-color:rgba(255,210,120,.6)}body.phone .tb button[data-b="sp3"].on{box-shadow:0 0 14px rgba(255,200,90,.9)}.tb button[data-b="sp3"][hidden],body.phone .tb button[data-b="sp3"][hidden]{display:none}
 body.phone .tb button[data-b="pow"]{display:none!important}
 body.phone .tb{position:absolute}body.phone .tb button[data-b="pow"]{position:absolute;right:4px;bottom:86px;width:62px;height:62px;background:rgba(26,34,92,.85);border-color:#8fc0ff;box-shadow:0 0 16px rgba(120,170,255,.8);animation:powPulse 1.1s ease-in-out infinite}
 body.phone .tb button[data-b="pow"].big{background:rgba(110,70,10,.85);border-color:#ffd27a;box-shadow:0 0 22px rgba(255,200,90,.95)}
@@ -333,7 +334,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
       <span><kbd>B</kbd> bag <kbd>H</kbd> hero <kbd>1</kbd> <kbd>2</kbd> potions <kbd>M</kbd> map <kbd>T</kbd> town</span>
       <span><kbd>Q</kbd> <kbd>E</kbd> or drag to turn camera · <kbd>C</kbd> switch camera</span>
       <span>Online: <kbd>Enter</kbd> chat · <kbd>V</kbd> mute mic</span>
-      <span>Shortcuts: <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> jump to a floor · <kbd>Shift</kbd>+<kbd>B</kbd> skip to boss · <kbd>Shift</kbd>+<kbd>0</kbd> town · <kbd>Shift</kbd>+<kbd>F</kbd> victory party · <kbd>Shift</kbd>+<kbd>Y</kbd> Lich Queen falls</span>
+      <span>Shortcuts: <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>9</kbd> jump to a floor · <kbd>Alt</kbd>+<kbd>B</kbd> skip to boss · <kbd>Alt</kbd>+<kbd>0</kbd> town · <kbd>Alt</kbd>+<kbd>F</kbd> victory party · <kbd>Alt</kbd>+<kbd>Y</kbd> Lich Queen falls</span>
     </div>
     <div class="tools">
       <button class="tbtn" id="bBag" type="button">Bag</button>
@@ -423,7 +424,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
   <div class="tm"><button data-m="map" type="button">MAP</button><button data-m="bag" type="button">BAG</button><button data-m="hero" type="button">HERO</button><button data-m="set" type="button" aria-label="Settings">⚙</button><button data-m="pause" type="button" aria-label="Pause">❚❚</button></div>
   <div class="tp"><button data-m="hp" type="button" aria-label="Health potion">❤</button><button data-m="mp" type="button" aria-label="Mana potion">✦</button><button data-m="tps" type="button" aria-label="Town portal scroll">🌀</button></div>
   <div class="tb">
-    <button data-b="sp2" type="button">BIG</button><button data-b="sp1" type="button">SPEC</button><button data-b="pow" type="button" hidden>POW</button>
+    <button data-b="sp2" type="button">BIG</button><button data-b="sp1" type="button">SPEC</button><button data-b="pow" type="button" hidden>POW</button><button data-b="sp3" type="button" hidden aria-label="Overcharge">x1.5</button>
     <button data-b="jump" type="button">JUMP</button><button data-b="attack" type="button">HIT</button>
   </div>
 </div>
@@ -841,9 +842,9 @@ function drawMap(c){
 
 // ================= settings =================
 const TP=window.TEXPACK||null,PHOTO_IMGS=[];
-const SET={cam:'behind',shadows:true,glow:true,style:'real',speed:'auto',v:4};
+const SET={cam:'diablo',shadows:true,glow:true,style:'real',speed:'auto',v:5};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('hd3d-settings')||'{}'));}catch(e){}
-if(SET.v!==2&&SET.v!==3){SET.style='real';SET.v=2;}if(SET.v<3){SET.cam='diablo';SET.v=3;}if(SET.v<4){SET.cam='behind';SET.v=4;} // the camera now follows behind the hero's head by default (C still switches)
+if(!(SET.v>=2)){SET.style='real';SET.v=2;}if(SET.v<5){SET.cam='diablo';SET.v=5;try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}} // a fixed camera above and behind the hero by default: same angle all the time, no zooming in when turning (C still switches)
 function saveSet(){try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}}
 
 // ================= sound =================
@@ -1132,9 +1133,12 @@ const M={
 };
 if(TP){const sw=(k,key,rx,ry,o)=>{const m=photoMat(key,rx,ry,o);if(m)M[k]=m;};
   sw('stone','castle',1,1);sw('slab','dfloor',1,1);sw('brick','castle',1,1);sw('wood','planks',1,1,{roughness:0.7});sw('plaster','hwall',3,1.4);sw('timber','hwall',2.5,1.6);
-  const cb=photoTex('cobble_d',1,1);if(cb){TX.cobble=cb;TX.cobbleN=photoTex('cobble_n',1,1,false);}}
+  const cb=photoTex('cobble_d',1,1);if(cb){TX.cobble=cb;TX.cobbleN=photoTex('cobble_n',1,1,false);}TX.dfloor=photoTex('dfloor',1,1);}
+/* stone floor for inside every building (was wooden planks): the dungeon's stone slabs */
+var STONE_M=3,STONE_TINT=0xcfc6bc; /* metres per stone picture, and a slightly warm tint for indoors */
+function stoneFloor(rx,ry){const b=TX.dfloor||TX.cobble;if(!b)return null;const t=b.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;}
 /* the user's dark worn plank floor for every room, with its own bumps and shine maps */
-let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;const TL=new THREE.TextureLoader(),ld=(u,s)=>{const t=TL.load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=4;if(s)t.encoding=THREE.sRGBEncoding;return t;};
+let FLOOR_MAT=null;function floorMat(){if(FLOOR_MAT)return FLOOR_MAT;{const st=stoneFloor(12.8/STONE_M,9.8/STONE_M);if(st)return FLOOR_MAT=new THREE.MeshStandardMaterial({map:st,color:STONE_TINT,roughness:0.9,metalness:0});}const TL=new THREE.TextureLoader(),ld=(u,s)=>{const t=TL.load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=4;if(s)t.encoding=THREE.sRGBEncoding;return t;};
   return FLOOR_MAT=new THREE.MeshStandardMaterial({map:ld('fx/floor_dark.jpg',1),normalMap:ld('fx/floor_dark_n.jpg'),roughnessMap:ld('fx/floor_dark_r.jpg'),roughness:1,metalness:0});}
 /* the user's dark stone for the room walls: each wall gets its own copy of the textures so the stones stay the same size on long and short walls */
 let WALL_TX=null;const WALL_MATS={};function wallMat(w,h,tint){const k=w+'x'+h+(tint||'');if(WALL_MATS[k])return WALL_MATS[k];if(!WALL_TX)WALL_TX=new THREE.TextureLoader();
@@ -1597,13 +1601,14 @@ function walkSetup(){renderer.localClippingEnabled=true;
     {let lo=9;for(const [ox,oz] of [[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){const rc=new THREE.Raycaster(new THREE.Vector3(cx+ox,0.3,cz+oz),new THREE.Vector3(0,1,0),0,6);const h=rc.intersectObject(t.g,true).find(x=>x.object.visible);if(h)lo=Math.min(lo,h.point.y);}if(lo<9)W.ceil=Math.max(1.3,Math.min(2.6,lo-0.12));}
     const hd=HOUSES.find(h=>h.id===W.id);if(hd&&hd.npc){const p=walkPos(W,hd.npc.x,hd.npc.z);W.npc=Object.assign({},hd.npc,{x:p.x,z:p.z,fx:0,fz:dz,pause:1,anim:0,rm:NPC_RM[W.id],spr:{mesh:{visible:false}}});}
     WALK.map[W.id]=W;
-    if(TX.plank){const w=b.wb,fw=w.max.x-w.min.x-0.5,fd=w.max.z-w.min.z-0.5,tx=TX.plank.clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(fw/0.45,fd/2.6);
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:tx,color:0xc8b49c,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.035,cz);fl.receiveShadow=true;TOWN_GRP.add(fl);}}}
+    {const w=b.wb,fw=w.max.x-w.min.x-0.5,fd=w.max.z-w.min.z-0.5,tx=stoneFloor(fw/STONE_M,fd/STONE_M);if(tx){
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:tx,color:STONE_TINT,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.035,cz);fl.receiveShadow=true;TOWN_GRP.add(fl);}}}}
 function walkPos(W,x,z){return {x:W.cx+x*W.sx*W.dz,z:W.cz+z*W.sz*W.dz};}
 function walkClip(W,on){for(const m of Object.values(W.b.own||{})){m.clippingPlanes=on?[WALK.py]:null;m.needsUpdate=true;}
   const oc=OCC.find(q=>q.obj===W.t.g);if(oc){if(on){oc._nf=oc.nofade;oc.nofade=true;}else oc.nofade=oc._nf;}}
 function walkIn(){const town=S.level==='town'&&bldState==='ready'&&H;let cur=null;
   if(town)for(const id in WALK.map){const w=WALK.map[id].b.wb;if(H.x>w.min.x+0.25&&H.x<w.max.x-0.25&&H.z>w.min.z+0.25&&H.z<w.max.z-0.25){cur=WALK.map[id];break;}}
+  if(cur&&houseGroups[cur.id]&&shopOpen(cur.id)&&S.state==='play'&&!INTRO){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=null;doorHold();goHouse(cur.id);return;} /* the Infirmary: walking in takes you to the real room – Sister Rowan, the beds and the wounded – the same place you woke up */
   if(cur!==WALK.cur){if(WALK.cur)walkClip(WALK.cur,false);WALK.cur=cur;if(cur)walkClip(cur,true);}
   if(cur){const n=new THREE.Vector3(H.x-camera.position.x,0,H.z-camera.position.z);if(n.lengthSq()<1e-6)n.set(0,0,-1);n.normalize();const p=new THREE.Vector3(H.x,0,H.z).addScaledVector(n,-1.1);WALK.pz.normal.copy(n);WALK.pz.constant=-n.dot(p);WALK.py.constant=cur.ceil;}
   sayTick();if(S.level==='town')shutTick();
@@ -2017,16 +2022,16 @@ function genMazeTry(fi,force){
     const ox=1+mx*CS,oz=1+mz*CS,top=kind==='piece'?5:2,x0=ox+2+ri(0,CS-4-w),z0=oz+top+ri(0,Math.max(0,CS-2-top-d));
     const r={i:rooms.length,mx,mz,kind,x0,z0,x1:x0+w-1,z1:z0+d-1,doors:[],state:kind==='start'||kind==='closet'?'clear':'idle',key:null,foes:[]};rooms.push(r);cellRoom[k]=r;
     for(let z=r.z0;z<=r.z1;z++)for(let x=r.x0;x<=r.x1;x++){t[I(x,z)]=1;rid[I(x,z)]=r.i;}}
-  const doors=[],cells=[],carve=(x,z)=>{if(rid[I(x,z)]<0)t[I(x,z)]=1;};
+  const doors=[],cells=[],carve=(x,z)=>{if(rid[I(x,z)]<0)t[I(x,z)]=1;},CW=3,cz=(x,z)=>{for(let k=0;k<CW;k++)carve(x,z+k);},cx=(x,z)=>{for(let k=0;k<CW;k++)carve(x+k,z);}; /* hallways are CW tiles wide (6 m); the doorways into rooms stay 2 tiles */
   const addDoor=(r,tx,tz,axis,inPos)=>{const d={i:doors.length,room:r.i,tx,tz,axis,inPos,lock:null,open:false,anim:0,bar:false,barA:0};doors.push(d);r.doors.push(d.i);return d;};
   for(const [a0,b0] of edges){let A=cellRoom[K(...a0)],B=cellRoom[K(...b0)];
     if(a0[1]===b0[1]){if(A.mx>B.mx)[A,B]=[B,A];
       const xa=A.x1+1,xb=B.x0-1,za=ri(A.z0,A.z1-1),zb=ri(B.z0,B.z1-1),xm=ri(xa+1,xb-2);
-      for(let x=xa;x<=xm+1;x++){carve(x,za);carve(x,za+1);}for(let z=Math.min(za,zb);z<=Math.max(za,zb)+1;z++){carve(xm,z);carve(xm+1,z);}for(let x=xm;x<=xb;x++){carve(x,zb);carve(x,zb+1);}
+      for(let x=xa;x<=xm+CW-1;x++)cz(x,za);for(let z=Math.min(za,zb);z<=Math.max(za,zb)+CW-1;z++)cx(xm,z);for(let x=xm;x<=xb;x++)cz(x,zb);
       addDoor(A,xa,za,'x',false);addDoor(B,xb,zb,'x',true);}
     else{if(A.mz>B.mz)[A,B]=[B,A];
       const za=A.z1+1,zb=B.z0-1,xa=ri(A.x0,A.x1-1),xb=ri(B.x0,B.x1-1),zm=ri(za+1,zb-2);
-      for(let z=za;z<=zm+1;z++){carve(xa,z);carve(xa+1,z);}for(let x=Math.min(xa,xb);x<=Math.max(xa,xb)+1;x++){carve(x,zm);carve(x,zm+1);}for(let z=zm;z<=zb;z++){carve(xb,z);carve(xb+1,z);}
+      for(let z=za;z<=zm+CW-1;z++)cx(xa,z);for(let x=Math.min(xa,xb);x<=Math.max(xa,xb)+CW-1;x++)cz(x,zm);for(let z=zm;z<=zb;z++)cx(xb,z);
       addDoor(A,xa,za,'z',false);addDoor(B,xb,zb,'z',true);}}
   const P=rooms.find(r=>r.kind==='piece');
   if(FLOORS[fi].cells){const kinds=['burst','locked','decor'].sort(()=>Math.random()-0.5);
@@ -2778,7 +2783,7 @@ function floorReach(){if(!INV.fcl){INV.fcl={};const old=['castle','crypt','funga
 /* the Spider Nest slots in between the Bone King and the Lich Queen: anyone who already won keeps the Crest and the royals; anyone past the King finds the woods path open */
 function nestMig(){const f=INV.fcl;if(!f)return;if(f.sanctum&&!f.nest){f.nest=1;INV.crest=1;INV.royals=1;INV.nestFound=1;}if(f.throne&&!INV.nestFound)INV.nestFound=1;}
 const royalsHome=()=>won()||!!INV.royals;
-// ---- test page only: jump straight to any floor's boss (Shift+1 to Shift+9, Shift+0 for 10, or the Bosses panel) ----
+// ---- test page only: jump straight to any floor's boss (Alt+1 to Alt+9, Alt+0 for 10, or the Bosses panel) ----
 const TESTPG=/\/test\//.test(location.pathname);
 // shortcut: clear the way and stand at the boss door
 function skipBoss(){if(!ADMIN||!(S.level==='dungeon'&&MZ&&!S.exitOpen))return;{S.enemies.forEach(en=>{if(en.state!=='dead'){en.state='dead';en.t=0;}});S.queue.length=0;mzRoomDone();
@@ -2794,7 +2799,7 @@ function story(){return INV.cleared?4:Math.min(3,Math.floor((INV.deepest||0)*4/F
 // ================= input =================
 const keys=Object.create(null);
 const touch={mx:0,my:0,attack:false,jump:false,sp1:false,sp2:false};
-const GK=new Set(['Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','KeyK','KeyL','KeyI','KeyQ','KeyE','Space','Comma','Period','Slash','Semicolon']);
+const GK=new Set(['Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','KeyK','KeyL','KeyI','KeyQ','KeyE','KeyU','Space','Comma','Period','Slash','Semicolon']);
 addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(S.state==='play'&&GK.has(e.code)){e.preventDefault();if(scrollY>0&&!document.body.classList.contains('phone'))scrollTo(0,0);}
@@ -2805,18 +2810,18 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){if(S.state==='play')openSettings();else if(S.state==='settings')closeSettings();}
   if(e.code==='KeyC'&&S.state==='play')toggleCam();
   if(e.code==='KeyH'&&!(e.target&&e.target.tagName==='INPUT')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='hero'))){if(S.state==='play')openHero();else closeDlg();}
-  if((e.code==='KeyB'&&!e.shiftKey||e.code==='Tab')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='inv'))){e.preventDefault();if(S.state==='play')openInv();else closeDlg();}
+  if((e.code==='KeyB'&&!e.altKey||e.code==='Tab')&&(S.state==='play'||(S.state==='dialog'&&dlgKind==='inv'))){e.preventDefault();if(S.state==='play')openInv();else closeDlg();}
   if(e.code==='Escape'&&S.state==='dialog'&&dlgClosable)closeDlg();
   if(e.target&&e.target.tagName==='INPUT')return;
   /* testing shortcuts: only on the test page or for admins (the owner), never for regular players */
   const DEVK=ADMIN; /* only the owner's admin account, on the test page too */
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyS'){devBoss(flIdx('nest'));toast('Shortcut: the Spider Queen');return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyQ'){devBoss(flIdx('sanctum'));toast('Shortcut: the Lich Queen');return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyF'){partyNow(!INV.cleared);return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyY'){lqPreview();return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&/^Digit[0-9]$/.test(e.code)&&+e.code.slice(5)<=FLOORS.length){const n=+e.code.slice(5);if(n===0)goTown();else{goDungeon(n-1);toast('Shortcut: Floor '+n+' · '+FLOORS[n-1].name+' (Shift+B jumps to the boss)');}return;}
-  if(DEVK&&S.state==='play'&&e.shiftKey&&e.code==='KeyB'){skipBoss();return;}
-  if(S.state==='play'&&!e.shiftKey&&(e.code==='Digit1'||e.code==='Digit2'))drinkPotion(e.code==='Digit1'?'hp':'mp');
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyS'){devBoss(flIdx('nest'));toast('Shortcut: the Spider Queen');return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyQ'){devBoss(flIdx('sanctum'));toast('Shortcut: the Lich Queen');return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyF'){partyNow(!INV.cleared);return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyY'){lqPreview();return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&/^Digit[0-9]$/.test(e.code)&&+e.code.slice(5)<=FLOORS.length){const n=+e.code.slice(5);if(n===0)goTown();else{goDungeon(n-1);toast('Shortcut: Floor '+n+' · '+FLOORS[n-1].name+' (Alt+B jumps to the boss)');}return;}
+  if(DEVK&&S.state==='play'&&(e.altKey&&(e.preventDefault()||1))&&e.code==='KeyB'){skipBoss();return;}
+  if(S.state==='play'&&!e.altKey&&(e.code==='Digit1'||e.code==='Digit2'))drinkPotion(e.code==='Digit1'?'hp':'mp');
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit3'){if(!INV.mealSel)nextMeal(true);eatMeal(INV.mealSel);}
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit4')nextMeal();
   if(S.state==='play'&&!e.shiftKey&&!e.repeat&&e.code==='Digit5'){if(!INV.scrSel)nextScroll(true);if(!readScroll(INV.scrSel)&&!INV.scrSel)toast('No scrolls. Find them in the dungeon or buy them at the magic shop.');}
@@ -2833,13 +2838,14 @@ let prevIn={};
 function readInput(){
   const k=c=>!!keys[c];
   const r={mx:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),my:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0),
-    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
-  if(touch.mx||touch.my){r.mx=touch.mx;r.my=touch.my;if(camMode()==='behind'&&!PREV&&!r.tn)r.tn=touch.tx||touch.mx;} /* behind the hero: stick left/right turns, up/down walks */r.attack=r.attack||touch.attack;r.jump=r.jump||touch.jump;r.run=r.run||!!touch.run;r.sp1=r.sp1||touch.sp1;r.sp2=r.sp2||touch.sp2;
+    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),sp3:k('KeyU'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
+  if(touch.mx||touch.my){r.mx=touch.mx;r.my=touch.my;if(camMode()==='behind'&&!PREV&&!r.tn)r.tn=touch.tx||touch.mx;} /* behind the hero: stick left/right turns, up/down walks */r.attack=r.attack||touch.attack;r.jump=r.jump||touch.jump;r.run=r.run||!!touch.run;r.sp1=r.sp1||touch.sp1;r.sp2=r.sp2||touch.sp2;r.sp3=r.sp3||touch.sp3;
   try{const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0,b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
     if(Math.abs(ax)>0.35)r.mx=sgn(ax);if(Math.abs(ay)>0.35)r.my=sgn(ay);r.attack=r.attack||b(2);r.jump=r.jump||b(0);r.sp1=r.sp1||b(1);r.sp2=r.sp2||b(3);r.run=r.run||b(10);
     const rx=gp.axes[2]||0;if(Math.abs(rx)>0.3)r.rot=rx;if(b(4))r.rot=-1;if(b(5))r.rot=1;}}catch(e){}
   msInput(r);
-  const o={mx:r.mx,my:r.my,attack:r.attack,attackP:r.attack&&!prevIn.attack,jump:r.jump&&!prevIn.jump,sp1:r.sp1&&!prevIn.sp1,sp2:r.sp2&&!prevIn.sp2,rot:r.rot,run:r.run,mv:r.mv,face:r.face,sx:r.sx||0,tn:r.tn||0};
+  if(DOOR_HOLD){if(r.mx||r.my||r.mv||MS.down){r.mx=0;r.my=0;r.mv=null;}else DOOR_HOLD=false;} /* just came through a door: stand still until the key or stick is let go, so holding 'down' doesn't walk you straight back in */
+  const o={mx:r.mx,my:r.my,attack:r.attack,attackP:r.attack&&!prevIn.attack,jump:r.jump&&!prevIn.jump,sp1:r.sp1&&!prevIn.sp1,sp2:r.sp2&&!prevIn.sp2,sp3:r.sp3&&!prevIn.sp3,rot:r.rot,run:r.run,mv:r.mv,face:r.face,sx:r.sx||0,tn:r.tn||0};
   prevIn=r;return o;
 }
 // drag to turn, wheel to zoom
@@ -2904,7 +2910,7 @@ let toastT=null;function toast(msg){const el=document.getElementById('toast');el
 // ================= hero =================
 function makeHero(cls){const d=HEROES[cls];return {cls,x:0,z:2,y:0,vy:0,fx:1,fz:0,face:1,hp:d.hp,maxHp:d.hp,mp:d.mp,maxMp:d.mp,
   weapon:{tier:0,grade:0,sockets:[null],aff:[]},armor:{tier:0,grade:0,sockets:[null],aff:[]},jewels:{neck:null,ears:null,ring1:null,ring2:null,ring3:null,ring4:null},rune:null,vit:0,foc:0,fairyUsed:false,
-  off:null,helm:null,hands:null,feet:null,cape:null,lvl:1,xp:0,pts:0,sp:0,st:{str:0,dex:0,vit:0,mag:0},sk:{s1:1,s2:1},look:null,sex:'m',name:d.name,
+  off:null,helm:null,shoulders:null,hands:null,legs:null,feet:null,cape:null,lvl:1,xp:0,pts:0,sp:0,st:{str:0,dex:0,vit:0,mag:0},sk:{s1:1,s2:1},look:null,sex:'m',name:d.name,
   anim:0,moving:false,swing:0,swingMax:1,hitPending:false,combo:0,comboT:0,atkCD:0,castT:0,state:'ok',hurtT:0,kdT:0,vx:0,vz:0,inv:0,dash:0,dashHit:null,rage:0,noMpT:0,
   spr:makeSprite(512,512,256,472,2)};}
 // ================= character: levels, stats, skills, gear =================
@@ -2932,15 +2938,16 @@ function setLines(it){const out=[],k=it.kind;if(!SET_SLOTS.includes(k))return ''
     out.push(`<span class="setl">${S0.n} set${mine?` (${n} of 4 worn)`:` · for the ${HEROES[S0.cls].name}`}</span>`,`<span class="setl ${n>=2?'':'off'}">2 pieces: ${S0.b2}</span>`,`<span class="setl ${n>=4?'':'off'}">4 pieces: ${S0.b4}</span>`);}
   if(it.grade>=2){const on=colorGrade(H)===it.grade,b=COLOR_BONUS[it.grade];out.push(`<span class="setl ${on?'':'off'}" style="color:${GRADES[it.grade].c}">All 4 armor pieces ${GRADES[it.grade].n}: +${b}% damage, ${b}% less damage taken</span>`);}
   return out.join('');}
-const EXTRA=['off','helm','hands','feet','cape'];
-const SLOT_N={weapon:'Weapon',off:'Off-hand',helm:'Helmet',armor:'Armor',hands:'Gloves',feet:'Boots',cape:'Cape'};
+const EXTRA=['off','helm','shoulders','hands','legs','feet','cape'];
+const SLOT_N={weapon:'Weapon',off:'Off-hand',helm:'Helmet',shoulders:'Shoulders',armor:'Armor',hands:'Gloves',legs:'Legs',feet:'Boots',cape:'Cape'};
 const GEARN={helm:{heavy:['Leather Cap','Iron Helm','Knight Helm','Mithril Helm','Runic Helm'],robe:['Felt Hat','Starry Hat','Silk Hat','Moonweave Hat','Archmage Hat'],light:['Leather Circlet','Ranger Circlet','Silver Circlet','Mithril Circlet','Runic Circlet']},
   hands:['Leather Gloves','Studded Gloves','Steel Gauntlets','Mithril Gauntlets','Runic Gauntlets'],feet:['Leather Boots','Studded Boots','Steel Boots','Mithril Boots','Runic Boots'],
+  shoulders:['Leather Pauldrons','Studded Pauldrons','Steel Pauldrons','Mithril Pauldrons','Runic Pauldrons'],legs:['Leather Leggings','Studded Leggings','Steel Greaves','Mithril Greaves','Runic Greaves'],
   cape:['Wool Cape',"Traveler's Cloak",'Velvet Cape','Starthread Cape','Dragon Cape'],
   off:{barbarian:['Wooden Shield','Iron Shield','Knight Shield','Mithril Shield','Runic Shield'],necromancer:['Glass Orb','Ember Orb','Sun Orb','Frost Orb','Void Orb'],healer:['Prayer Book','Blue Tome','Holy Tome','Mithril Tome','Golden Tome'],
     elf:['Wooden Buckler','Iron Buckler','Elven Buckler','Mithril Buckler','Runic Buckler'],archer:['Leather Quiver','Hunter Quiver','Silver Quiver','Mithril Quiver','Runic Quiver']}};
-const SLOT_E={off:{barbarian:'A shield on your back. Lots of armor',other:'Raises your main stat'},helm:'Armor for your head',hands:'Armor for your hands',feet:'Armor, and you run a little faster',cape:'Light armor that flows behind you'};
-const RATE={armor:[6,12,4],helm:[3,5,2],hands:[2,3,1.5],feet:[2,3,1.5],cape:[2,3,1],shield:[5,7,3]};
+const SLOT_E={off:{barbarian:'A shield on your back. Lots of armor',other:'Raises your main stat'},helm:'Armor for your head',shoulders:'Armor for both shoulders',legs:'Armor for your legs',hands:'Armor for your hands',feet:'Armor, and you run a little faster',cape:'Light armor that flows behind you'};
+const RATE={armor:[6,12,4],helm:[3,5,2],shoulders:[2,3,1.5],legs:[3,4,2],hands:[2,3,1.5],feet:[2,3,1.5],cape:[2,3,1],shield:[5,7,3]};
 const AFF={str:{n:'Strength',v:t=>ri(1,3)+t*2},dex:{n:'Dexterity',v:t=>ri(1,3)+t*2},vit:{n:'Vitality',v:t=>ri(1,3)+t*2},mag:{n:'Magic',v:t=>ri(1,3)+t*2},
   def:{n:'Armor',v:t=>ri(3,6)+t*3},life:{n:'Health',v:t=>ri(6,10)+t*8},mana:{n:'Mana',v:t=>ri(5,8)+t*6},crit:{n:'% crit chance',v:t=>1+Math.floor(t*0.7)+ri(0,1)}};
 const affText=a=>a.s==='crit'?`+${a.v}% crit chance`:`+${a.v} ${AFF[a.s].n}`;
@@ -2962,7 +2969,10 @@ function allItems(h){const a=allGear(h);for(const k in h.jewels)if(h.jewels[k])a
 function affSum(h,st){let v=0;for(const it of allGear(h))for(const a of (it.aff||[]))if(a.s===st)v+=a.v;return v;}
 function offStat(h){const o=h.off;return o&&h.cls!=='barbarian'?2+o.tier*3+o.grade:0;}
 function stat(h,st){return BASE_ST[h.cls][st]+((h.st&&h.st[st])||0)+affSum(h,st)+(st===PRIM[h.cls]?offStat(h):0);}
-function itemRating(kind,it,cls){if(!it)return 0;const r=kind==='off'?(cls==='barbarian'?RATE.shield:null):RATE[kind];return r?Math.round(r[0]+it.tier*r[1]+it.grade*r[2]):0;}
+function itemRating(kind,it,cls){if(!it)return 0;const r=kind==='off'?(cls==='barbarian'?RATE.shield:null):RATE[kind];return r?Math.round((r[0]+it.tier*r[1]+it.grade*r[2])*(isHeavy(it)?1.3:1)):0;}
+/* barbarian armor is heavy: 30% more armor for anyone, but every heavy piece slows a non-barbarian by 4% (at most 20%) */
+function isHeavy(it){return !!(it&&!it.none&&it.as&&typeof ASET!=='undefined'&&ASET[it.as]&&ASET[it.as].heavy);}
+function heavySlow(h){if(!h||h.cls==='barbarian')return 1;let n=0;for(const k of ['armor',...EXTRA])if(isHeavy(h[k]))n++;return Math.max(0.8,1-0.04*n);}
 function armorRating(h){let a=stat(h,'str')+affSum(h,'def')+12*((h.sk&&h.sk.iron)||0);for(const k of ['armor',...EXTRA])a+=itemRating(k,h[k],h.cls);return Math.round(a);}
 function drPct(){const a=armorRating(H);return Math.min(0.8,a/(a+150)+0.06*gemSum(H,'tourmaline')+0.06*pr('bless')+setDR(H));}
 function critPct(){return Math.min(0.6,0.03+0.003*stat(H,'dex')+0.01*affSum(H,'crit')+0.07*gemSum(H,'diamond')+0.04*(pr('keen')+pr('eagle'))+(H.cls==='archer'&&setN(H)>=2?0.06:0));}
@@ -2986,7 +2996,7 @@ function gainXP(n){if(!H||H.lvl>=LV_MAX)return;H.xp+=n;
   ring(H.x,H.z,'#d8c4ff',0.3,0.12,30);ring(H.x,H.z,'#ffd35c',0.5,0.09,36);
   for(let i=0;i<22;i++)addPart({x:H.x+rnd(-.5,.5),y:rnd(0,1.8),z:H.z+rnd(-.5,.5),vy:rnd(.02,.06),g:0,life:ri(30,50),size:rnd(.05,.09),color:i%2?'#ffd35c':'#d8c4ff',kind:'star'});
   toast(`Level ${H.lvl}! You have ${H.pts} stat point${H.pts>1?'s':''} and ${H.sp} skill point${H.sp>1?'s':''}. Press H to spend them.`);}
-function heroView(o){return Object.assign({cls:H.cls,face:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,weapon:H.weapon,armor:H.armor,jewels:H.jewels,off:H.off,helm:H.helm,hands:H.hands,feet:H.feet,cape:H.cape,look:H.look,dash:0,z:0},o||{});}
+function heroView(o){return Object.assign({cls:H.cls,face:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,weapon:H.weapon,armor:H.armor,jewels:H.jewels,off:H.off,helm:H.helm,shoulders:H.shoulders,hands:H.hands,legs:H.legs,feet:H.feet,cape:H.cape,look:H.look,dash:0,z:0},o||{});}
 function addGem(pu,t,lv,n=1){const k=t+lv;pu.gems[k]=(pu.gems[k]||0)+n;if(pu.gems[k]<=0)delete pu.gems[k];}
 function bounds(){return S.level==='town'?TOWN:S.level==='house'?ROOM:MZ?{minX:0.5,maxX:MZ.W*TS-0.5,minZ:0.5,maxZ:MZ.H*TS-0.5}:{minX:DUN.minX,maxX:Math.min(DUN.maxX,S.wallX),minZ:DUN.minZ,maxZ:DUN.maxZ};}
 function clampPos(o,r=0.3){if(o===H&&H.onShip)return;
@@ -3022,12 +3032,12 @@ if(H.dance&&(inp.mx||inp.my||inp.mv||inp.attack||S.level!=='town'))H.dance=0;
     h.strafe=0;if(camMode()==='behind'&&!inp.mv){const tn=inp.tn||0,sx=inp.sx||0;if(tn&&h.swing<=0){const a=-tn*0.042,c=Math.cos(a),si=Math.sin(a),fx=h.fx*c+h.fz*si,fz=-h.fx*si+h.fz*c;h.fx=fx;h.fz=fz;}
       vx=-h.fx*my-h.fz*sx;vz=-h.fz*my+h.fx*sx;bk=my>0||!!sx;if(sx&&!my)h.strafe=sx;} // arrows turn, A/D side-step, W/S forward/back
     if(inp.mv){vx=inp.mv[0];vz=inp.mv[1];}else if(inp.face&&h.swing<=0){const fl=Math.hypot(inp.face[0],inp.face[1]);if(fl>0.01){h.fx=inp.face[0]/fl;h.fz=inp.face[1]/fl;}} const l=Math.hypot(vx,vz);
-    const spd=d.spd*0.021*(h.rage>0?1.3:1)*(h.rune==='swift'?1.15:1)*(1+0.05*gemSum(h,'moonstone'))*(1+0.05*pr('swift'))*(h.cls==='archer'&&setN(h)>=4?1.08:1)*(widowN(h)>=4?1.1:1)*(1+0.02*(h.feet?h.feet.tier+1:0))*(buffOn('shark')?1.4:1)*(1+scrV('haste'))*(h.swing>0&&h.y<=0?0.35:1)*(h.castT>0?0.2:1)*(h.chill>0?(h===H&&h.chill--,0.55):1)*((h.sprint=!!(inp&&inp.run&&h.swing<=0&&!(h.castT>0)))?1.6:1); // Shift = sprint
+    const spd=heavySlow(h)*d.spd*0.021*(h.rage>0?1.3:1)*(h.rune==='swift'?1.15:1)*(1+0.05*gemSum(h,'moonstone'))*(1+0.05*pr('swift'))*(h.cls==='archer'&&setN(h)>=4?1.08:1)*(widowN(h)>=4?1.1:1)*(1+0.02*(h.feet?h.feet.tier+1:0))*(buffOn('shark')?1.4:1)*(1+scrV('haste'))*(h.swing>0&&h.y<=0?0.35:1)*(h.castT>0?0.2:1)*(h.chill>0?(h===H&&h.chill--,0.55):1)*((h.sprint=!!(inp&&inp.run&&h.swing<=0&&!(h.castT>0)))?1.6:1); // Shift = sprint
     if(l>0.01){vx/=l;vz/=l;const sp2=bk?spd*0.6:spd;h.x+=vx*sp2;h.z+=vz*sp2;h.moving=true;if(h.swing<=0&&!bk){h.fx=vx;h.fz=vz;}
       if(h===H&&h.y<=0){h.stepD=(h.stepD||0)+spd;if(h.stepD>1.05){h.stepD=0;stepSnd();}}}
     if(inp.jump&&h.y<=0&&h.castT<=0){h.vy=0.24;sfx('jump');}
     if(inp.attack&&h.atkCD<=0&&h.castT<=0&&!S.near)heroAttack();
-    if(S.level==='dungeon'){if(inp.sp1)special(1);else if(inp.sp2)special(2);}
+    if(S.level==='dungeon'){if(inp.sp1)special(1);else if(inp.sp2)special(2);else if(inp.sp3)special(3);}
   }
   clampPos(h);
   if(S.level!=='town')for(const p of S.pickups){if(p.dead||p.age<14)continue;if(Math.hypot(p.x-h.x,p.z-h.z)<0.75&&h.y<1)collect(p);}
@@ -3042,25 +3052,27 @@ function autoAim(range,props){
 function heroAttack(){
   const d=HEROES[H.cls];if(S.level==='dungeon')autoAim(d.shot||H.cls==='healer'?11:4.5,d.shot||H.cls==='healer'?7:2.6);
   if(H.cls==='archer')H.melee=S.level==='dungeon'&&enemyNear(d.range*U+0.45);
-  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
+  H.combo=H.comboT>0?(H.combo%3)+1:1;H.comboT=40;H.atkCD=Math.round(d.atkRate*(1-0.08*pr('quick')));H.swing=H.swingMax=d.swing;H.hitPending=true;if(wxM(H)){if(wxDual(H))H.atkCD=Math.max(4,Math.round(H.atkCD/1.5));H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;}else if(wxLook(H,'R')){H.wxHand=H.wxHand?0:1;H.atkSeq=(H.atkSeq||0)+1;} /* every swing is numbered, so the body plays it even when a frame is skipped */sfx(HERO_SWING[H.cls]||(d.shot?'shoot':'swing'));
 }
 function enemyNear(r){return S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-H.x,e.z-H.z)<r+eRad(e));}
 function heroStrike(){
   const d=HEROES[H.cls];let dmg=heroDmg(d.dmg)*(1+0.08*pr('cleave'));const fin=H.combo===3,air=H.y>0.15;if(fin)dmg*=1.5;if(air)dmg*=1.3;
   const sx=H.x+H.fx*0.5,sz=H.z+H.fz*0.5,y=H.y+1.0;
-  if(H.cls==='archer'&&H.melee){dmg*=1.15;}
+  const wm=wxM(H);if(wm){const hand=wxDual(H)&&H.wxHand?wxO(H):wm;if(wxDual(H))dmg*=0.7;if(wxBuffOn(H))dmg*=1.5;if(hand.t==='rep'){wxBolt(dmg);return;}} /* studio weapons: each hand hits for 70% when dual wielding; Overcharge adds 50% */
+  if(wm){}else if(H.cls==='archer'&&H.melee){dmg*=1.15;}
   else if(H.cls==='archer'){addProj({kind:'arrow',x:sx,y,z:sz,vx:H.fx*0.26,vz:H.fz*0.26,dmg,life:60,pierce:(fin?1:0)+pr('pierce'),r:0.25});return;}
-  if(H.cls==='necromancer'){addProj({kind:'spark',x:sx,y:y+0.1,z:sz,vx:H.fx*0.2,vz:H.fz*0.2,dmg,life:24,pierce:0,r:0.25});return;}
-  if(H.cls==='healer'){addProj({kind:'ice',x:sx,y:y+0.15,z:sz,vx:H.fx*0.24,vz:H.fz*0.24,dmg:dmg*1.1,life:42,pierce:0,r:0.32,tint:spellTint()});sfx('magic');return;}
-  if(H.cls==='elf'&&!enemyNear(d.range*U+0.3)){
+  if(!wm&&H.cls==='necromancer'){addProj({kind:'spark',x:sx,y:y+0.1,z:sz,vx:H.fx*0.2,vz:H.fz*0.2,dmg,life:24,pierce:0,r:0.25});return;}
+  if(!wm&&H.cls==='healer'){addProj({kind:'ice',x:sx,y:y+0.15,z:sz,vx:H.fx*0.24,vz:H.fz*0.24,dmg:dmg*1.1,life:42,pierce:0,r:0.32,tint:spellTint()});sfx('magic');return;}
+  if(!wm&&H.cls==='elf'&&!enemyNear(d.range*U+0.3)){
     const ang=fin?[-0.18,0.18]:[0];for(const a of ang){const c=Math.cos(a),s=Math.sin(a),fx=H.fx*c-H.fz*s,fz=H.fx*s+H.fz*c;addProj({kind:'knife',x:sx,y,z:sz,vx:fx*0.24,vz:fz*0.24,dmg:dmg*(fin?0.8:1),life:30,pierce:0,r:0.22});}return;}
-  const gw=buffOn('gulper'),range=(d.range*U+0.35)*(gw?1.6:1),arcMin=gw?-0.35:0.25;let any=false;if(gw)for(let k=0;k<10;k++){const a=Math.atan2(H.fz,H.fx)+rnd(-1.9,1.9);addPart({x:H.x+Math.cos(a)*range*0.8,y:H.y+0.9,z:H.z+Math.sin(a)*range*0.8,vy:0,g:0,life:10,size:0.1,color:'#bfe8ff',kind:'star'});}
+  const gw=buffOn('gulper'),range=((wm?Math.max(d.range,70):d.range)*U+0.35)*(gw?1.6:1),arcMin=gw?-0.35:0.25;let any=false;if(gw)for(let k=0;k<10;k++){const a=Math.atan2(H.fz,H.fx)+rnd(-1.9,1.9);addPart({x:H.x+Math.cos(a)*range*0.8,y:H.y+0.9,z:H.z+Math.sin(a)*range*0.8,vy:0,g:0,life:10,size:0.1,color:'#bfe8ff',kind:'star'});}
   for(const e of S.enemies){if(e.state==='dead')continue;const dx=e.x-H.x,dz=e.z-H.z,dist=Math.hypot(dx,dz);
     if(dist<range+eRad(e)&&(dist<0.6||(dx*H.fx+dz*H.fz)/dist>arcMin)){if(hurtEnemy(e,dmg,H.fx,H.fz,fin||air))any=true;}}
   for(const p of S.props){if(p.dead)continue;const dx=p.x-H.x,dz=p.z-H.z,dist=Math.hypot(dx,dz);if(dist<range+0.5&&(dist<0.6||(dx*H.fx+dz*H.fz)/dist>0.2)){hitProp(p);any=true;}}
   if(any)S.hitStop=3;
 }
 function special(n){
+  if(wxSkill(n))return;
   const d=HEROES[H.cls],cost=H.freeSp?0:spCost(n);
   if(H.castT>0||H.dash>0)return;
   if(H.mp<cost){if(H.noMpT<=0){floatText(H.x,2.3,H.z,'Need mana','#8fbfff',15);H.noMpT=60;}return;}
@@ -3252,6 +3264,7 @@ function bossThink(e,dist){
   const summon=(types,txt)=>{floatText(e.x,3.9,e.z,txt,'#ffd39a',20);voPlay(voText(txt));for(const s of [-1,1])spawnEnemy(types[ri(0,types.length-1)],...mzRoomClamp(e.x+s*2.5,e.z+s*2));};
   if(e.type==='warden'&&e.sp%520===0&&n<7)summon(['goblin'],'Guards! Guards!');
   if(e.type==='boneKing'&&e.sp%560===0&&n<7)summon(['skeleton'],'Rise, my bones!');
+  if(e.type==='lich'&&!e.said&&Math.hypot(H.x-e.x,H.z-e.z)<12){e.said=1;floatText(e.x,3.9,e.z,'Serve me!','#ffd39a',20);voPlay(voText('Serve me!'));} /* she speaks the first time you come near (within 12 m), not only when she summons */
   if(e.type==='lich'&&e.sp%520===0&&n<7)summon(['skeleton','imp'],'Serve me!');
   if(e.type==='frostWraith'&&e.sp%540===0&&n<7)summon(['skeleton'],'Rise, frozen ones!');
   if(e.type==='moltenGiant'&&e.sp%600===0&&n<7)summon(['imp'],'Burn!');
@@ -3365,7 +3378,8 @@ function keyMesh(name){if(KEYM.st!=='ready'){loadKeys();return null;}const L=KEY
 function keyIcon(name){if(KEY_ICON[name])return KEY_ICON[name];const m=keyMesh(name);if(!m)return null;const c=studio('key'+name,p=>p.add(m),{rz:-0.7,ry:0.3});if(c)KEY_ICON[name]=c;return c||null;}
 // dropped gear shows the real thing from the weapons pack and the paladin armor: your class's weapon at that tier, or the helm / plate / gauntlets / boots, spinning
 function gearLoot(it){if(!it||!H)return null;const mats=[],g=new THREE.Group();
-  if(it.kind==='weapon'){if(WPN_ST!=='ready'||!WPN_SET[H.cls]){loadWpn();return null;}const w=wpnMesh(H.cls,it.tier,mats);if(w.userData.tip)w.userData.tip.visible=false;w.rotation.x=-Math.PI/2;g.add(w);}
+  if(it.wx&&WX[it.wx]){const m=WXG[it.wx];if(!m){wxModel(it.wx);return null;}const c=m.clone(true);c.rotation.z=-0.7;g.add(c);}
+  else if(it.kind==='weapon'){if(WPN_ST!=='ready'||!WPN_SET[H.cls]){loadWpn();return null;}const w=wpnMesh(H.cls,it.tier,mats);if(w.userData.tip)w.userData.tip.visible=false;w.rotation.x=-Math.PI/2;g.add(w);}
   else if(ARM_ICON[it.kind]){if(ARM_ST!=='ready'){loadArm();return null;}const mt=armMat(it.tier,mats);for(const [k,mir] of ARM_ICON[it.kind].p)g.add(new THREE.Mesh(armGeo(k,!!mir),mt));}
   else return null;
   g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),k=1/Math.max(sz.x,sz.y,sz.z,0.001);
@@ -3510,10 +3524,10 @@ function randGoods(rich=0){const i=clamp(Math.floor(Math.pow(Math.random(),1.5-r
 function goodsNamed(n){return Object.assign({type:'goods',q:1},GOODS.concat(GOODS_RARE).find(g=>g.n===n));}
 function randGem(){return Math.random()<0.05?'amber':GEM_TYPES.filter(t=>t!=='amber')[ri(0,GEM_TYPES.length-2)];}
 function rollGrade(b=0){const r=Math.random()+b;return r<0.5?0:r<0.78?1:r<0.94?2:r<1.04?3:4;}
-const DROP_KINDS=[['weapon',28],['armor',18],['helm',11],['hands',11],['feet',11],['cape',10],['off',11]];
+const DROP_KINDS=[['weapon',26],['armor',14],['helm',10],['shoulders',7],['hands',9],['legs',7],['feet',9],['cape',8],['off',10]];
 function pickKind(){let r=Math.random()*100;for(const [k,w] of DROP_KINDS){if((r-=w)<0)return k;}return 'armor';}
 function gearFor(b=0,kind){kind=kind||pickKind();const tier=clamp((S.level==='dungeon'?S.floor+1:0)+(Math.random()<0.45?1:0)-(Math.random()<0.3?1:0),0,kind==='weapon'?5:4);const grade=rollGrade(b);
-  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];return it;}
+  const it=fillAff({type:'gear',kind,tier,grade,sockets:Array(GRADES[grade].s).fill(null),aff:[]});if(SET_SLOTS.includes(kind)&&grade>=2&&H&&CLASS_SET[H.cls]&&Math.random()<(b>=0.3?0.5:0.22))it.set=CLASS_SET[H.cls];if(BASE_BODY&&kind==='weapon'&&!it.set&&Math.random()<0.6)it.wx=WX_IDS[Math.floor(Math.random()*WX_IDS.length)];if(BASE_BODY&&H&&AS_SLOT[kind]&&!it.set&&Math.random()<0.6){const sx=H.sex==='f'?'f':'m',ids=Object.keys(ASET).filter(s=>!ASET[s].uni&&asHas(s,kind)&&(ASET[s].sex||'f')===sx);if(ids.length)it.as=ids[Math.floor(Math.random()*ids.length)];}return it;} /* test, base bodies: most weapon drops are the studio weapons */
 // ---- Sumeran Steel: one piece from each floor's boss (the first time you beat it); the smith forges them into bottom-tier gear whose value is extra crystal settings (crystals in Sumeran Steel count 50% more) ----
 const SUMP={castle:{id:'blade',n:'Broken Sumeran blade',g:'wpn'},crypt:{id:'grip',n:'Sumeran grip',g:'wpn'},fungal:{id:'pommel',n:'Sumeran pommel',g:'wpn'},
   cistern:{id:'chestL',n:'Left half of a Sumeran chest plate',g:'armor'},ice:{id:'chestR',n:'Right half of a Sumeran chest plate',g:'armor'},
@@ -3533,7 +3547,7 @@ function sumHtml(){const sm=INV.sum||{};let h=`<div class="scard"><h3>Sumeran St
     const where=need.map(q=>(sm[q.id]?'✓ ':'')+q.n+' ('+FLOORS[flIdx(Object.keys(SUMP).find(f=>SUMP[f]===q))].name+')').join('<br>');
     h+=done?`<p class="note l"><b>${esc(G.n())}</b>: forged ✓</p>`:`<p class="note l" style="margin-bottom:4px">${where}</p>`+buyBtn('sumf-'+G.g,`Forge the ${G.n()}`,`Bottom-tier metal with ${G.s} crystal settings${G.jewel?(H.jewels[G.jewel]?', replaces your '+jwName(JEWELS.find(j=>j.id===G.jewel),H.jewels[G.jewel]).toLowerCase():''):''}`,100,have>=need.length&&INV.gold>=100);}
   return h+'</div>';}
-function gearName(it,cls){cls=cls||H.cls;const k=it.kind,t=it.tier;if(it.sum&&SUM_N[k])return k==='weapon'?'Sumeran Steel '+HEROES[cls].weapon:SUM_N[k]();if(it.set&&SETS[it.set]&&SETS[it.set].names[k])return SETS[it.set].names[k];if(k==='weapon'&&it.rb)return rbName(cls)+(it.plus?' +'+it.plus:'');if(k==='weapon')return `${WEAPON_TIERS[t]} ${HEROES[cls].weapon}`;if(k==='armor')return ARMOR_SETS[cls][t];
+function gearName(it,cls){cls=cls||H.cls;const k=it.kind,t=it.tier;if(it.wx&&WX[it.wx])return WX[it.wx].n;if(it.as&&ASET[it.as])return ASET[it.as].n+' '+AS_WORD[k];if(it.sum&&SUM_N[k])return k==='weapon'?'Sumeran Steel '+HEROES[cls].weapon:SUM_N[k]();if(it.set&&SETS[it.set]&&SETS[it.set].names[k])return SETS[it.set].names[k];if(k==='weapon'&&it.rb)return rbName(cls)+(it.plus?' +'+it.plus:'');if(k==='weapon')return `${WEAPON_TIERS[t]} ${HEROES[cls].weapon}`;if(k==='armor')return ARMOR_SETS[cls][t];
   if(k==='helm')return GEARN.helm[cls==='barbarian'?'heavy':(cls==='necromancer'||cls==='healer')?'robe':'light'][t];if(k==='off')return GEARN.off[cls][t];return GEARN[k][t];}
 function itemLabel(it){return it.type==='gear'?`${GRADES[it.grade].n} ${gearName(it)}`:it.n+((it.q||1)>1?' ×'+it.q:'');}
 function itemValue(it){return it.type==='gear'?Math.round(22*(1+it.tier)*(1+it.grade*0.6)):it.v*(it.q||1);}
@@ -3545,12 +3559,12 @@ function isUpgrade(it){return it.type==='gear'&&gearScore(it)>gearScore(worn(it.
 function pushStack(arr,it,max){if(it.type==='goods'){const s0=arr.find(o=>o.type==='goods'&&o.n===it.n&&(o.q||1)+(it.q||1)<=STACK);if(s0){s0.q=(s0.q||1)+(it.q||1);return true;}}if(arr.length>=max)return false;arr.push(it);return true;}
 function addToBag(it){return pushStack(INV.bag,it,BAG_MAX);}
 const TAP2={i:-1,t:0};
-function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.kind,cur=H[k]&&H[k].none?null:H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum};
-  if(cur)INV.bag[i]={type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum};else{INV.bag.splice(i,1);invSel=null;}recalc(H);sfx('chest');}
-function unequip(k){if(!EXTRA.includes(k)||!H[k])return;if(INV.bag.length>=BAG_MAX){toast('Your bag is full.');return;}const cur=H[k];INV.bag.push({type:'gear',kind:k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum});H[k]=null;recalc(H);sfx('door');}
+function equipFromBag(i){const it=INV.bag[i];if(!it||it.type!=='gear')return;const k=it.wx?(!wxM(H)?'weapon':!wxO(H)?'off':'weapon'):it.kind,cur=H[k]&&H[k].none?null:H[k];H[k]={tier:it.tier,grade:it.grade,sockets:it.sockets,aff:it.aff||[],set:it.set,rb:it.rb,plus:it.plus,rs:it.rs,sum:it.sum,wx:it.wx,as:it.as}; /* a studio weapon goes to the empty hand: main first, then off hand */
+  if(cur)INV.bag[i]={type:'gear',kind:cur.wx?'weapon':k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum,wx:cur.wx,as:cur.as};else{INV.bag.splice(i,1);invSel=null;}recalc(H);sfx('chest');}
+function unequip(k){if(!EXTRA.includes(k)||!H[k])return;if(INV.bag.length>=BAG_MAX){toast('Your bag is full.');return;}const cur=H[k];INV.bag.push({type:'gear',kind:cur.wx?'weapon':k,tier:cur.tier,grade:cur.grade,sockets:cur.sockets,aff:cur.aff||[],set:cur.set,rb:cur.rb,plus:cur.plus,rs:cur.rs,sum:cur.sum,wx:cur.wx,as:cur.as});H[k]=null;recalc(H);sfx('door');}
 function gearLines(it){const k=it.kind,out=[];
   if(k==='weapon')out.push(`<span>Damage <b>×${((1+0.25*it.tier)*(1+0.08*it.grade)).toFixed(2)}</b></span>`);
-  const r=itemRating(k,it,H.cls);if(r)out.push(`<span>Armor <b>${r}</b></span>`);
+  const r=itemRating(k,it,H.cls);if(r)out.push(`<span>Armor <b>${r}</b></span>`);if(isHeavy(it))out.push(H.cls==='barbarian'?`<span>Heavy barbarian armor</span>`:`<span>Heavy: you move 4% slower</span>`);
   if(k==='off'&&H.cls!=='barbarian')out.push(`<span>${STATS.find(x=>x.id===PRIM[H.cls]).n} <b>+${2+it.tier*3+it.grade}</b></span>`);
   if(k==='feet')out.push(`<span>Speed <b>+${2*(it.tier+1)}%</b></span>`);
   for(const a of it.aff||[])out.push(`<span class="aff">${esc(affText(a))}</span>`);return out.join('')+setLines(it);}
@@ -3584,6 +3598,8 @@ function drawSlotIcon(g,k,t,cls){const mc=GEAR_COL[t];
     else{g.beginPath();g.arc(0,14,18,Math.PI*1.1,Math.PI*1.9);g.lineWidth=7;g.strokeStyle=OUT;g.stroke();g.lineWidth=4.5;g.strokeStyle=mc;g.stroke();gemShape(g,0,-6,5,'#5aaeff');}}
   else if(k==='hands'){for(const s of [-1,1]){g.save();g.translate(s*9,0);g.rotate(s*0.18);rrp(g,-7,-14,14,18,5);fillOut(g,mc,2);rrp(g,-8,2,16,9,3);fillOut(g,t>=2?mc:'#6b4221',2);g.restore();}}
   else if(k==='feet'){for(const s of [-1,1]){g.save();g.translate(s*10-3,0);rrp(g,-5,-16,10,22,3);fillOut(g,mc,2);rrp(g,-5,1,15,9,3.5);fillOut(g,mc,2);g.restore();}}
+  else if(k==='shoulders'){for(const s of [-1,1]){g.save();g.translate(s*13,2);g.beginPath();g.arc(0,0,12,Math.PI,0);g.lineTo(12,6);g.quadraticCurveTo(0,2,-12,6);g.closePath();fillOut(g,mc,2.5);g.beginPath();g.arc(0,-1,6,Math.PI,0);g.lineWidth=1.5;g.strokeStyle=OUT;g.stroke();g.restore();}}
+  else if(k==='legs'){for(const s of [-1,1]){g.save();g.translate(s*8,0);g.rotate(s*0.05);rrp(g,-6,-20,12,40,4);fillOut(g,mc,2.2);rrp(g,-7,-2,14,7,3);fillOut(g,t>=2?mc:'#6b4221',1.8);g.restore();}}
   else if(k==='cape'){g.beginPath();g.moveTo(-8,-18);g.lineTo(8,-18);g.quadraticCurveTo(14,2,19,18);g.quadraticCurveTo(0,22,-19,18);g.quadraticCurveTo(-14,2,-8,-18);g.closePath();fillOut(g,CAPE_COL[t],2.5);if(t>=3){g.beginPath();g.moveTo(-18,15);g.quadraticCurveTo(0,19,18,15);g.lineWidth=2;g.strokeStyle='#ffd35c';g.stroke();}circ(g,0,-16,3.6);fillOut(g,'#e1b23d',1.5);}
   else if(k==='off'){
     if(cls==='barbarian'||cls==='elf'){const r=cls==='elf'?14:18;ell(g,0,0,r,r*1.12);fillOut(g,t>=2?mc:'#8a5a32',2.5);ell(g,0,0,r*0.68,r*0.76);g.lineWidth=2;g.strokeStyle=t>=2?'rgba(0,0,0,.25)':mc;g.stroke();circ(g,0,0,4.5);fillOut(g,'#e1b23d',1.5);}
@@ -3608,8 +3624,8 @@ function partIcon(g,P,it){const t=document.createElement('canvas');t.width=t.hei
   g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=4;g.drawImage(t,-35,-35,70,70);g.restore();
   if(it.set){g.fillStyle=tint;g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(24,-34);g.lineTo(34,-24);g.lineTo(24,-14);g.lineTo(14,-24);g.closePath();g.fill();g.stroke();}}
 function iconURL(it){
-  const A3s=it.type==='gear'&&PART_KINDS.includes(it.kind)?setShot(H.cls,it.kind,it.tier):null,A3=A3s||(it.type==='gear'&&PART_KINDS.includes(it.kind)?armShot(H.cls,it.kind,it.tier):null),P=!A3&&it.type==='gear'&&PART_KINDS.includes(it.kind)?partShot(H.cls,it.kind):null,W=it.type==='gear'&&it.kind==='weapon'?wpnShot(H.cls,it.tier):null,S3=A3||(!P&&!W&&it.type!=='empty'?stuIcon(it):null);
-  const key=(S3?'s':'')+(it.type==='gear'?`g${it.kind}${it.tier}${it.grade}${H.cls}${it.set||''}${P?'r':''}${W?'w':''}${A3s?'d':''}`:it.type==='goods'?'o'+it.i+(it.i==='pouch'&&COINBAG.st==='ready'?'b':''):it.type==='crystal'?'c'+it.t+(GEMCUT.st==='ready'?'g':''):it.type==='jewel'?'j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''):'x'+it.type);
+  const A3s=it.type==='gear'&&!it.as&&PART_KINDS.includes(it.kind)?setShot(H.cls,it.kind,it.tier):null,A3=A3s||(it.type==='gear'&&!it.as&&PART_KINDS.includes(it.kind)?armShot(H.cls,it.kind,it.tier):null),P=!A3&&it.type==='gear'&&!it.as&&PART_KINDS.includes(it.kind)?partShot(H.cls,it.kind):null,W=it.type==='gear'&&it.kind==='weapon'&&!it.wx?wpnShot(H.cls,it.tier):null,S3=A3||(!P&&!W&&it.type!=='empty'?stuIcon(it):null);
+  const key=(S3?'s':'')+(it.type==='gear'?`g${it.kind}${it.tier}${it.grade}${H.cls}${it.set||''}${it.wx||''}${it.as||''}${P?'r':''}${W?'w':''}${A3s?'d':''}`:it.type==='goods'?'o'+it.i+(it.i==='pouch'&&COINBAG.st==='ready'?'b':''):it.type==='crystal'?'c'+it.t+(GEMCUT.st==='ready'?'g':''):it.type==='jewel'?'j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''):'x'+it.type);
   if(ICON[key])return ICON[key];
   const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,36);
   if(it.type==='gear'){const gc=GRADES[it.grade].c;const gr=g.createRadialGradient(0,0,4,0,0,34);gr.addColorStop(0,gc+'66');gr.addColorStop(1,gc+'00');g.fillStyle=gr;g.fillRect(-36,-36,72,72);
@@ -3771,6 +3787,16 @@ function infFill(){const g=houseGroups.home;if(INF.figs.length||INF.busy||!g)ret
     const low=Math.min(loc('Hips').y,loc('Spine1').y,loc('Head').y-0.06);R.root.position.y+=0.71-low-(INF_TOP+0.13); /* the hips sit 12 cm above the mattress top (0.59 m), where the back rests */
     INF.figs.push(R);});}
 function infTick(){}
+/* the opening: you lie in your own bed (the first one) until you wake: your standing pose laid flat on your back, head on the pillow (toward the wall),
+   lowered until your back (measured from your own body: the deepest point behind you) rests on the mattress top (0.59 m) */
+const inBedNow=h=>!!(INTRO&&h===H&&h.state==='down'&&S.level==='house'&&S.house==='home');
+function bedLie(R,h){if(!inBedNow(h)){if(R.root.rotation.x){R.root.rotation.x=0;R.root.updateMatrixWorld(true);}return;}const b=INF_BEDS[0];
+  if(R.bedBack==null){R.root.rotation.set(0,0,0);R.root.position.set(0,0,0);R.root.updateMatrixWorld(true);const bx=new THREE.Box3();R.model.traverse(o=>{if(o.isSkinnedMesh&&o.visible)bx.union(new THREE.Box3().setFromObject(o));});R.bedLen=bx.isEmpty()?1.8:bx.max.y;
+    /* the back: deepest point of the torso only (between the hips and the shoulders, within 22 cm of the middle), so capes, quivers and arms don't count */
+    let back=0;const v=new THREE.Vector3(),L=R.bedLen;R.model.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const P=o.geometry.attributes.position,st=Math.max(1,Math.floor(P.count/6000));
+      for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>0.5*L&&v.y<0.78*L&&Math.abs(v.x)<0.22&&v.z<back)back=v.z;}});
+    R.bedBack=Math.max(-0.3,back||-0.12);}
+  R.yaw=0;R.root.rotation.set(-Math.PI/2,0,0);R.root.position.set(b.x,0.60-R.bedBack,b.z-0.1+R.bedLen/2);R.root.updateMatrixWorld(true);}
 /* waking in your bed: at the start, and whenever you fall in the castle */
 function wakeInBed(line){if(line){const w=WAKE_LINES.indexOf(line);if(w>=0)schedule(60,()=>voPlay('rw'+(w+1)));}goHouse('home');Object.assign(H,{x:-3.75,z:-2.9,fx:0.2,fz:-1,hp:H.maxHp,mp:H.maxMp,inv:60});camUpdate(true);infFill();if(line)schedule(60,()=>toast('Sister Rowan: "'+line+'"'));}
 const WAKE_LINES=['Easy, easy. They carried you in from the gate. Lie still a moment.','Back again? Your wounds are dressed. The castle will still be there when you are ready.','You were lucky the guards found you. Rest, then go and show them what you are made of.'];
@@ -3844,13 +3870,15 @@ const HAIRS={
 const OUTFIT_TEX={};
 function applyOutfit(R,f,k,hk){if(TOWN_FILE[f])return; /* the new townsfolk keep their own colors */const o=OUTFITS[f]&&OUTFITS[f][k],hr=HAIRS[f]&&HAIRS[f][hk||0];if(!o&&!hr)return;const rules=(hr?hr.rules:[]).concat(o?o.rules:[]);for(const m of R.mats){if(!m.map)continue;const key=f+k+'_'+(hk||0)+m.map.uuid;OUTFIT_TEX[key]=OUTFIT_TEX[key]||recolorTex(m.map,rules);if(m.emissiveMap===m.map)m.emissiveMap=OUTFIT_TEX[key];m.map=OUTFIT_TEX[key];m.needsUpdate=true;}}
 const LOOKN={};function nextLook(f){const k=LOOKN[f]=(LOOKN[f]||0)+1,i=k%12;return [i%4,(i+Math.floor(i/4))%3];} // walks all 12 outfit+hair combos, never the same twice in a row
+const VF={f:-1,m:new THREE.Matrix4(),fr:new THREE.Frustum(),s:new THREE.Sphere()}; /* is a spot on screen? (worked out once a frame from the camera) */
+function onScreen(x,y,z,r){if(VF.f!==S.frame){VF.f=S.frame;camera.updateMatrixWorld();VF.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);(VF.fr.setFromProjectionMatrix||VF.fr.setFromMatrix).call(VF.fr,VF.m);}VF.s.center.set(x,y,z);VF.s.radius=r;return VF.fr.intersectsSphere(VF.s);}
 function realNpc(n,tall){const rm=SET.style==='real'&&n.rm;if(!rm||loadReal(null,rm)!=='ready'||animState!=='ready')return false;
   if(n.spr.fig){disposeMon(n.spr.fig);n.spr.fig=null;}if(!n.spr.rfig){n.spr.rfig=buildRealMon(n,{f:rm,tall:n.tall||tall});if(rm==='smith')sheathSword(n.spr.rfig);
     if(OUTFITS[rm]&&!n.keeper){n.look=n.look||nextLook(rm);applyOutfit(n.spr.rfig,rm,n.look[0],n.look[1]);}
     else if(n.tint&&n.tint!=='#ffffff'&&!TOWN_FILE[rm]&&!/^tp\d/.test(rm)){const tc=new THREE.Color(n.tint);for(const m of n.spr.rfig.mats)if(m.color)m.color.multiply(tc);}}const R=n.spr.rfig,dt=Math.min(0.05,R.clock.getDelta());
   R.root.position.set(n.x,n.y||0,n.z);let dd=Math.atan2(n.fx,n.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.15;R.root.rotation.y=R.yaw;
   const hasW=!!R.act.walk,P=townPanic();
-  if(n.royal)R.play('idle');else if(n.rush&&R.act.run)R.play('run',false,1.15);else if(n.home&&R.act.walk)R.play('walk');else if(n.dancing&&R.act.samba)R.play(n.dclip);else if(FW.party>0&&n.cheer&&n.cspot&&won())R.play('jump',false,1.25);else if(n.pause>0||S.level==='house')R.play('idle');else if(n.route&&n.carry&&n.load==='crate'&&R.act.carry)R.play('carry',false,(n.pace||1)*1.05);else if(hasW&&(n.route||P<0.35))R.play('walk',false,n.route?(n.pace||1)*1.05:(0.025+0.04*P)/0.026*(n.pace||1));else R.play('run',false,n.route?0.5*(n.pace||1):(0.42+0.65*P)*(n.pace||1));R.mixer.update(dt);if(n.route)cargoShow(n,R);n.spr.mesh.visible=false;return true;}
+  if(n.royal)R.play('idle');else if(n.rush&&R.act.run)R.play('run',false,1.15);else if(n.home&&R.act.walk)R.play('walk');else if(n.dancing&&R.act.samba)R.play(n.dclip);else if(FW.party>0&&n.cheer&&n.cspot&&won())R.play('jump',false,1.25);else if(n.pause>0||S.level==='house')R.play('idle');else if(n.route&&n.carry&&n.load==='crate'&&R.act.carry)R.play('carry',false,(n.pace||1)*1.05);else if(hasW&&(n.route||P<0.35))R.play('walk',false,n.route?(n.pace||1)*1.05:(0.025+0.04*P)/0.026*(n.pace||1));else R.play('run',false,n.route?0.5*(n.pace||1):(0.42+0.65*P)*(n.pace||1));const seen=onScreen(n.x,1,n.z,2.5);R.model.visible=seen;if(seen)R.mixer.update(dt);if(n.route)cargoShow(n,R);n.spr.mesh.visible=false;return true;} /* off-screen townsfolk are not drawn or animated */
 const sailorLoot=p=>{for(const n of ['Old Map Piece','Pearl String'])dropPickup('goods',p.x,p.z,0,goodsNamed(n));dropPickup('crystal',p.x,p.z,0,{t:'fireopal',lv:2});dropPickup('gear',p.x,p.z,0,gearFor(0.35));for(let i=0;i<6;i++)dropPickup('gold',p.x,p.z,10);};
 const emptyLoot=p=>{dropPickup('goods',p.x,p.z,0,goodsNamed('Golden Idol'));dropPickup('crystal',p.x,p.z,0,{t:'amber',lv:1});dropPickup('gear',p.x,p.z,0,gearFor(0.5,'weapon'));for(let i=0;i<8;i++)dropPickup('gold',p.x,p.z,10);};
 const HOUSE_PROPS={
@@ -4200,7 +4228,7 @@ function lichRoyals(){if(S.level!=='dungeon'||!LT.g)return;const mk=(f,t,dx)=>{i
   say(k,'Her spell is broken! We are free at last!',5000);schedule(330,()=>say(q,'She meant to feed us to her spiders. Thank you, hero.',5200));
   schedule(660,()=>say(k,'Hero, tonight Sumera celebrates you for all your heroic deeds. We thank you.',11900));schedule(1390,()=>toast('Walk into the glowing portal and press J to go home.'));}
 // ================= voices: every character who talks has a recorded voice (files in vo/) =================
-const VO_TEXT={"Hero, tonight Sumera celebrates you for all your heroic deeds. We thank you.": "rk6", "She meant to feed us to her spiders. Thank you, hero.": "rq5", "Thank you. Take the Widow's Crest to the Lich Queen's door, and end this.": "rq2", "We are one step closer to returning to our kingdom. Defeat the Lich Queen and her spell will be lifted. Then we can take our rightful place as King and Queen of Sumera.": "rk3", "Hero, thank you for coming! Another moment and we would have surely perished.": "rk1", "When the Lich Queen falls, my ship sails for Kemet. Mind the sea serpents.": "sb1", "I left something in that chest for a brave raider. Go on, take it.": "sb2", "Sell your goods at any shop in town. Golden idols fetch the best price.": "sb3", "Black tourmaline keeps harm away. Set it in your armor, dear.": "wn1", "Citrine draws gold to you, and smoky quartz keeps you on your feet.": "wn2", "If your bag fills up, keep things in the chest at your own house.": "wn3", "Fresh bread every morning! Well, most mornings.": "tb1", "Break the old pots you find. Folks hide all sorts of goods in them.": "tb2", "My cousin found a Fairy Amber once. The fairy inside saved him down in the crypt.": "tb3", "Rest when you need to. Your bed is always here while you fight for us.": "rn1", "The guards come back from that gate worse every night. Bring them some good news, would you?": "rn2", "Keep your things in the chest at the foot of your bed. Nobody here will touch them.": "rn3", "If you fall down there, they will carry you back to me. Try not to make a habit of it.": "rn4", "Captain Jordan is at the east gate. She needs every sword she can get.": "rn5", "The Lich Queen's dead are pouring out of that castle.": "c2", "There are too few of us left to hold this gate.": "c3", "You look like you can fight. Take this armor!": "c4", "Now get in there, and good luck!": "c5", "Come back to me. I pay well for work.": "c6", "Come back when they are done.": "c_back", "Your jobs are on your list. Come back when they are done.": "c_list", "No work right now. Go deeper, then come see me.": "c_none", "Find the Bell of Last Rest in the Castle Halls.": "c_bell_a", "The Bell of Last Rest! One ring and the dead lie still.": "c_bell_t", "Bring me the Warding Chalice from the Ash Crypt.": "c_chal_a", "The Warding Chalice! Set in the wall, it keeps the dead out.": "c_chal_t", "The Eye of Ulvareth lies in the Fungal Deep. Get it!": "c_eye_a", "The Eye of Ulvareth! Now I can watch the whole castle.": "c_eye_t", "Hero! Hero! Wait!": "msg1", "From the King and Queen! It came by ship from Kemet!": "msg2", "Her spell is broken! We are free at last!": "rk4", "She kept us chained beneath that throne for so long. Thank you, hero.": "queen1", "Go home now. Tonight all of Sumera celebrates you!": "king2", "You saved Sumera from the Fallen, hero. The whole kingdom owes you.": "king3", "Kemet needs you now. Captain Brin will sail when you are ready.": "queen2", "A letter came for you from across the sea. Our messenger is bringing it.": "queen3", "Guards! Guards!": "b_warden", "Rise, my bones!": "b_bking", "Serve me!": "b_lich", "CHARGE!": "b_rider"};
+const VO_TEXT={"So Sister Rowan sent you. Good!": "c1", "Hero, tonight Sumera celebrates you for all your heroic deeds. We thank you.": "rk6", "She meant to feed us to her spiders. Thank you, hero.": "rq5", "Thank you. Take the Widow's Crest to the Lich Queen's door, and end this.": "rq2", "We are one step closer to returning to our kingdom. Defeat the Lich Queen and her spell will be lifted. Then we can take our rightful place as King and Queen of Sumera.": "rk3", "Hero, thank you for coming! Another moment and we would have surely perished.": "rk1", "When the Lich Queen falls, my ship sails for Kemet. Mind the sea serpents.": "sb1", "I left something in that chest for a brave raider. Go on, take it.": "sb2", "Sell your goods at any shop in town. Golden idols fetch the best price.": "sb3", "Black tourmaline keeps harm away. Set it in your armor, dear.": "wn1", "Citrine draws gold to you, and smoky quartz keeps you on your feet.": "wn2", "If your bag fills up, keep things in the chest at your own house.": "wn3", "Fresh bread every morning! Well, most mornings.": "tb1", "Break the old pots you find. Folks hide all sorts of goods in them.": "tb2", "My cousin found a Fairy Amber once. The fairy inside saved him down in the crypt.": "tb3", "Rest when you need to. Your bed is always here while you fight for us.": "rn1", "The guards come back from that gate worse every night. Bring them some good news, would you?": "rn2", "Keep your things in the chest at the foot of your bed. Nobody here will touch them.": "rn3", "If you fall down there, they will carry you back to me. Try not to make a habit of it.": "rn4", "Captain Jordan is at the east gate. She needs every sword she can get.": "rn5", "The Lich Queen's dead are pouring out of that castle.": "c2", "There are too few of us left to hold this gate.": "c3", "You look like you can fight. Take this armor!": "c4", "Now get in there, and good luck!": "c5", "Come back to me. I pay well for work.": "c6", "Come back when they are done.": "c_back", "Your jobs are on your list. Come back when they are done.": "c_list", "No work right now. Go deeper, then come see me.": "c_none", "Find the Bell of Last Rest in the Castle Halls.": "c_bell_a", "The Bell of Last Rest! One ring and the dead lie still.": "c_bell_t", "Bring me the Warding Chalice from the Ash Crypt.": "c_chal_a", "The Warding Chalice! Set in the wall, it keeps the dead out.": "c_chal_t", "The Eye of Ulvareth lies in the Fungal Deep. Get it!": "c_eye_a", "The Eye of Ulvareth! Now I can watch the whole castle.": "c_eye_t", "Hero! Hero! Wait!": "msg1", "From the King and Queen! It came by ship from Kemet!": "msg2", "Her spell is broken! We are free at last!": "rk4", "She kept us chained beneath that throne for so long. Thank you, hero.": "queen1", "Go home now. Tonight all of Sumera celebrates you!": "king2", "You saved Sumera from the Fallen, hero. The whole kingdom owes you.": "king3", "Kemet needs you now. Captain Brin will sail when you are ready.": "queen2", "A letter came for you from across the sea. Our messenger is bringing it.": "queen3", "Guards! Guards!": "b_warden", "Rise, my bones!": "b_bking", "Serve me!": "b_lich", "CHARGE!": "b_rider"};
 const VOLEN={"b_bking":2.6,"b_lich":1.4,"b_rider":1.3,"b_warden":1.6,"c1":2.3,"c2":2.6,"c3":2.2,"c4":2.6,"c5":1.8,"c6":1.9,"c_back":1.3,"c_bell_a":2.5,"c_bell_t":3.9,"c_chal_a":2.3,"c_chal_t":3.4,"c_eye_a":3.9,"c_eye_t":3.8,"c_good":2.2,"c_list":3.2,"c_new":1.5,"c_none":2.6,"c_pay":1.1,"h_wake1_f":1.5,"h_wake1_m":1.4,"h_wake2_f":2.8,"h_wake2_m":2.6,"k_armory_h":9.3,"k_armory_t":8.8,"k_gems_h":7.7,"k_gems_t":6.6,"k_gil_h":11.6,"k_gil_t":6.6,"k_magic_h":11.3,"k_magic_t":9.4,"k_smith_h":7.5,"k_smith_t":5.9,"king1":2.6,"king2":2.9,"king3":3.5,"m1":6.3,"m10":8.9,"m2":6.5,"m3":3.8,"m4":8.3,"m5":11.0,"m6":10.9,"m7":9.0,"m8":6.0,"m9":3.4,"msg1":2.4,"msg2":3.5,"queen1":4.0,"queen2":3.5,"queen3":3.7};
 const VOA={cur:null,q:[]};
 function voStop(){VOA.q=[];if(VOA.cur){try{VOA.cur.pause();}catch(e){}VOA.cur=null;}}
@@ -4624,8 +4652,8 @@ function relicSpawn(fi){if(!MZ)return;MZ.relic=null;jobState();const j=JOBS.find
 function takeRelic(){const R=MZ&&MZ.relic;if(!R||R.got)return;R.got=true;jobState().relics[R.j.id]=1;R.g.visible=false;sfx('chest');sparks(R.x,1.4,R.z,18);floatText(R.x,2.4,R.z,'You found '+R.j.name+'!','#ffd35c',20);save();
   toast(`You have ${R.j.name}. It is not for sale: bring it to the gate captain.`);}
 function guardGift(){if(GATE.cap){if(INV.gift)jobTalk();else capTalk();return;}openDlg(`<h1 class="logo sm"><small>Captain Jordan</small>We need your help</h1><p class="tag">So Sister Rowan sent you. Good. We are being overrun, stranger. The castle is crawling with the Lich Queen's undead, and every night more of them pour out. There are too few of us left to hold this gate.</p><p class="tag">You look like you can fight. Take this armor. It is plain, but it is better than going down there in rags.</p><div class="row"><button class="btn" type="button" data-act="take">Take the armor</button></div>`,'gift',a=>{if(a!=='take')return;closeDlg();giveStarter();},false);}
-function giveStarter(){const g=k=>({type:'gear',kind:k,tier:0,grade:0,sockets:[null],aff:[]});for(const k of ['helm','hands','feet'])if(!H[k])H[k]=g(k);if(!H.armor||H.armor.tier<1)H.armor=Object.assign(g('armor'),{tier:1});
-  INV.gift=1;recalc(H);save();sfx('go');sparks(H.x,1.4,H.z,14);toast('You put on the guard\'s armor: helmet, chest, gloves and boots. Press H to see your gear.');}
+function giveStarter(){const sa=STARTER_AS[H.cls+'_'+(H.sex==='f'?'f':'m')],g=k=>Object.assign({type:'gear',kind:k,tier:0,grade:0,sockets:[null],aff:[]},sa&&asHas(sa,k)?{as:sa}:{});for(const k of ['helm','shoulders','hands','legs','feet'])if(!H[k])H[k]=g(k); /* the full Battle-worn suit for your class */if(!H.armor||H.armor.tier<1)H.armor=Object.assign(g('armor'),{tier:1});
+  INV.gift=1;recalc(H);save();sfx('go');sparks(H.x,1.4,H.z,14);toast('You put on the guard\'s battle-worn armor: helmet, shoulders, chest, bracers, legs and boots. Press H to see your gear.');}
 function openPlace(id){
   if(id==='gate')return INV.gift?showGate():guardGift();
   if(id==='harbor')return showMap();
@@ -4704,7 +4732,7 @@ function renderShop3(id){
     extra=`<div class="scard"><h3>Helmets, gloves, boots, capes${H.cls==='barbarian'?' and shields':''}</h3>`+EXTRA.map(k=>{const it=H[k],ic=iconURL({type:'gear',kind:k,tier:it?it.tier:0,grade:it?it.grade:0,set:it&&it.set}),desc=k==='off'?SLOT_E.off[H.cls==='barbarian'?'barbarian':'other']:SLOT_E[k];
       if(!it)return buyBtn('xbuy-'+k,`Common ${gearName({kind:k,tier:0})}`,`${SLOT_N[k]} · ${desc}`,COST.xbuy,G0>=COST.xbuy,ic);
       const tc=it.tier<4?COST.xtier(it.tier):null,gc2=it.grade<4?COST.xgrade(it.grade):null;
-      return `<div class="itemline"><img src="${ic}" width="34" height="34" alt=""><b style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum}))}</b></div>`
+      return `<div class="itemline"><img src="${ic}" width="34" height="34" alt=""><b style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx}))}</b></div>`
         +buyBtn('xtier-'+k,it.tier<4?`Upgrade to ${gearName({kind:k,tier:it.tier+1})}`:'Best metal reached',SLOT_N[k]+'. Keeps your crystals',tc,tc!==null&&G0>=tc)
         +buyBtn('xgrade-'+k,it.grade<4?`Improve to ${GRADES[it.grade+1].n}`:'Legendary already','Adds a bonus stat',gc2,gc2!==null&&G0>=gc2);}).join('')+`</div>`;}
   else if(id==='magic'){
@@ -4806,7 +4834,7 @@ function invDnD(){if(INVD_ON)return;INVD_ON=true;
   addEventListener('pointercancel',()=>{if(INVD&&INVD.g)INVD.g.remove();INVD=null;document.querySelectorAll('#dlg .hot,#dlg .hotz').forEach(e=>e.classList.remove('hot','hotz'));},true);
   addEventListener('click',ev=>{if(INVD_EAT&&ev.target.closest&&ev.target.closest('#dlg')){ev.stopPropagation();ev.preventDefault();}},true);}
 function openInv(){bagGlow(false);
-  const eq=['weapon','off','helm','armor','hands','feet','cape'].map(k=>{const it=H[k];return [k,it?{type:'gear',kind:k,...it}:{type:'empty',label:'+'},it?`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum})}`:`No ${SLOT_N[k].toLowerCase()}`,it?GRADES[it.grade].c:'var(--dim)',it];})
+  const eq=['weapon','off','helm','shoulders','armor','hands','legs','feet','cape'].map(k=>{const it=H[k];return [k,it?{type:'gear',kind:k,...it}:{type:'empty',label:'+'},it?`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx})}`:`No ${SLOT_N[k].toLowerCase()}`,it?GRADES[it.grade].c:'var(--dim)',it];})
     .concat(JEWELS.map(J=>{const it=H.jewels[J.id];return [J.id,it?{type:'jewel',id:J.id,tier:it.tier}:{type:'empty',label:'+'},it?`${jwName(J,it)}`:`No ${J.n.toLowerCase()}`,it?METAL_COL[it.tier]:'var(--dim)',it];}));
   const cells=[];for(let i=0;i<BAG_MAX;i++){const it=INV.bag[i];cells.push(it?`<button class="cell ${isUpgrade(it)?'up':isDowngrade(it)?'down':''} ${invSel===i?'sel':''}" type="button" data-act="sel-${i}" data-bi="${i}" title="${esc(itemLabel(it))}"><img src="${iconURL(it)}" alt="">${(it.q||1)>1?`<span class="q">${it.q}</span>`:''}</button>`:'<div class="cell empty"></div>');}
   let det='<p class="note l">Tap an item in your bag to see it. Green items are better than what you have on, red ones are weaker.</p>';
@@ -4856,22 +4884,22 @@ let heroTab='gear',heroSel=null,resetArm=false;
 const pips=(n,m)=>`<span class="pips">${Array.from({length:m},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
 function slotBtn(k){const isJ=!SLOT_N[k];const it=isJ?H.jewels[k]:H[k];const J=isJ?JEWELS.find(j=>j.id===k):null;
   const ic=it?(isJ?{type:'jewel',id:k,tier:it.tier}:{type:'gear',kind:k,...it}):{type:'empty',label:'+'};
-  const label=it?(isJ?`${jwName(J,it)}`:`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum})}`):(isJ?J.n:SLOT_N[k]);
+  const label=it?(isJ?`${jwName(J,it)}`:`${GRADES[it.grade].n} ${gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx})}`):(isJ?J.n:SLOT_N[k]);
   const col=it?(isJ?METAL_COL[it.tier]:GRADES[it.grade].c):'var(--dim)';
   return `<button class="slotb ${it?'':'empty'} ${heroSel===k?'sel':''}" type="button" data-act="slot-${k}"><img src="${iconURL(ic)}" alt=""><span style="min-width:0"><span style="color:${col}">${esc(label)}</span><small>${it?(isJ?it.sockets.map(x=>x?gemSpan(x.t):'<span class="gem" style="--gc:rgba(255,255,255,.18)"></span>').join(' '):(it.aff&&it.aff.length?esc(affText(it.aff[0]))+(it.aff.length>1?' +'+(it.aff.length-1)+' more':''):SLOT_N[k])):'Empty'}</small></span></button>`;}
 function slotDetail(k){const isJ=!SLOT_N[k];const it=isJ?H.jewels[k]:H[k];
   if(!it)return `<div class="detail"><h4>${isJ?'No '+JEWELS.find(j=>j.id===k).n.toLowerCase()+' yet':'Empty '+SLOT_N[k].toLowerCase()+' slot'}</h4><span class="note l">${isJ?'Buy jewelry at Crystals &amp; Jewels in town, or craft a silver ring at a workbench.':'Find one in chests and on monsters, or buy a common one at the Armory.'}</span></div>`;
   if(isJ){const J=JEWELS.find(j=>j.id===k);return `<div class="detail"><h4 style="color:${METAL_COL[it.tier]}">${jwName(J,it)}</h4><div class="stats3"><span>${esc(J.bonus)}</span></div><div class="itemline">${socketsHtml(it,'',false)}</div></div>`;}
-  return `<div class="detail"><h4 style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum}))}</h4><span class="note l">${SLOT_N[k]}</span><div class="stats3">${gearLines(Object.assign({kind:k},it))}</div><div class="itemline">${socketsHtml(it,'',false)}</div>
+  return `<div class="detail"><h4 style="color:${GRADES[it.grade].c}">${GRADES[it.grade].n} ${esc(gearName({kind:k,tier:it.tier,set:it.set,sum:it.sum,as:it.as,wx:it.wx}))}</h4><span class="note l">${SLOT_N[k]}</span><div class="stats3">${gearLines(Object.assign({kind:k},it))}</div><div class="itemline">${socketsHtml(it,'',false)}</div>
     ${EXTRA.includes(k)?`<div class="row left"><button class="btn alt" type="button" data-act="unequip-${k}" style="font-size:17px">Take off</button></div>`:''}</div>`;}
 function openHero(tab){if(tab)heroTab=tab;const d=HEROES[H.cls];
   const tabs=[['gear','Gear',0],['stats','Stats',H.pts],['skills','Skills',H.sp],['look','Name',0]].map(([id,n,dot])=>`<button class="tab ${heroTab===id?'sel':''}" type="button" data-act="tab-${id}">${n}${dot?`<span class="dot">${dot}</span>`:''}</button>`).join('');
   const need=xpNeed(H.lvl),lv=`<div class="lvl"><div class="stats3" style="justify-content:space-between"><span>Level <b>${H.lvl}</b></span><span>${H.lvl>=LV_MAX?'Top level!':`<b>${H.xp}</b> / ${need} XP`}</span></div><div class="xpbar"><i style="width:${H.lvl>=LV_MAX?100:Math.round(100*H.xp/need)}%"></i></div></div>`;
   let body='';
   if(heroTab==='gear'){
-    body=`<div class="scard"><div class="doll"><div class="col">${['helm','neck','ears','armor','cape'].map(slotBtn).join('')}</div>
+    body=`<div class="scard"><div class="doll"><div class="col">${['helm','neck','ears','shoulders','armor','cape'].map(slotBtn).join('')}</div>
       <div class="mid">${heroPic(200)}${lv}</div>
-      <div class="col">${['weapon','off','hands','feet'].map(slotBtn).join('')}</div></div>
+      <div class="col">${['weapon','off','hands','legs','feet'].map(slotBtn).join('')}</div></div>
       <p class="sub l">Rings · two on each hand</p><div class="rings">${RINGS.map(slotBtn).join('')}</div>
       ${heroSel?slotDetail(heroSel):'<p class="note l">Tap a slot to see what it does. Equip new gear from your bag.</p>'}
       <div class="row left"><button class="btn alt" type="button" data-act="bag" style="font-size:18px">Open bag</button></div></div>`;}
@@ -4942,12 +4970,12 @@ function showMap(){
 
 // ================= save =================
 const SAVE3='hollowdeep-3d-save-v1';
-function save(){if(!H||S.state==='start'||S.demo)return;try{localStorage.setItem(SAVE3,JSON.stringify({v:1,cls:H.cls,weapon:H.weapon,armor:H.armor,jewels:H.jewels,rune:H.rune,vit:H.vit,foc:H.foc,off:H.off,helm:H.helm,hands:H.hands,feet:H.feet,cape:H.cape,lvl:H.lvl,xp:H.xp,pts:H.pts,sp:H.sp,st:H.st,sk:H.sk,look:H.look,sex:H.sex,name:H.name,inv:INV,t:Date.now(),uid:ACCT.user?ACCT.user.id:undefined}));cloudQueue();}catch(e){}}
+function save(){if(!H||S.state==='start'||S.demo)return;try{localStorage.setItem(SAVE3,JSON.stringify({v:1,cls:H.cls,weapon:H.weapon,armor:H.armor,jewels:H.jewels,rune:H.rune,vit:H.vit,foc:H.foc,off:H.off,helm:H.helm,shoulders:H.shoulders,hands:H.hands,legs:H.legs,feet:H.feet,cape:H.cape,lvl:H.lvl,xp:H.xp,pts:H.pts,sp:H.sp,st:H.st,sk:H.sk,look:H.look,sex:H.sex,name:H.name,inv:INV,t:Date.now(),uid:ACCT.user?ACCT.user.id:undefined}));cloudQueue();}catch(e){}}
 function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE3)||'null');if(s&&(s.name==='Druid Barbarian'||s.name==='Healer Wizard'))s.name=s.name.split(' ')[s.name[0]==='D'?1:0]; /* the heroes are just the Barbarian and the Healer now */
   if(s&&s.cls==='elf'){s.cls='archer';if(!s.name||s.name==='Elf')s.name='Archer';}if(s&&s.cls==='sorceress'){s.cls='necromancer';if(s.name==='Sorceress')s.name='Necromancer';}return s&&s.v===1&&HEROES[s.cls]?s:null;}catch(e){return null;}}
 function loadGame(){const sv=readSave();if(!sv)return false;if(H)killSprite(H.spr);H=makeHero(sv.cls);
   Object.assign(H,{weapon:sv.weapon||H.weapon,armor:sv.armor||H.armor,jewels:Object.assign({},H.jewels,sv.jewels||{}),rune:sv.rune||null,vit:sv.vit||0,foc:sv.foc||0,
-    off:sv.off||null,helm:sv.helm||null,hands:sv.hands||null,feet:sv.feet||null,cape:sv.cape||null,lvl:sv.lvl||1,xp:sv.xp||0,pts:sv.pts||0,sp:sv.sp||0,
+    off:sv.off||null,helm:sv.helm||null,shoulders:sv.shoulders||null,hands:sv.hands||null,legs:sv.legs||null,feet:sv.feet||null,cape:sv.cape||null,lvl:sv.lvl||1,xp:sv.xp||0,pts:sv.pts||0,sp:sv.sp||0,
     st:Object.assign({str:0,dex:0,vit:0,mag:0},sv.st||{}),sk:Object.assign({s1:1,s2:1},sv.sk||{}),look:sv.look||null,sex:sv.sex==='f'?'f':'m',name:sv.name||HEROES[sv.cls].name});
   for(const it of allGear(H))it.aff=it.aff||[];
   Object.assign(INV,{gold:0,gems:{},bag:[],stash:[],belt:{hp:2,mp:2},looted:{},tps:3},sv.inv||{});for(const it of INV.bag.concat(INV.stash))if(it.type==='gear')it.aff=it.aff||[];
@@ -5448,30 +5476,31 @@ function headBadge(){if(!use3dPortrait())return null;const key=figKey(H)+(cardRe
     if(PR.domElement.isConnected)portraitRender('full',PANG);}return HEADC;}
 // start-page hero cards in 3D
 const CARDF={};let cardAng=0.5,cardTick=0;
-function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,hands:null,feet:null,cape:null,
+function cardHero(cls){return {cls,look:null,weapon:{tier:1,grade:0},armor:{tier:cls==='barbarian'?2:1,grade:0},jewels:{},off:null,helm:null,shoulders:null,hands:null,legs:null,feet:null,cape:null,
   x:0,y:0,z:0,fx:0,fz:1,anim:0,moving:false,swing:0,swingMax:1,castT:0,state:'ok',dash:0,rage:0,inv:0,melee:false};}
 const CARDR={};
-function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0);const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
+function cardReal(cls,h){if(SET.style!=='real'||!THREE.SkeletonUtils)return null;const eq=h?{helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet}:null,ck=cls+(h&&h.sex==='f'?'_f':'')+(eq?'|'+Object.values(eq).map(Number).join('')+(h.armor?h.armor.tier:0):'')+'|w'+(h&&h.weapon?h.weapon.tier|0:0)+'|x'+(h&&h.weapon&&h.weapon.wx||'')+(h&&h.off&&h.off.wx||'')+'|a'+Object.keys(asWant(h||{})).join('');const mi=modelInfo(cls,h||{cls,sex:'m'});if(mi.arm)loadReal(null,mi.arm);const armOk=!mi.arm||(REALS[mi.arm]&&REALS[mi.arm].state==='ready');
   // show the hero right away; swap in the armored picture once the armor file has arrived
   if(CARDR[ck]){if((!CARDR[ck].noArm||!armOk)&&(!CARDR[ck].noWpn||WPN_ST!=='ready'))return CARDR[ck];PS.remove(CARDR[ck].root);delete CARDR[ck];}if(loadReal(cls)!=='ready'||animState!=='ready')return null;
-  if(loadReal(null,mi.f)!=='ready')return null;const REAL=REALS[mi.f],m=THREE.SkeletonUtils.clone(REAL.gltf.scene),root=new THREE.Group();for(const o of m.children.filter(o=>o.userData.armc))m.remove(o);
+  if(loadReal(null,mi.f)!=='ready')return null;const REAL=REALS[mi.f],m=THREE.SkeletonUtils.clone(REAL.gltf.scene),root=new THREE.Group();for(const o of m.children.filter(o=>o.userData.armc))m.remove(o);{const old=[];m.traverse(o=>{if(o.userData.asp)old.push(o);});for(const o of old)o.parent.remove(o);} /* no pieces copied over from the hero in the world */
   // the hero's own armor set goes on every picture too (bag, start screen, item icons)
   const AR=mi.arm&&REALS[mi.arm],armL=ARM_LOOK[Math.max(0,Math.min(4,(h&&h.armor?h.armor.tier:1)|0))];if(AR&&AR.state==='ready'){const bones={};m.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});const ac=THREE.SkeletonUtils.clone(AR.gltf.scene),list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
     for(const o of list){const bs=o.skeleton.bones.map(b=>bones[b.name.replace(/_\d+$/,'')]);if(bs.some(b=>!b))continue;o.bind(new THREE.Skeleton(bs,o.skeleton.boneInverses),o.bindMatrix);o.userData.armc=1;o.userData.cardArm=1;o.parent.remove(o);m.add(o);}}
-  root.add(m);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(REAL.s0*(mi.tall||1.62)/REAL.h0);
+  root.add(m);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(REAL.s0*(mi.tall||1.62)/REAL.h0);if(mi.bulk)bodyBulk(m);
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.skinning=!!o.isSkinnedMesh;hoodSwap(o,mi);const role=(mi.roles&&mi.roles[o.geometry.attributes.position.count])||'body';o.visible=role!=='hide'&&role!=='shield';
     if(o.material.map){o.material.emissive=new THREE.Color(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=0.18;}
     if(o.userData.cardArm&&mi.tierLook&&o.material.map){o.material.color.setHex(mi.cloth?0xffffff:armL.c);o.material.emissive.setHex(armL.e);o.material.emissiveIntensity=armL.i*0.7;}}});
   // like the hero in the world: each armor piece shows once it is worn (the start screen shows the whole set)
   if(mi.slots){const on=eq||{helm:1,armor:1,hands:1,feet:1};m.traverse(o=>{if(!o.isMesh)return;const r=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name);if(r)o.visible=r[1]==='arm'?!!on[r[2]]:(!on[r[2]]||(mi.keepHead&&r[2]==='helm'));});}
   // the hero holds his weapon in the picture, just as in the dungeon (the same hand mounts as buildReal)
-  if(WPN_ST==='ready'&&WPN_SET[cls]){const G=THREE,hh=h||{cls,sex:'m',weapon:{tier:0}},t=hh.weapon?hh.weapon.tier|0:0;m.updateMatrixWorld(true);let toy=null;try{toy=buildFigure(hh,new G.Group());}catch(e){}
+  let wxMiss=false;if(mi.base&&h){wxMiss=wxCard(m,h);if(asDress(m,h,{}))wxMiss=true;}
+  if(!mi.base&&WPN_ST==='ready'&&WPN_SET[cls]){const G=THREE,hh=h||{cls,sex:'m',weapon:{tier:0}},t=hh.weapon?hh.weapon.tier|0:0;m.updateMatrixWorld(true);let toy=null;try{toy=buildFigure(hh,new G.Group());}catch(e){}
     const bone=n=>{let b=null;m.traverse(o=>{if(!b&&o.isBone&&o.name.replace(/_\d+$/,'').endsWith(n))b=o;});return b;};
     const attach=(bn,obj,mat)=>{const b=bone(bn);if(!b||!obj)return null;const ws=new G.Vector3();b.getWorldScale(ws);const cont=new G.Group();cont.applyMatrix4(mat);cont.scale.multiplyScalar(0.95/ws.x);if(mi.grip&&/Hand$/.test(bn))cont.position.add(new G.Vector3(0,0.075/ws.x,0.025/ws.x));b.add(cont);if(obj.parent)obj.parent.remove(obj);obj.position.set(0,0,0);cont.add(obj);return cont;};
     const swap=grp=>{if(!grp)return;for(const ch of [...grp.children])grp.remove(ch);grp.add(wpnMesh(cls,t,[]));};
     if(cls==='archer'){m.traverse(o=>{if(o.isSkinnedMesh){const si=o.geometry.attributes.skinIndex;if(si&&/arch/i.test((o.skeleton.bones[si.array[0]]||{}).name||''))o.visible=false;}});const bw=new G.Group();bw.add(wpnMesh(cls,t,[]));attach('LeftHand',bw,HAND_L);bw.rotation.set(WBOW[0],WBOW[1],WBOW[2]);}
     else if(toy){const r=cls==='necromancer'||cls==='healer'?toy.wpn:toy.wR;attach('RightHand',r,HAND_R);if(toy.wpnL)attach('LeftHand',toy.wpnL,HAND_L);if(cls==='barbarian'){swap(toy.wR);swap(toy.wpnL);}else swap(r);}}
-  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk,noWpn:WPN_ST!=='ready'};}
+  const mx=new THREE.AnimationMixer(m);const cl=(mi.ownBody?clipsFor(REAL):(ANIMS||[])).find(c=>c.name==='idle');if(cl)mx.clipAction(cl).play();root.visible=false;PS.add(root);return CARDR[ck]={root,mx,h:mi.tall||1.62,noArm:!armOk,noWpn:WPN_ST!=='ready'||wxMiss};}
 function drawCard3d(cv,cls,ang){if(!portraitInit())return false;
   const RC=cardReal(cls);if(RC){for(const k in CARDF)CARDF[k].root.visible=false;for(const k in CARDR)CARDR[k].root.visible=CARDR[k]===RC;if(PFIG)PFIG.root.visible=false;
     RC.root.rotation.y=ang;RC.mx.setTime((performance.now()/1000)%10);const hh=RC.h;PR.setPixelRatio(1);PR.setSize(cv.width,cv.height,false);PC.aspect=1;PC.fov=27;PC.position.set(0,hh*0.56,hh*2.75);PC.lookAt(0,hh*0.5,0);PC.updateProjectionMatrix();PR.render(PS,PC);
@@ -5505,7 +5534,12 @@ const HOODT=new Map(),HOODR=new Map();function hoodMap(t){if(!t||!t.image)return
   for(let i=0;i<a.length;i+=4){const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);if(mx<30||r!==mx)continue;const s=(mx-mn)/mx;if(s<0.5||(gg-b)>(mx-mn)*0.45)continue;const v=mx*0.78;a[i]=v*0.52;a[i+1]=v*0.22;a[i+2]=v*0.86;}
   g.putImageData(d,0,0);const nt=new THREE.CanvasTexture(c);nt.flipY=t.flipY;nt.encoding=t.encoding;nt.wrapS=t.wrapS;nt.wrapT=t.wrapT;nt.anisotropy=t.anisotropy;HOODT.set(t,nt);HOODR.set(nt,t);return nt;}
 const hoodSwap=(o,mi)=>{if(!/^body_/.test(o.name)||!o.material||!o.material.map)return;const base=HOODR.get(o.material.map)||o.material.map,want=mi.hood?hoodMap(base):base;if(o.material.map!==want){o.material.map=want;o.material.needsUpdate=true;}};
-const modelInfo=(cls,h)=>{const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,ANIMG=null,animState='none';
+/* the barbarian's build on the shared body: 10% bigger overall (modelInfo tall), chest 12% wider and deeper (which spreads the shoulders),
+   upper arms and forearms 12% thicker, thighs 10% thicker; head, hands and feet keep their size. Armor is skinned to the same bones, so it grows with him */
+function bodyBulk(m){const B={};m.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});const sc=(n,x,y,z)=>{if(B[n])B[n].scale.set(x,y,z);};
+  const c=1.12,a=1.12,l=1.1;sc('Spine1',c,1,c);sc('Neck',1/c,1,1/c);
+  for(const s of ['Left','Right']){sc(s+'Arm',a,1,a);sc(s+'Hand',1/a,1,1/a);sc(s+'UpLeg',l,1,l);sc(s+'Leg',1/l,1,1/l);}}
+const modelInfo=(cls,h)=>{if(BASE_BODY){h=h||(H&&H.cls===cls?H:null);return {f:(h?h.sex:S.sex)==='f'?'body_f':'body_m',tall:cls==='barbarian'?1.98:1.8,bulk:cls==='barbarian'?1:0,ownBody:1,base:1};}const mi=MODEL_FOR[cls]||MODEL_FOR.barbarian;if(!mi.outfits)return mi;h=h||(H&&H.cls===cls?H:null);const t=h&&h.armor?h.armor.tier:0;const sx=h&&h.sex==='f'?'f':'m';let o=null;for(const x of mi.outfits)if(t>=x.min&&(x.sex||'m')===sx)o=x;return o?Object.assign({},mi,{roles:null,outfits:null},o):mi;};let ANIMS=null,ANIMG=null,animState='none';
 /* standing still: the recorded idle glances around and shifts its weight a lot, so every bone keeps only a fifth of its swing around its average pose */
 /* a standing pose that is the same on both sides: each bone's turn away from the T-pose is averaged with its mirror twin's (left with right, the spine with itself), so no dropped shoulder, no lean, no twist */
 function symClip(c,G){const Q=THREE.Quaternion,B={};G.traverse(o=>{if(o.name&&/^mixamorig/.test(o.name)&&!/_\d+$/.test(o.name))B[o.name]=o;});
@@ -5526,7 +5560,7 @@ function calmClip(c,f){const n=c.clone();for(const t of n.tracks){const v=t.valu
   if(/quaternion$/.test(t.name)){const m=new THREE.Quaternion(0,0,0,0),q=new THREE.Quaternion(),r=new THREE.Quaternion(v[0],v[1],v[2],v[3]);for(let i=0;i<k;i++){q.fromArray(v,i*4);if(q.dot(r)<0)q.set(-q.x,-q.y,-q.z,-q.w);m.x+=q.x;m.y+=q.y;m.z+=q.z;m.w+=q.w;}m.normalize();
     for(let i=0;i<k;i++){q.fromArray(v,i*4);q.copy(m.clone().slerp(q,f));q.toArray(v,i*4);}}
   else{const m=new Array(s).fill(0);for(let i=0;i<k;i++)for(let j=0;j<s;j++)m[j]+=v[i*s+j]/k;for(let i=0;i<k;i++)for(let j=0;j<s;j++)v[i*s+j]=m[j]+(v[i*s+j]-m[j])*f;}}return n;}
-function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?symClip(calmClip(c,0.2),g.scene):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
+function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?symClip(calmClip(c,0.2),g.scene):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
   if(animState==='fail')return 'fail';
   if(!fOverride){const m=modelInfo(cls||(H&&H.cls)||S.cls);if(m.arm){const a=loadReal(null,m.f),b=loadReal(null,m.arm);return a==='ready'&&b==='loading'?'loading':a;}}
   const mi=fOverride?{f:fOverride}:modelInfo(cls||(H&&H.cls)||S.cls);const REAL=REALS[mi.f]||(REALS[mi.f]={state:'none'});
@@ -5686,6 +5720,8 @@ function goodsModel(i){const M=(c,o)=>o,G=THREE;
   function potion(p,K,c){K.add(p,new G.SphereGeometry(0.32,20,14),K.mat(c,{rough:0.05,glow:0.4,op:0.85}),0,-0.12,0).material.envMapIntensity=2;K.add(p,new G.CylinderGeometry(0.09,0.11,0.24,12),K.mat('#dfe8f0',{rough:0.1,op:0.7}),0,0.28,0);K.add(p,new G.CylinderGeometry(0.1,0.1,0.1,10),K.mat('#8a5a2c'),0,0.44,0);}
   return B[i]?{b:B[i],rx:0.2,ry:0.3}:null;}
 function stuIcon(it){if(!portraitInit())return null;
+  if(it.type==='gear'&&it.as&&ASET[it.as])return asIcon(it); /* armor set pieces */
+  if(it.type==='gear'&&it.wx&&WX[it.wx]){const g=WXG[it.wx];if(!g){wxModel(it.wx);return null;}return studio('wx'+it.wx,p=>{p.add(g.clone(true));},{rx:0,ry:0.35,rz:-0.75});} /* the studio weapons draw from their own models */
   if(it.type==='gear'&&it.kind==='off'){const m=offModel(H.cls,it.tier);return m?studio(`off${H.cls}${it.tier}${m.shield&&WPN_ST==='ready'?'w':''}`,m.b,m):null;}
   if(it.type==='gear'&&it.kind==='cape')return studio('cape2'+it.tier,capeModel(it.tier),{rx:0.15,ry:0.55});
   if(it.type==='jewel'){const m=jewelModel(it.id,it.tier);return studio('j'+it.id+it.tier+(GEMCUT.st==='ready'?'g':''),m.b,m);}
@@ -5738,9 +5774,10 @@ function buildReal(h){
   const root=new G.Group();root.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);if(mi.ownBody)fistify(model,FIST_FLIP[mi.f]); /* closed hands */
   // armor set: its own file, so give each piece this body's bones
   for(const o of model.children.filter(o=>o.userData.armc))model.remove(o);
+  {const old=[];model.traverse(o=>{if(o.userData.asp)old.push(o);});for(const o of old)o.parent.remove(o);} /* clothes and armor pieces left on this shared model by an earlier build come off (they were being drawn twice) */
   const AR=mi.arm&&REALS[mi.arm];if(AR&&AR.state==='ready'){const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace(/_\d+$/,'')]=o;});const ac=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(AR.gltf.scene):AR.gltf.scene,list=[];ac.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});
     for(const o of list){const bs=o.skeleton.bones.map(b=>bones[b.name.replace(/_\d+$/,'')]);if(bs.some(b=>!b))continue;o.bind(new THREE.Skeleton(bs,o.skeleton.boneInverses),o.bindMatrix);o.userData.armc=1;o.parent.remove(o);model.add(o);}}
-  const tall=mi.tall||1.62;model.scale.setScalar(REAL.s0*tall/REAL.h0);
+  const tall=mi.tall||1.62;model.scale.setScalar(REAL.s0*tall/REAL.h0);if(mi.bulk)bodyBulk(model);
   const surf=heavy?ARMOR_COL[Math.max(1,h.armor.tier)]:c.body,joint=heavy?'#5a4a3a':c.trim;const mats=[];
   const mk=(col,metal)=>{const m=new G.MeshStandardMaterial({color:new G.Color(col),roughness:metal?0.35:0.55,metalness:metal?0.55:0.1,emissive:new G.Color(col).multiplyScalar(0.12)});mats.push(m);return m;};
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
@@ -5758,6 +5795,7 @@ function buildReal(h){
     if(cls==='archer'){model.traverse(o=>{if(o.isSkinnedMesh){const si=o.geometry.attributes.skinIndex;if(si&&/arch/i.test((o.skeleton.bones[si.array[0]]||{}).name||''))o.visible=false;}});
       if(R.bow&&R.bow.parent)R.bow.parent.remove(R.bow);const bw=new G.Group();bw.add(wpnMesh(cls,t,mats));R.bow=attach('LeftHand',bw,HAND_L);bw.rotation.set(WBOW[0],WBOW[1],WBOW[2]);}
     else if(cls==='barbarian'){swap(toy.wR);swap(toy.wpnL);}else swap(toy.wpn);}
+  if(mi.base){for(const c of [R.wR,R.wL,R.bow,R.knife])if(c&&c.parent)c.parent.remove(c);R.wR=R.wL=R.bow=R.knife=null;R.wx={};} /* base bodies: the studio weapons replace the class weapons */
   // blank-body heroes: each armor slot shows its piece when equipped, and the body part under it is hidden
   if(mi.slots){const on={helm:!!h.helm,armor:!!h.armor&&h.armor.tier>=1,hands:!!h.hands,feet:!!h.feet};model.traverse(o=>{if(!o.isMesh)return;const m=/^(arm|body)_(?:[a-z]+_)?(helm|armor|hands|feet)/.exec(o.name)||/^(arm)_[a-z]+_(helm|armor|hands|feet)$/.exec(o.name);if(m)o.visible=m[1]==='arm'?on[m[2]]:(!on[m[2]]||(mi.keepHead&&m[2]==='helm'));});}
   // close the weapon hand: Mixamo animations leave the fingers open, so curl them around the grip
@@ -5802,9 +5840,11 @@ function poseReal(R,h,blink){
   let dd=Math.atan2(h.fx,h.fz)-R.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));R.yaw+=dd*0.3;R.root.rotation.y=R.yaw;R.root.scale.setScalar(h.rage>0?1.1:1);
   const now=performance.now(),cls=h.cls,clipLen=n=>R.act[n]?R.act[n].getClip().duration:1,bow=cls==='archer'&&!h.melee&&S.level==='dungeon'; // archers move with the longbow pack (bow-ready idle and runs) only in the dungeon; in town the bow is on the back, so they walk and stand like everyone else
   const once=(n,secs)=>{R.play(n,true,clipLen(n)/secs);R.lock=now+secs*1000*0.92;};
-  if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
+  if(h.state==='down'&&inBedNow(h)){if(R.cur!=='idle')R.play('idle',false,0.6);} /* asleep in your bed at the start: still and calm, laid flat by bedLie */
+  else if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
+  else if(R.wx&&(wxM(h)||wxLook(h,'R'))&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h)||wxLook(h,'R'),wo=wxO(h)||wxLook(h,'L'),dl=!!wo,n=wm.t==='rep'||(dl&&h.wxHand&&wo.t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
@@ -5815,19 +5855,22 @@ function poseReal(R,h,blink){
   if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
     const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
     /* carrying the bow with the string on the inside, her bow arm swings a little away from her hip so the string and limbs clear her body */
-    R.bowW=Math.max(0,Math.min(1,(R.bowW||0)+(held&&(h.fx||h.fz)?1:-1)*dt*5));
+    R.bowW=Math.max(0,Math.min(1,(R.bowW||0)+(held&&R.bow.visible&&(h.fx||h.fz)?1:-1)*dt*5)); /* only while the bow is really in her hand: an empty hand keeps its natural turn */
     if(R.bowW>0&&(h.fx||h.fz)){if(R.lArm===undefined){R.lArm=null;R.model.traverse(o=>{if(o.isBone&&/LeftArm$/.test(o.name))R.lArm=o;});}
-      if(R.lArm){const b=R.lArm,fl=Math.hypot(h.fx,h.fz)||1;b.parent.updateWorldMatrix(true,false);const pw=b.parent.getWorldQuaternion(new THREE.Quaternion()),r=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(h.fx/fl,0,h.fz/fl),0.26*R.bowW);b.quaternion.copy(pw.clone().invert().multiply(r).multiply(pw).multiply(b.quaternion));
-      /* her bow hand turns half around her forearm so the knuckles face out and the fingers wrap the handle on the inside */
-      if(R.lHand===undefined){R.lHand=R.lFore=null;R.model.traverse(o=>{if(o.isBone&&/LeftHand$/.test(o.name))R.lHand=o;if(o.isBone&&/LeftForeArm$/.test(o.name))R.lFore=o;});}
-      if(R.lHand&&R.lFore){const hb=R.lHand,TW=Math.PI;for(const [bn,fr] of [[R.lFore,0.5],[hb,0.5]]){bn.parent.updateWorldMatrix(true,true);const ax=(bn===hb?hb.getWorldPosition(new THREE.Vector3()).sub(R.lFore.getWorldPosition(new THREE.Vector3())):hb.getWorldPosition(new THREE.Vector3()).sub(R.lFore.getWorldPosition(new THREE.Vector3()))).normalize(),pw2=bn.parent.getWorldQuaternion(new THREE.Quaternion()),r2=new THREE.Quaternion().setFromAxisAngle(ax,TW*fr*R.bowW);bn.quaternion.copy(pw2.clone().invert().multiply(r2).multiply(pw2).multiply(bn.quaternion));}}}}
+      if(R.lArm){const b=R.lArm,fl=Math.hypot(h.fx,h.fz)||1;b.parent.updateWorldMatrix(true,false);const pw=b.parent.getWorldQuaternion(new THREE.Quaternion()),r=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(h.fx/fl,0,h.fz/fl),0.26*R.bowW);b.quaternion.copy(pw.clone().invert().multiply(r).multiply(pw).multiply(b.quaternion));}}
     if(held&&(h.fx||h.fz)){R.bow.parent.updateWorldMatrix(true,false);const pq=R.bow.getWorldQuaternion(new THREE.Quaternion()).invert(),fl=Math.hypot(h.fx,h.fz)||1,x=new THREE.Vector3(h.fx/fl,0,h.fz/fl),z=new THREE.Vector3(0,1,0),y=z.clone().cross(x);
       /* the bow lies along her fist's grip: tips up-forward and down-back, the string on the inside toward her body */
       const BK=[0.75,0.66,0.25],so=new THREE.Vector3(0,1,0).cross(x).normalize(),zz=x.clone().multiplyScalar(BK[0]).add(new THREE.Vector3(0,BK[1],0)).addScaledVector(so,-BK[2]).normalize(),xx=new THREE.Vector3(0,1,0).cross(zz).normalize(),yy=zz.clone().cross(xx);
       tq=pq.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx.negate(),yy.negate(),zz)));} /* turned half around its length so the string faces her body and the curved back faces out */
     /* no lag: the bow follows her hand exactly every frame; only the switch between held and drawn blends over a fraction of a second */
     bw.quaternion.copy(R.qBow).slerp(tq,R.bowW);
-    if(R.bwP0===undefined)R.bwP0=bw.position.clone();bw.position.copy(R.bwP0);}
+    if(R.bwP0===undefined)R.bwP0=bw.position.clone();
+    /* the bow handle sits in the middle of her fist (worked out once from the hand's own vertices), not at the wrist joint */
+    if(R.fistL===undefined){R.fistL=null;let sm=null;R.model.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o;});if(sm){const sk=sm.skeleton,bi=sk.bones.findIndex(b=>/LeftHand$/.test(b.name));if(bi>=0){const P=sm.geometry.attributes.position,SI=sm.geometry.attributes.skinIndex,SW=sm.geometry.attributes.skinWeight,v=new THREE.Vector3(),c=new THREE.Vector3();let n=0;
+      for(let i=0;i<P.count;i++){let bk=-1,bw2=0;for(let k=0;k<4;k++){const w=SW.array[i*4+k];if(w>bw2){bw2=w;bk=SI.array[i*4+k];}}if(bk!==bi||bw2<0.5)continue;v.fromBufferAttribute(P,i).applyMatrix4(sm.bindMatrix).applyMatrix4(sk.boneInverses[bi]);c.add(v);n++;}
+      if(n>20){c.divideScalar(n);R.bow.updateMatrix();R.fistL=c.applyMatrix4(R.bow.matrix.clone().invert());}}}}
+    bw.position.copy(R.bwP0);if(R.fistL)bw.position.lerp(R.fistL,R.bowW);}
+  if(R.wx){wxPose(R,h,dt);asDress(R.model,h,R.asd||(R.asd={}));}
 }
 const REALMON={warden:{f:'grimtusk',tall:2.9,wpn:['axe-05',1.25,0.12]},goblin:{f:'goblin',tall:1.5},slime:{f:'slime',tall:1.65},skeleton:{f:'skelss',tall:1.8,ss:1,sword:1,shield:1},skelArcher:{f:'skela',tall:1.8,crossbow:true},orc:{f:'orc',tall:1.95},mushroom:{f:'mushroom',tall:1.75},imp:{f:'imp',tall:1.7},troll:{f:'mossb',tall:3.3,wpn:['axe-10',1.6,0.12],dance:'trollwin'},boneKing:{f:'bking',tall:3.2,wpn:['sword-07',1.6,0.12],dance:'hiphop'},lich:{f:'lichq',tall:2.7,float:0.7,wpn:['staff-03',1.5,0.3]},frostWraith:{f:'wraith',tall:2.6,float:0.6,dance:'wraithwin'},archivist:{f:'archivist',tall:2.5,dance:'soulspin',book:1},ironColossus:{f:'colossus',tall:3.6,wpn:['axe-11',1.9,0.12],dance:'breakdance'},moltenGiant:{f:'mgiant',tall:3.7,wpn:['axe-10',1.9,0.12],dance:'hiphop'},spiderling:{f:'spiderl',tall:0.55,own:1},broodGuard:{f:'sbrood',tall:1.05,own:1},spiderQueen:{f:'squeen',tall:2.3,own:1},deathRider:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]},riderBoss:{f:'horse',tall:2.5,quad:true,rider:'drider',riderWpn:['sword-07',1.3,0.12]}};
 /* the red knight's sword is part of his body mesh and the auto-rig tied it to his arms: pin those vertices to his upper back so it stays put */
@@ -5981,10 +6024,124 @@ function clipsFor(REAL){if(REAL.clips)return REAL.clips;let pre='mixamorig',suf=
      turn each hand half a turn round the forearm in the everyday moves. Bow, knife and dance moves keep the hand as made, so the bow and knife stay in the grip */
   {const fn=Object.keys(REALS).find(k=>REALS[k]===REAL),tw=HAND_TWIST[fn];if(tw){const hb={};REAL.gltf.scene.traverse(o=>{const m=/(Left|Right)Hand(_\d+)?$/.exec(o.name||'');if(m&&o.isBone&&!hb[o.name])hb[o.name]=o.position.clone().normalize();});
     REAL.clips=REAL.clips.map(c=>{if(!/^(idle|run|walk|strafeL|strafeR|jump|hit|death|carry|cast|magic|area)$/.test(c.name))return c;const n=c.clone();
-      for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],r=new THREE.Quaternion().setFromAxisAngle(ax,/Left/.test(m[1])?tw:-tw),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
+      for(const t of n.tracks){const m=/^([^.]*)\.quaternion$/.exec(t.name);if(!m||!hb[m[1]])continue;const ax=hb[m[1]],tws=Array.isArray(tw)?(/Left/.test(m[1])?tw[0]:tw[1]):(/Left/.test(m[1])?tw:-tw);if(!tws)continue;const r=new THREE.Quaternion().setFromAxisAngle(ax,tws),q=new THREE.Quaternion(),v=Float32Array.from(t.values);
         for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(r).toArray(v,i);}t.values=v;}return n;});}}
+  {const own=REAL.gltf.animations||[];if(own.some(c=>c.name==='Idle')&&own.some(c=>c.name==='Run')){REAL.clips=REAL.clips.map(c=>{const o=BODY_OWN[c.name]&&own.find(x=>x.name===BODY_OWN[c.name]);if(!o)return c;const n=o.clone();n.name=c.name;return n;});for(const k in WX_CLIPS)if(!REAL.clips.some(c=>c.name===k)){const o=own.find(x=>x.name===WX_CLIPS[k]);if(o){const n=o.clone();n.name=k;REAL.clips.push(n);}}}} /* a base body plays its own everyday moves, and its own sword and pistol moves for the studio weapons */
   return REAL.clips;}
-const HAND_TWIST={}; /* (none: measured, every hero's thumbs point forward with the palms toward the legs) */
+/* test only (?body=1): every hero uses the new base bodies, with their own everyday moves; other moves come from the shared set */
+const BASE_BODY=!/[?&]body=0/.test(location.search), /* test: the new base bodies are on by default (?body=0 for the old class models) */BODY_OWN={idle:'Idle',walk:'Walk',run:'Run',strafeL:'Strafe left',strafeR:'Strafe right',jump:'Jump',hit:'Hit',death:'Death'};
+/* ---- the studio's weapons (test, base bodies): one-handed, held in either hand. Each model was stood upright (handle on top), cut to 1 unit long, and its grip measured: g = grip centre above the middle, in model lengths ---- */
+const WX={sw0:{n:'Crimson Fang',t:'sword',len:0.95,g:0.34},sw1:{n:'Gemguard Blade',t:'sword',len:0.95,g:0.335},sw2:{n:'Rubyhilt Sword',t:'sword',len:0.95,g:0.335},sw3:{n:'Duskiron Sword',t:'sword',len:0.95,g:0.355},
+  sw4:{n:'Knight\'s Edge',t:'sword',len:0.95,g:0.335},sw5:{n:'Redwrap Sword',t:'sword',len:0.95,g:0.345},axe4:{n:'Four-Bladed Axe',t:'axe',len:0.8,g:0.27},ax1:{n:'Bloodied Axe',t:'axe',len:0.75,g:0.27},
+  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]},scep:{n:'Sunlantern Scepter',t:'mace',len:0.85,g:0.33},staff1:{n:'Skull Staff',t:'mace',len:1.2,g:0.15}},
+  WX_IDS=Object.keys(WX),WX_CLIPS={wxSlash:'Sword slash',wxCombo:'Sword combo',wxChop:'Heavy chop',wxSpin:'Spin slash',wxPistol:'Pistol shoot'},WXG={},WXP={};
+function wxModel(id){return WXP[id]||(WXP[id]=loadModelData('wx_'+id).then(gl=>{const g=new THREE.Group();gl.scene.updateMatrixWorld(true);gl.scene.traverse(q=>{if(q.isMesh){const m=new THREE.Mesh(q.geometry.clone().applyMatrix4(q.matrixWorld),q.material);m.castShadow=true;m.frustumCulled=false;g.add(m);}});WXG[id]=g;return g;}));} /* the file's upright turn is baked into the mesh */
+function wxOf(it){return it&&!it.none&&it.wx&&WX[it.wx]?Object.assign({id:it.wx},WX[it.wx]):null;}
+const wxM=h=>wxOf(h&&h.weapon),wxO=h=>wxOf(h&&h.off),wxDual=h=>!!(wxM(h)&&wxO(h)),wxHasRep=h=>{const a=wxM(h),b=wxO(h);return !!((a&&a.t==='rep')||(b&&b.t==='rep'));},wxBuffOn=h=>!!(h&&h.wxBuffEnd&&performance.now()<h.wxBuffEnd&&wxHasRep(h));
+function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tier:1,grade:1,sockets:[null,null],aff:[],wx:id});toast('All 12 studio weapons are in your bag.');} /* test helper */
+/* each frame: the weapon sits in the closed fist, measured from the finger bones (grip line from index to pinky knuckle, palm side), blade out of the thumb side.
+   In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
+/* the regular class weapons have no model on the base bodies: draw a studio weapon that matches (looks only – the weapon still works as before). No staff or bow model yet */
+const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null],necromancer:['staff1',null]};
+function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.none&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.none&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;} /* nothing shows while the weapon is still in the chest */
+function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'L')};
+  for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
+    if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
+  if(!R.wxB){const B={};R.model.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});R.wxB=B;}
+  const relaxed=/^(idle|walk|run|ownRun|strafeL|strafeR|jump)$/.test(R.cur||'');R.wxW=Math.max(0,Math.min(1,(R.wxW||0)+(relaxed?1:-1)*dt*6));
+  /* weapons on the back when not fighting: always in town and indoors; in the dungeon after 4 s with no attack and no enemy within 9 m. Drawn the moment you attack or a fight comes close */
+  {const now=performance.now();if(!relaxed)R.lastFight=now;const near=S.level==='dungeon'&&S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-h.x,e.z-h.z)<9);if(near)R.lastFight=now;
+   const sheath=S.level!=='dungeon'||(now-(R.lastFight||0)>4000);R.shW=Math.max(0,Math.min(1,(R.shW==null?1:R.shW)+(sheath?dt*3:-dt*10)));}
+  const T=THREE,f=new T.Vector3(Math.sin(R.yaw),0,Math.cos(R.yaw)),B=R.wxB,V=b=>b.getWorldPosition(new T.Vector3());R.root.updateMatrixWorld(true);
+  const rq=R.root.getWorldQuaternion(new T.Quaternion()).invert(),rs=R.root.getWorldScale(new T.Vector3()).x;
+  for(const [sd,side] of [['R','Right'],['L','Left']]){const slot=R.wx[sd];if(!slot||!slot.obj)continue;const w=WX[slot.id],hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];if(!hb||!i1b||!p1b){slot.obj.visible=false;continue;}
+    const [q,ctr,x,y]=wxFit(B,side,w);
+    if(R.wxW>0){const cur=w.t==='rep'?x.clone():y.clone().negate(),tgt=f.clone().multiplyScalar(0.45).add(new T.Vector3(0,-0.89,0)).normalize(),dq=new T.Quaternion().setFromUnitVectors(cur,tgt);q.premultiply(new T.Quaternion().slerp(dq,R.wxW));}
+    const gl=w.t==='rep'?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.clone().multiplyScalar(w.len).applyQuaternion(q));
+    if(R.shW>0&&B.Spine2){const s=sd==='R'?1:-1,two=!!(R.wx.R&&R.wx.R.obj&&R.wx.L&&R.wx.L.obj),up=new T.Vector3(0,1,0),rt=new T.Vector3().crossVectors(up,f).negate(),   /* rt: the hero's right */
+        G=V(B.Spine2).addScaledVector(f,-0.2).addScaledVector(up,0.14).addScaledVector(rt,s*(two?0.18:0.12)),   /* the top end of the weapon sits just above that shoulder */
+        dn=up.clone().negate().addScaledVector(rt,-s*(two?0.55:0.45)).normalize(),Z=f.clone().negate(),X=new T.Vector3().crossVectors(dn,Z).normalize(),Zb=new T.Vector3().crossVectors(X,dn),
+        qb=new T.Quaternion().setFromRotationMatrix(w.t==='rep'?new T.Matrix4().makeBasis(dn,Zb.clone().negate(),X):new T.Matrix4().makeBasis(X,dn,Zb)),
+        pb=G.clone();   /* the weapon's own end (pommel, or an axe's head) at the top, the rest hangs down the back */
+      q.slerp(qb,R.shW);pos.lerp(pb,R.shW);}
+    slot.obj.visible=true;slot.obj.quaternion.copy(rq).multiply(q);slot.obj.position.copy(R.root.worldToLocal(pos));slot.obj.scale.setScalar(w.len/rs);}
+  if(wxBuffOn(h)&&Math.random()<0.4)addPart({x:h.x+rnd(-.35,.35),y:h.y+rnd(.4,1.6),z:h.z+rnd(-.35,.35),vy:rnd(.01,.03),g:0,life:18,size:.05,color:'#ffd27a',kind:'star'});} /* Overcharge glow */
+/* where the weapon sits in a hand: returns its turn, the grip point, and its long (y) and guard (x) directions, all in world space */
+function wxFit(B,side,w){const T=THREE,V=b=>b.getWorldPosition(new T.Vector3()),hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];
+  const h0=V(hb),i1=V(i1b),p1=V(p1b),m1=V(B[side+'HandMiddle1']||i1b),r1=V(B[side+'HandRing1']||p1b),kn=i1.clone().add(m1).add(r1).add(p1).multiplyScalar(0.25),fing=kn.clone().sub(h0).normalize(),grip=i1.clone().sub(p1).normalize(),
+    palm=grip.clone().cross(fing).multiplyScalar(side==='Left'?-1:1).normalize(),ctr=kn.clone().addScaledVector(fing,0.012).addScaledVector(palm,0.03),
+    y=w.t==='rep'?grip.clone():grip.clone().negate(),x=fing.clone().sub(y.clone().multiplyScalar(fing.dot(y))).normalize(),z=x.clone().cross(y);
+  return [new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),ctr,x,y];}
+/* the bag and paper-doll picture: the weapons ride on the hand bones (fitted once), so they follow the picture's idle */
+function wxCard(m,h){m.updateMatrixWorld(true);const B={};m.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});let miss=false;
+  for(const [it,side] of [[h.weapon,'Right'],[h.off,'Left']]){const w=wxOf(it);if(!w)continue;const g=WXG[w.id];if(!g){wxModel(w.id);miss=true;continue;}const hb=B[side+'Hand'];if(!hb||!B[side+'HandIndex1']||!B[side+'HandPinky1'])continue;
+    const [q,ctr]=wxFit(B,side,w),gl=w.t==='rep'?new THREE.Vector3(...w.gp):new THREE.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q)),o=g.clone(true);
+    hb.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(pos,q,new THREE.Vector3(w.len,w.len,w.len))).decompose(o.position,o.quaternion,o.scale);hb.add(o);}
+  return miss;}
+/* ---- armor sets from the character program (test, female base): every piece is rigged to the female base's own skeleton, so it is put straight on her bones.
+   Slots: helm = helmet, shoulders = both shoulders, armor = chest, hands = both arm guards, legs = legs, feet = both boots (pieces that came out broken are left out).
+   Under the armor every hero wears their class uniform (UNIFORM: class_sex -> a set marked uni): a slot with no set piece on shows that slot's uniform piece. ---- */
+const ASET={al:{n:'Legendary Archer'},ao:{n:'Ornate Archer'},hl:{n:'Legendary Healer'},wl:{n:'Legendary Warlock'},nl:{n:'Legendary Necromancer'},bl:{n:'Legendary Barbarian',heavy:1},bd:{n:'Dark Elite Barbarian',heavy:1},mbl:{n:'Legendary Barbarian',sex:'m',heavy:1},mbs:{n:'Standard Barbarian',sex:'m',heavy:1},mbc:{n:'Barbarian clothes',sex:'m',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},fbc:{n:'Barbarian clothes',sex:'f',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},fac:{n:'Archer clothes',sex:'f',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},mac:{n:'Archer clothes',sex:'m',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},fnc:{n:'Necromancer clothes',sex:'f',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},mnc:{n:'Necromancer clothes',sex:'m',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},mhc:{n:'Healer clothes',sex:'m',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},fhc:{n:'Healer clothes',sex:'f',uni:1,clothes:1,no:['Helmet','Shoulders','Arms_R','Arms_L']},mbk:{n:'Dark Elite Barbarian',sex:'m',heavy:1},mas:{n:'Standard Archer',sex:'m'},mab:{n:'Battle-worn Archer',sex:'m'},mao:{n:'Ornate Archer',sex:'m'},mad:{n:'Dark Elite Archer',sex:'m'},map:{n:'Pristine Archer',sex:'m'},mal:{n:'Legendary Archer',sex:'m'},mns:{n:'Standard Necromancer',sex:'m'},mnb:{n:'Battle-worn Necromancer',sex:'m'},mno:{n:'Ornate Necromancer',sex:'m'},mnp:{n:'Pristine Necromancer',sex:'m'},mnd:{n:'Dark Elite Necromancer',sex:'m'},mnl:{n:'Legendary Necromancer',sex:'m'},ns:{n:'Standard Necromancer'},nb:{n:'Battle-worn Necromancer'},nor:{n:'Ornate Necromancer'},npr:{n:'Pristine Necromancer'},mhs:{n:'Standard Healer',sex:'m'},mhb:{n:'Battle-worn Healer',sex:'m'},mho:{n:'Ornate Healer',sex:'m'},mhp:{n:'Pristine Healer',sex:'m'},mhd:{n:'Dark Elite Healer',sex:'m'},mhl:{n:'Legendary Healer',sex:'m'},hb:{n:'Battle-worn Healer'},hs:{n:'Standard Healer'},ho:{n:'Ornate Healer'},hd:{n:'Dark Elite Healer'},hp:{n:'Pristine Healer'}}, /* sex: which base body a set is fitted to (female unless marked) */
+  AS_SLOT={helm:['Helmet'],shoulders:['Shoulders'],armor:['Chest'],hands:['Arms_R','Arms_L'],legs:['Legs'],feet:['Boots']},AS_WORD={helm:'Helm',shoulders:'Shoulders',armor:'Chestpiece',hands:'Arm Guards',legs:'Leggings',feet:'Boots'},ASP={},
+  UNIFORM={barbarian_m:'mbc',barbarian_f:'fbc',archer_f:'fac',archer_m:'mac',necromancer_f:'fnc',necromancer_m:'mnc',healer_m:'mhc',healer_f:'fhc'}; /* e.g. archer_f:'auf' once the uniform files are in (ASET entry gets uni:1 so it never drops as loot) */
+const asPieces=(id,k)=>(AS_SLOT[k]||[]).filter(pc=>!(ASET[id].no||[]).includes(pc)),asHas=(id,k)=>asPieces(id,k).length>0;
+function asLoad(key){if(!ASP[key]){const P=loadModelData('as_'+key);P.then(gl=>{const S0=ASET[key.split('_')[0]];if(S0&&!S0.clothes&&!S0.uni)asPuff(gl.scene,0.015);P.val=gl;P.done=1;});ASP[key]=P;}return ASP[key];}
+/* armor sits over the clothes: push every armor piece out 1.5 cm along its surface, once, when it loads (the clones share this geometry) */
+function asPuff(sc,d){sc.traverse(o=>{if(!o.isSkinnedMesh||o.geometry.userData.puffed)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;if(!N)return;
+  for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*d,P.getY(i)+N.getY(i)*d,P.getZ(i)+N.getZ(i)*d);P.needsUpdate=true;g.computeBoundingSphere();g.userData.puffed=1;});}
+/* armor with no 3D set of its own (older loot, or a piece made for the other body) shows the class's free suit */
+const STARTER_AS={barbarian_m:'mbs',archer_m:'mab',necromancer_m:'mnb',healer_m:'mhb',barbarian_f:'bd',archer_f:'ao',necromancer_f:'nb',healer_f:'hb'}; /* Captain Jordan's free suit: the class's Battle-worn set (barbarians and the archer woman: their plainest set until a Battle-worn one is made) */
+function starterAs(cls,sx,k){const id=STARTER_AS[cls+'_'+sx];return id&&ASET[id]&&asHas(id,k)?id:null;}
+function asWant(h){const o={};if(!h)return o;const sx=h.sex==='f'?'f':'m',u=UNIFORM[h.cls+'_'+sx],cl=!!(u&&ASET[u]&&ASET[u].clothes);
+  for(const k in AS_SLOT){const it=h[k],arm=it&&!it.none?(it.as&&ASET[it.as]&&(ASET[it.as].sex||'f')===sx&&asHas(it.as,k)?it.as:starterAs(h.cls,sx,k)):null,uni=u&&ASET[u]&&asHas(u,k)?u:null;
+    /* clothes (a set marked clothes) are always worn and armor goes on top; an older uniform set is swapped out where armor is worn */
+    for(const id of cl?[uni,arm]:[arm||uni])if(id)for(const pc of asPieces(id,k))o[id+'_'+pc]=1;}return o;}
+/* keeps the pieces on a body model in step with what the hero wears; store remembers what is on. Returns true while a piece is still loading */
+function asDress(m,h,store){const want=asWant(h),key=Object.keys(want).sort().join(',');if(store.key===key)return false;store.on=store.on||{};
+  if(!store.bones){store.bones={};m.traverse(o=>{if(o.isBone)store.bones[o.name.replace(/_\d+$/,'')]=o;if(o.isSkinnedMesh&&!store.host)store.host=o.parent;});store.base=[];m.traverse(o=>{if(o.isSkinnedMesh)store.base.push(o);});} /* base: the body's own meshes */
+  for(const k in store.on)if(!want[k]){for(const o of store.on[k])if(o.parent)o.parent.remove(o);delete store.on[k];}
+  let wait=false;
+  for(const k in want){if(store.on[k])continue;const P=asLoad(k);if(!P.done){wait=true;P.then(()=>{store.key=null;});continue;}
+    {const gl=P.val;const c=THREE.SkeletonUtils.clone(gl.scene),list=[];c.updateMatrixWorld(true);c.traverse(o=>{if(o.isSkinnedMesh)list.push(o);});const put=[];
+      for(const o of list){const bs=o.skeleton.bones.map(b=>store.bones[b.name.replace(/_\d+$/,'')]);if(bs.some(b=>!b))continue;o.bind(new THREE.Skeleton(bs,o.skeleton.boneInverses),o.bindMatrix);o.frustumCulled=false;o.castShadow=true;o.userData.asp=1;o.material=o.material.clone();o.material.skinning=true;if(ASET[k.split('_')[0]]&&ASET[k.split('_')[0]].clothes){o.material.metalness=0;o.material.roughness=1;} /* cloth is never metal */o.parent.remove(o);(store.host||m).add(o);put.push(o);}
+      store.on[k]=put;}}
+  if(!wait){store.key=key;asHide(m,store);}return wait;}
+/* only one layer shows at each spot: body parts under clothes or armor, and clothes under armor, are not drawn (no poke-through, fewer triangles to draw) */
+function asHide(m,store){if(window.asNoHide)return;const t0=performance.now(),lay=o=>{for(const k in store.on)if(store.on[k].includes(o)){const S0=ASET[k.split('_')[0]];return S0&&(S0.clothes||S0.uni)?1:2;}return 0;},L=[[],[],[]];
+  m.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.index){const y=lay(o);if(y||(store.base||[]).includes(o))L[y].push(o);}});
+  const pts=(o,F)=>{const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,I=g.userData.i0||g.index.array,M=o.bindMatrix,v=new THREE.Vector3(),n=new THREE.Vector3();if(!N)return;
+    for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);n.fromBufferAttribute(N,i).transformDirection(M);F(v,n);}
+    const w=new THREE.Vector3(),q=new THREE.Vector3();for(let t=0;t<I.length;t+=3){v.set(0,0,0);n.set(0,0,0);for(let j=0;j<3;j++){v.add(w.fromBufferAttribute(P,I[t+j]));n.add(q.fromBufferAttribute(N,I[t+j]));}v.multiplyScalar(1/3).applyMatrix4(M);n.transformDirection(M);F(v,n);}}; /* points and triangle middles of the covering layer */
+  const C=0.05,K=(x,y,z)=>((x+400)*800+(y+400))*800+(z+400);
+  for(let u=0;u<2;u++){const G=new Map();let any=false;
+    const D=new Set();for(let w=u+1;w<3;w++)for(const o of L[w])pts(o,(v,n)=>{const d=Math.round(v.x*80)*1e8+Math.round(v.y*80)*1e4+Math.round(v.z*80)+(n.y>0.5?0.1:n.y<-0.5?0.2:0)+(n.x>0.5?0.3:n.x<-0.5?0.6:0);if(D.has(d))return;D.add(d); /* one point per 1.25 cm, per facing: enough for a 2 cm test, much faster */const k=K(Math.floor(v.x/C),Math.floor(v.y/C),Math.floor(v.z/C));let a=G.get(k);if(!a)G.set(k,a=[]);a.push(v.x,v.y,v.z,n.x,n.y,n.z);any=true;});
+    for(const o of L[u]){const g0=o.geometry,i0=g0.userData.i0||g0.index.array;
+      if(!any){if(g0.userData.i0){g0.setIndex(new THREE.BufferAttribute(i0,1));}continue;}
+      const P=g0.attributes.position,N=g0.attributes.normal;if(!N)continue;const cov=new Uint8Array(P.count),M=o.bindMatrix,v=new THREE.Vector3(),n=new THREE.Vector3();
+      if(u===0){const Y={};for(const k in store.on){const pc=k.split('_').slice(1).join('_');for(const q of store.on[k]){const qg=q.geometry,qP=qg.attributes.position,qI=qg.userData.i0||qg.index.array,w=new THREE.Vector3();let lo=9,hi=-9;for(let t=0;t<qI.length;t+=7){w.fromBufferAttribute(qP,qI[t]).applyMatrix4(q.bindMatrix);if(w.y<lo)lo=w.y;if(w.y>hi)hi=w.y;}const r=Y[pc]||(Y[pc]=[9,-9]);r[0]=Math.min(r[0],lo);r[1]=Math.max(r[1],hi);}}
+        const SI=g0.attributes.skinIndex,SW=g0.attributes.skinWeight,bn=o.skeleton.bones.map(b=>b.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,''));
+        if(SI&&SW)for(let i=0;i<P.count;i++){let bj=0,bw=-1;const G4=['getX','getY','getZ','getW'];for(let c=0;c<4;c++){const ww=SW[G4[c]](i);if(ww>bw){bw=ww;bj=SI[G4[c]](i);}}const b0=bn[bj]||'',y=v.fromBufferAttribute(P,i).applyMatrix4(M).y,inn=(r,a0,a1)=>r&&y>r[0]+a0&&y<r[1]-a1;
+          if((/^(Hips|Spine|(Left|Right)(UpLeg|Leg))$/.test(b0)&&inn(Y.Legs,0.02,0.02))||(/^(Left|Right)(Foot|ToeBase|Leg)$/.test(b0)&&inn(Y.Boots,-1,0.02))||(/^(Hips|Spine|Spine1|Spine2)$/.test(b0)&&inn(Y.Chest,0.02,0.03)))cov[i]=1;}} /* the body inside worn trousers, boots or shirt (by the bone that moves it), so the base body's own tunic never shows */
+      for(let i=0;i<P.count;i++){if(cov[i])continue;v.fromBufferAttribute(P,i).applyMatrix4(M);n.fromBufferAttribute(N,i).transformDirection(M);const cx=Math.floor(v.x/C),cy=Math.floor(v.y/C),cz=Math.floor(v.z/C);
+        found:for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const a=G.get(K(cx+dx,cy+dy,cz+dz));if(!a)continue;
+          for(let j=0;j<a.length;j+=6){const ex=a[j]-v.x,ey=a[j+1]-v.y,ez=a[j+2]-v.z,al=ex*n.x+ey*n.y+ez*n.z;if(al<-0.03||al>0.05||a[j+3]*n.x+a[j+4]*n.y+a[j+5]*n.z<0.3)continue;
+            const lx=ex-al*n.x,ly=ey-al*n.y,lz=ez-al*n.z;if(lx*lx+ly*ly+lz*lz<0.0004){cov[i]=1;break found;}}}} /* covered: a covering point within 2 cm sideways, from 3 cm inside to 5 cm outside, facing the same way */
+      const keep=[];for(let t=0;t<i0.length;t+=3)if(!(cov[i0[t]]&&cov[i0[t+1]]&&cov[i0[t+2]]))keep.push(i0[t],i0[t+1],i0[t+2]);
+      let g=g0;if(!o.userData.ownG){g=new THREE.BufferGeometry();for(const nm in g0.attributes)g.setAttribute(nm,g0.attributes[nm]);g.userData.i0=i0;g.boundingSphere=g0.boundingSphere;o.geometry=g;o.userData.ownG=1;} /* own triangle list, same points: the shared model stays whole */
+      g.setIndex(new THREE.BufferAttribute(i0 instanceof Uint32Array||P.count>65535?new Uint32Array(keep):new Uint16Array(keep),1));}}
+  store.hideMs=Math.round(performance.now()-t0);}
+function asGive(id){for(const s of id?[id]:Object.keys(ASET).filter(s=>!ASET[s].uni))for(const k in AS_SLOT)if(asHas(s,k))addToBag({type:'gear',kind:k,tier:2,grade:2,sockets:[null,null],aff:[],as:s});toast('Armor sets are in your bag.');} /* test helper */
+const ASI={};function asIcon(it){if(it.kind==='hands'){const P=asLoad(it.as+'_Arms_R');if(!P.done)return null;const g0=P.val;
+    return studio('as'+it.as+'hands',p=>{g0.scene.updateMatrixWorld(true);g0.scene.traverse(q=>{if(q.isMesh){const mm=new THREE.Mesh(q.geometry,q.material.clone());mm.material.skinning=false;p.add(mm);}});},{rx:0.1,ry:0.6});}
+  const k=it.as+'_'+it.kind;if(!ASI[k]){ASI[k]=new Image();ASI[k].src='fx/as/'+k+'.png';}return ASI[k].complete&&ASI[k].naturalWidth?ASI[k]:null;}
+function wxBolt(dmg,a=0){const c=Math.cos(a),s=Math.sin(a),fx=H.fx*c-H.fz*s,fz=H.fx*s+H.fz*c;addProj({kind:'arrow',x:H.x+fx*0.5,y:H.y+1.15,z:H.z+fz*0.5,vx:fx*0.34,vz:fz*0.34,dmg,life:45,pierce:0,r:0.2});}
+/* repeater skills: L = Rapid Fire (a 2-second stream of bolts), U = Overcharge (10 seconds of 1.5x damage); only while a repeater is held */
+function wxSkill(n){if(!H)return false;const rep=wxHasRep(H);if(n===3&&!rep)return true;if(!rep||(n!==1&&n!==3))return false;
+  const cost=H.freeSp?0:(n===1?spCost(1):30);if(H.castT>0||H.dash>0)return true;if(H.mp<cost){if(H.noMpT<=0){floatText(H.x,2.3,H.z,'Need mana','#8fbfff',15);H.noMpT=60;}return true;}
+  H.mp-=cost;H.spOK=1;sfx('magic');
+  if(n===3){H.wxBuffEnd=performance.now()+10000;floatText(H.x,2.3,H.z,'Overcharge! x1.5','#ffd27a',22);return true;}
+  H.castT=6;autoAim(10);floatText(H.x,2.3,H.z,'Rapid Fire!','#ffd27a',20);for(let k=0;k<24;k++)schedule(k*5,()=>{if(!H||H.state!=='ok')return;wxBolt(spDmg(7,1)*(wxBuffOn(H)?1.5:1),rnd(-0.06,0.06));H.swing=H.swingMax=6;H.combo=1;sfx('shoot');});return true;}
+const HAND_TWIST={h_arch:[Math.PI,0]}; /* [left, right] half-turns. Measured against a mirror of the right hand: the archer's left hand plays 169° turned (palm out), the other heroes are within 17° */
 const SKELW={f:'skelw',tall:1.85}; // armored Skeleton Warrior look
 function rmInfo(e){return REALMON[e.type];} // every skeleton is now the Creation Station sword-and-shield skeleton
 // a weapon from the 3DRT pack in a boss's right hand (Grimtusk carries the big red-and-gold war axe)
@@ -6271,9 +6428,17 @@ function netFrame(){netLinkCheck();if(!NET.on)return;const now=performance.now()
   netBubbles();
 }
 let heroLight=null;
+function doorWalk(){if(!H||S.state!=='play'||INTRO||H.onShip)return;const D=doorWalk,mz=H.z-(D.pz===undefined?H.z:D.pz);D.pz=H.z; /* walk through any building door, in or out: no key press needed */
+  const lv=S.level+'|'+(S.house||'');if(D.lv!==lv){D.lv=lv;D.arm=false;D.t0=performance.now();return;} /* just arrived: step away from the door first, so you don't bounce straight back */
+  if(S.level==='house'){if(H.z<ROOM.maxZ-0.9||performance.now()-D.t0>1200)D.arm=true;if(D.arm&&H.z>ROOM.maxZ-0.35&&Math.abs(H.x)<1.4&&mz>0.0005){const hd=HOUSES.find(h=>h.id===S.house);doorHold();goTown(hd.shop?{x:hd.x,z:-7.6,fx:0,fz:1,house:true}:{x:hd.x,z:11.9,fx:0,fz:-1,house:true});}return;}
+  if(S.level!=='town')return;let near=null,dm=9;
+  for(const d of DOORS)if(SHOP_IDS.includes(d.id)&&!walkable(d.id)){const k=Math.hypot(H.x-d.x,H.z-d.z);if(k<dm){dm=k;near={id:d.id,in:-1};}}
+  for(const hd of HOUSES)if(!hd.shop&&!walkable(hd.id)){const k=Math.hypot(H.x-hd.x,H.z-12.5);if(k<dm){dm=k;near={id:hd.id,in:1};}}
+  if(dm>2.2)D.arm=true;if(D.arm&&near&&dm<DOOR_IN&&mz*near.in>0.0005){D.arm=false;if(SHOP_IDS.includes(near.id)&&!shopOpen(near.id))shutMsg(near.id);else{doorHold();goHouse(near.id);}}}
+let DOOR_IN=0.9,DOOR_HOLD=false;function doorHold(){DOOR_HOLD=true;MS.tx=null;MS.foe=null;}
 function render3D(){
   const lv=S.level, emis=lv==='town'?0.55:0.5;
-  netFrame();townUpgrade();gateGuards();walkIn();doorsTick();if(bldState==='ready'&&TOWN_GRP)townDoors();
+  netFrame();townUpgrade();gateGuards();walkIn();doorsTick();doorWalk();if(bldState==='ready'&&TOWN_GRP)townDoors();
   // hero
   if(H){
     const h=H,sp=h.spr;h.face=screenFace(h.fx,h.fz,h.face);
@@ -6282,7 +6447,7 @@ function render3D(){
     const useReal=SET.style==='real'&&loadReal(h.cls)==='ready';
     if(FIG&&(FIG.h!==h||FIG.key!==figKey(h)||SET.style==='2d'||useReal)){disposeFig(FIG);FIG=null;}
     if(RFIG&&(!useReal||RFIG.h!==h||RFIG.key!==figKey(h))){disposeReal(RFIG);RFIG=null;}
-    if(useReal){if(!RFIG)RFIG=buildReal(h);poseReal(RFIG,h,blink);sp.mesh.visible=false;}
+    if(useReal){if(!RFIG)RFIG=buildReal(h);poseReal(RFIG,h,blink);bedLie(RFIG,h);sp.mesh.visible=false;}
     else if(SET.style!=='2d'){if(!FIG)FIG=buildFigure(h);poseFigure(FIG,h,blink);FIG.root.visible=!(realWaiting()&&loadReal(h.cls)!=='fail');sp.mesh.visible=false;}
     else{sp.mesh.visible=true;paintSprite(sp,g=>drawHero(g,heroView({face:h.face,anim:h.anim,moving:h.moving,swing:h.swing,swingMax:h.swingMax,castT:h.castT,dash:h.dash,melee:h.melee,z:h.y>0?1:0})),
       {rot,alpha:h.state==='down'?0.7:blink?0.55:1,glow:h.rage>0?'#ff4a2a':null});}
@@ -6724,7 +6889,8 @@ function powFire(){if(S.state!=='play'||!H)return;const c=S.chg||0,n=c>=CHG2?2:c
 // the first tap on a phone fills the screen (hides the browser bar where the phone allows it)
 function phoneFull(){if(!isTouch||document.fullscreenElement)return;try{const el=document.documentElement,p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(p&&p.catch)p.catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
 addEventListener('pointerdown',()=>{if(isTouch&&H&&S.state!=='start')phoneFull();},{passive:true});
-function spLow(){if(!isTouch||!H)return;for(const n of [1,2]){const b=document.querySelector('#touch [data-b="sp'+n+'"]');if(b){const low=H.mp<spCost(n);if(b.classList.contains('low')!==low)b.classList.toggle('low',low);}}}
+function spLow(){if(!isTouch||!H)return;for(const n of [1,2]){const b=document.querySelector('#touch [data-b="sp'+n+'"]');if(b){const low=H.mp<spCost(n);if(b.classList.contains('low')!==low)b.classList.toggle('low',low);}}
+  const o=document.querySelector('#touch [data-b="sp3"]');if(o){const has=!!(typeof wxHasRep==='function'&&wxHasRep(H));if(o.hidden===has)o.hidden=!has;if(has){const low=H.mp<30,on=wxBuffOn(H);if(o.classList.contains('low')!==low)o.classList.toggle('low',low);if(o.classList.contains('on')!==on)o.classList.toggle('on',on);}}}
 function updateTouch(){touchIcons();powUI();document.getElementById('touch').hidden=!(isTouch&&S.state==='play');document.body.classList.toggle('playing',!!H&&S.state!=='start');}
 (function(){
   const stick=document.getElementById('stick'),nub=document.getElementById('nub');let id=null,ox=0,oy=0;
@@ -6779,5 +6945,6 @@ function renderTitle(){
 Promise.all(PHOTO_IMGS.map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve())).then(()=>requestAnimationFrame(frame));
 if(document.fonts&&document.fonts.load){document.fonts.load(`800 20px ${DF}`).catch(()=>{});document.fonts.load(`700 14px ${BF}`).catch(()=>{});}
 </script>
+
 
 </html>
