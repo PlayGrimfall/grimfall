@@ -5561,7 +5561,7 @@ function calmClip(c,f){const n=c.clone();for(const t of n.tracks){const v=t.valu
   if(/quaternion$/.test(t.name)){const m=new THREE.Quaternion(0,0,0,0),q=new THREE.Quaternion(),r=new THREE.Quaternion(v[0],v[1],v[2],v[3]);for(let i=0;i<k;i++){q.fromArray(v,i*4);if(q.dot(r)<0)q.set(-q.x,-q.y,-q.z,-q.w);m.x+=q.x;m.y+=q.y;m.z+=q.z;m.w+=q.w;}m.normalize();
     for(let i=0;i<k;i++){q.fromArray(v,i*4);q.copy(m.clone().slerp(q,f));q.toArray(v,i*4);}}
   else{const m=new Array(s).fill(0);for(let i=0;i<k;i++)for(let j=0;j<s;j++)m[j]+=v[i*s+j]/k;for(let i=0;i<k;i++)for(let j=0;j<s;j++)v[i*s+j]=m[j]+(v[i*s+j]-m[j])*f;}}return n;}
-function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?symClip(calmClip(c,0.2),g.scene):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
+function loadReal(cls,fOverride){loadWpn();loadCoinBag();if(ARM_FIT[cls||(H&&H.cls)||S.cls])loadArm();if(animState==='none'&&THREE.GLTFLoader){animState='loading';loadModelData('anims_t').then(g=>loadModelData('anims_x').then(x=>{for(const c of x.animations)g.animations.push(c);return g;},()=>g)).then(g=>{ANIMS=g.animations.map(c=>c.name==='idle'?symClip(calmClip(c,0.2),g.scene):c);ANIMG=g.scene;animState='ready';}).catch(e=>{console.warn('anims',e);animState='fail';});}
   if(animState==='fail')return 'fail';
   if(!fOverride){const m=modelInfo(cls||(H&&H.cls)||S.cls);if(m.arm){const a=loadReal(null,m.f),b=loadReal(null,m.arm);return a==='ready'&&b==='loading'?'loading':a;}}
   const mi=fOverride?{f:fOverride}:modelInfo(cls||(H&&H.cls)||S.cls);const REAL=REALS[mi.f]||(REALS[mi.f]={state:'none'});
@@ -5811,32 +5811,47 @@ function buildReal(h){
 /* human movement for the new bodies: walk and run blend by real ground speed with the steps timed to it (no sliding feet),
    smooth blends, turns that ease and lean into curves, and attacks on the upper body while the legs keep moving */
 const LOCO_UP=/(Spine|Neck|Head|Shoulder|Arm|Hand)/,LOCO_MEAS={},LOCO_ATK=new Set(['slash','chop','sss','aim','magic','wxSlash','wxChop','wxCombo','wxSpin','wxPistol']);
+const LOCO_ROOT={jog:[1.977,0.878],walkB:[1.133,0.887],walkSL:[1.732,0.880],walkSR:[1.732,0.879]}; /* travel speed (m/s) and hips-over-ankle height (m) in the Mixamo files, both measured */
+const LOCO_G=[['walk','f'],['run','f'],['walkB','b'],['walkSL','l'],['walkSR','r']],LOCO_I=['idle','wshift']; /* steps by direction, and the idles it drifts between (the jog is left out: measured, it made the feet slide more) */
 function locoSplit(clip,part){return new THREE.AnimationClip(clip.name+'_'+part,clip.duration,clip.tracks.filter(t=>LOCO_UP.test(t.name.split('.')[0])===(part==='up')));}
-function locoMeasure(R,n){const a0=R.act[n],clip=a0&&a0.getClip();if(!clip)return null;if(LOCO_MEAS[clip.uuid])return LOCO_MEAS[clip.uuid]; /* stride speed and left-foot plant, measured from the clip on this body */
+function locoMeasure(R,n,dir){const a0=R.act[n],clip=a0&&a0.getClip();if(!clip)return null;if(LOCO_MEAS[clip.uuid])return LOCO_MEAS[clip.uuid]; /* stride speed, step-cycle length and left-foot plant, measured from the clip on this body */
   const m=R.model,bone=nm=>{let b=null;m.traverse(o=>{if(!b&&o.isBone&&o.name.replace(/_\d+$/,'').replace(/^mixamorig:?/,'')===nm)b=o;});return b;},LF=bone('LeftFoot'),RF=bone('RightFoot'),HP=bone('Hips');if(!LF||!RF||!HP)return null;
-  const mx=new THREE.AnimationMixer(m);mx.clipAction(clip).play();const N=60,dur=clip.duration,S=[],ry=R.root.rotation.y,rp=R.root.position.clone();R.root.rotation.set(0,0,0);R.root.position.set(0,0,0);
-  for(let i=0;i<=N;i++){mx.setTime(dur*i/N);R.root.updateMatrixWorld(true);const hp=HP.getWorldPosition(new THREE.Vector3());S.push([LF.getWorldPosition(new THREE.Vector3()).sub(hp),RF.getWorldPosition(new THREE.Vector3()).sub(hp)]);}
+  const mx=new THREE.AnimationMixer(m);mx.clipAction(clip).play();const dur=clip.duration,N=Math.max(60,Math.round(dur*60)),S=[],ry=R.root.rotation.y,rp=R.root.position.clone();R.root.rotation.set(0,0,0);R.root.position.set(0,0,0);
+  for(let i=0;i<=N;i++){mx.setTime(dur*i/N);R.root.updateMatrixWorld(true);const hp=HP.getWorldPosition(new THREE.Vector3()),la=LF.getWorldPosition(new THREE.Vector3()),ra=RF.getWorldPosition(new THREE.Vector3());S.push([la.clone().sub(hp),ra.clone().sub(hp),la.y,ra.y,hp.y]);}
   R.root.rotation.y=ry;R.root.position.copy(rp);mx.stopAllAction();mx.uncacheRoot(m);
-  const sp=[];let lo=1e9,off=0;for(let i=0;i<N;i++)for(let f=0;f<2;f++){const p=S[i][f],q=S[i+1][f];if(p.y<S[i][1-f].y-0.01)sp.push(Math.abs(q.z-p.z)*N/dur);if(f===0&&p.y<lo){lo=p.y;off=i/N;}}
-  sp.sort((a,b)=>a-b);if(!sp.length)return null;return LOCO_MEAS[clip.uuid]={v:sp[sp.length>>1],dur,off};}
-function locoInit(R){if(!R.act.idle||!R.act.walk||!R.act.run)return;const mw=locoMeasure(R,'walk'),mr=locoMeasure(R,'run');if(!mw||!mr||!(mw.v>0.3)||!(mr.v>mw.v))return;
-  for(const n of ['idle','walk','run'])for(const p of ['lo','up']){const x=R.mixer.clipAction(locoSplit(R.act[n].getClip(),p));x.play();x.setEffectiveWeight(n==='idle'?1:0);if(n!=='idle')x.timeScale=0;R.act[n+'_'+p]=x;}
+  const D={f:[0,1],b:[0,-1],l:[1,0],r:[-1,0]}[dir||'f'],fp=i=>S[i][0].x*D[0]+S[i][0].z*D[1];let mn=1e9,mx2=-1e9,off=0;for(let i=0;i<=N;i++){const q=fp(i);if(q<mn)mn=q;if(q>mx2){mx2=q;off=i/N;}} /* the left foot furthest ahead in the way it travels: the moment it plants */
+  const mid=(mn+mx2)/2,hy=(mx2-mn)*0.2;let cyc=0,st=fp(0)>mid?1:-1;for(let i=1;i<=N;i++){const q=fp(i);if(st<0&&q>mid+hy){cyc++;st=1;}else if(st>0&&q<mid-hy)st=-1;}cyc=Math.max(1,cyc); /* strides in the clip: one swing forward and back each */
+  const sp=[];for(let i=0;i<N;i++)for(let f=0;f<2;f++){const p=S[i][f],q=S[i+1][f];if(p.y<S[i][1-f].y-0.01)sp.push(Math.hypot(q.x-p.x,q.z-p.z)*N/dur);}
+  let hh=0;for(let i=0;i<=N;i++)hh+=S[i][4]-Math.min(S[i][2],S[i][3]);hh/=N+1;const rt=LOCO_ROOT[n]; /* clips that came with their own travel: that speed, scaled from the Mixamo skeleton's hip height to this body's */
+  sp.sort((a,b)=>a-b);if(!sp.length&&!rt)return null;return LOCO_MEAS[clip.uuid]={v:rt?rt[0]*hh/rt[1]:sp[sp.length>>1],dur:dur/cyc,off:(off*cyc)%1,cyc,hy:hh};} /* a clip with several strides is timed by one stride */
+function locoInit(R){if(!R.act.idle||!R.act.walk||!R.act.run)return;const M={};for(const [n,dr] of LOCO_G)if(R.act[n]){const q=locoMeasure(R,n,dr);if(q&&q.v>0.3)M[n]=q;}if(!M.walk||!M.run||!(M.run.v>M.walk.v))return;if(M.jog&&!(M.jog.v>M.walk.v&&M.jog.v<M.run.v))delete M.jog;
+  const mk=(n,w)=>{for(const p of ['lo','up']){const x=R.mixer.clipAction(locoSplit(R.act[n].getClip(),p));x.play();x.setEffectiveWeight(w);R.act[n+'_'+p]=x;if(M[n])x.timeScale=0;}};
+  for(const n of Object.keys(M))mk(n,0);const I=LOCO_I.filter(n=>R.act[n]);for(const n of I)mk(n,n==='idle'?1:0);
   R.act.idle.stop();R.cur=null;const P=R.play;R.play=(n,o,ts)=>{R.L.full=true;P(n,o,ts);};
-  R.L={mw,mr,wI:1,wW:0,wR:0,g:1,atk:0,ph:0,v:0,px:R.h.x,pz:R.h.z,lean:0,up:null,ulock:0,full:false};}
+  const W={};for(const n of Object.keys(M).concat(I))W[n]=n==='idle'?1:0;
+  R.L={M,I,W,g:1,atk:0,ph:0,v:0,px:R.h.x,pz:R.h.z,lean:0,up:null,ulock:0,full:false,im:0,imT:6+Math.random()*4};}
 function locoTurn(R,h,dd,dt){const L=R.L,st=dd*(1-Math.exp(-dt*(Math.abs(dd)>1.6?16:10))),yr=dt>0?st/dt:0; /* eases round, quicker for sharp turns, the same on any computer */
-  const tl=h.state==='down'||h.y>0.05?0:Math.max(-0.14,Math.min(0.14,-yr*L.v*0.035));L.lean+=(tl-L.lean)*(1-Math.exp(-dt/0.15));R.model.rotation.z=L.lean;return st;} /* leans into the curve */
+  const tl=h.state==='down'||h.y>0.05?0:Math.max(-0.14,Math.min(0.14,-yr*L.v*0.035*(L.fw===undefined?1:L.fw)));L.lean+=(tl-L.lean)*(1-Math.exp(-dt/0.15));R.model.rotation.z=L.lean;return st;} /* leans into the curve */
 function locoUpper(R,h,n,ts,now,secs){const L=R.L;if(!LOCO_ATK.has(n)||L.v<0.35||h.y>0.05||L.full||!R.act[n])return false;
   const k=n+'_up';if(!R.act[k])R.act[k]=R.mixer.clipAction(locoSplit(R.act[n].getClip(),'up'));const a=R.act[k];if(L.up&&L.up!==a)L.up.stop();
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=ts;a.enabled=true;a.setEffectiveWeight(0);a.play();L.up=a;L.ulock=now+secs*1000*0.92;return true;}
-function locoPick(R,h){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.L.full=false;}
-function locoTick(R,h,dt,now){const L=R.L;if(!(dt>0))return;const E=t=>1-Math.exp(-dt/t);
-  let vr=Math.hypot(h.x-L.px,h.z-L.pz)/dt;L.px=h.x;L.pz=h.z;if(vr>9)vr=0;L.v+=((h.moving&&h.y<=0.05&&!h.onShip?vr:0)-L.v)*E(0.1);
-  const v=L.v,vw=L.mw.v,vR=L.mr.v,m=Math.min(1,v/(vw*0.35)),b=Math.max(0,Math.min(1,(v-vw)/(vR*0.85-vw))),bs=b*b*(3-2*b);
-  L.wI+=((1-m)-L.wI)*E(0.12);L.wW+=(m*(1-bs)-L.wW)*E(0.12);L.wR+=(m*bs-L.wR)*E(0.12);const s=L.wI+L.wW+L.wR||1,wI=L.wI/s,wW=L.wW/s,wR=L.wR/s;
-  const mv=wW+wR,fd=mv>0.001?(wW*vw*L.mw.dur+wR*vR*L.mr.dur)/mv:1,bd=mv>0.001?(wW*L.mw.dur+wR*L.mr.dur)/mv:1,rt=Math.max(0.55/bd,Math.min(1.7/bd,v/fd));L.ph=(L.ph+(mv>0.001?rt:0)*dt)%1; /* one step cycle for walk and run, timed so the blended feet move exactly as fast as the ground goes by */
-  const tw=((L.ph+L.mw.off)%1)*L.mw.dur,tr=((L.ph+L.mr.off)%1)*L.mr.dur;for(const p of ['lo','up']){R.act['walk_'+p].time=tw;R.act['run_'+p].time=tr;}
+function locoPick(R,h){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL&&!R.L.M.walkSL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.L.full=false;}
+function locoTick(R,h,dt,now){const L=R.L,M=L.M;if(!(dt>0))return;const E=t=>1-Math.exp(-dt/t);
+  const dx=h.x-L.px,dz=h.z-L.pz;let vr=Math.hypot(dx,dz)/dt;L.px=h.x;L.pz=h.z;if(vr>9)vr=0;L.v+=((h.moving&&h.y<=0.05&&!h.onShip?vr:0)-L.v)*E(0.1);
+  if(vr>0.2){const fl=Math.hypot(h.fx,h.fz)||1,fx=h.fx/fl,fz=h.fz/fl,mx=dx/(vr*dt),mz=dz/(vr*dt),c=fx*mx+fz*mz,sd=-(fx*mz-fz*mx);L.dc=L.dc===undefined?c:L.dc+(c-L.dc)*E(0.1);L.ds=L.ds===undefined?sd:L.ds+(sd-L.ds)*E(0.1);} /* which way the legs go compared with where the body faces */
+  const v=L.v,dc=L.dc===undefined?1:L.dc,ds=L.ds||0,mv=Math.min(1,v/(M.walk.v*0.35));
+  let fw=Math.max(0,dc),bw=M.walkB?Math.max(0,-dc):0,lw=M.walkSL?Math.max(0,ds):0,rw=M.walkSR?Math.max(0,-ds):0;if(!M.walkB&&dc<0)fw=1;if(!M.walkSL&&ds>0)fw+=ds;if(!M.walkSR&&ds<0)fw-=ds;const dn=fw+bw+lw+rw||1;fw/=dn;bw/=dn;lw/=dn;rw/=dn;L.fw=fw;
+  const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},T={};for(const n in L.W)T[n]=0;
+  if(M.jog){const a=sm(M.walk.v,M.jog.v,v),b=sm(M.jog.v,M.run.v*0.9,v);T.walk=(1-a);T.jog=a*(1-b);T.run=a*b;}else{const b=sm(M.walk.v,M.run.v*0.85,v);T.walk=1-b;T.run=b;} /* walk, jog, run by speed */
+  for(const n of ['walk','jog','run'])if(n in T)T[n]*=mv*fw;if(M.walkB)T.walkB=mv*bw;if(M.walkSL)T.walkSL=mv*lw;if(M.walkSR)T.walkSR=mv*rw;
+  L.imT-=dt;if(L.imT<=0){L.im=L.im?0:1;L.imT=L.im?7+Math.random()*3:6+Math.random()*6;} /* now and then shift weight, then settle back */
+  T.idle=(1-mv)*(L.W.wshift!==undefined?1-L.im:1);if(L.W.wshift!==undefined)T.wshift=(1-mv)*L.im;
+  let s=0;for(const n in L.W){L.W[n]+=(T[n]-L.W[n])*E(n==='wshift'||(n==='idle'&&mv<0.01)?0.6:0.12);s+=L.W[n];}s=s||1;
+  let fd=0,bd=0,ms=0;for(const n in M){const w=L.W[n]/s;fd+=w*M[n].v*M[n].dur;bd+=w*M[n].dur;ms+=w;}
+  L.ph=(L.ph+(ms>0.001?Math.max(0.55/(bd/ms),Math.min(1.8/(bd/ms),v/(fd/ms))):0)*dt)%1; /* one step cycle for every gait, timed so the blended feet move exactly as fast as the ground goes by */
+  for(const n in M){const t=((L.ph+M[n].off)%1)*M[n].dur;R.act[n+'_lo'].time=t;R.act[n+'_up'].time=t;}
   L.g+=((L.full?0:1)-L.g)*E(0.08);if(L.g>0.995)L.g=1;if(L.g<0.005)L.g=0;const on=!!L.up&&now<L.ulock;L.atk+=((on?1:0)-L.atk)*E(0.06);if(L.up&&!on&&L.atk<0.01){L.up.stop();L.up=null;L.atk=0;}
-  const g=L.g,ua=L.up?L.atk:0,W={idle:wI,walk:wW,run:wR};for(const n in W){R.act[n+'_lo'].setEffectiveWeight(g*W[n]);R.act[n+'_up'].setEffectiveWeight(g*W[n]*(1-ua));}if(L.up)L.up.setEffectiveWeight(g*ua);
+  const g=L.g,ua=L.up?L.atk:0;for(const n in L.W){const w=L.W[n]/s;R.act[n+'_lo'].setEffectiveWeight(g*w);R.act[n+'_up'].setEffectiveWeight(g*w*(1-ua));}if(L.up)L.up.setEffectiveWeight(g*ua);
   const fa=R.cur&&R.act[R.cur];if(fa){if(g===1&&!L.full){fa.stop();R.cur=null;}else fa.setEffectiveWeight(1-g);}}
 function disposeReal(R){if(R.fxKey&&R.fxKey[0]!=='-'&&!R.h.remote)R.model.traverse(o=>{if(o.isMesh&&!o.userData.wpn&&o.material&&o.material.emissiveMap)o.material.emissive.setRGB(1,1,1);});scene.remove(R.root);R.mixer.stopAllAction();R.root.remove(R.model);R.model.traverse(o=>{if(o.isBone)for(const ch of [...o.children])if(!ch.isBone)o.remove(ch);});for(const m of R.mats)m.dispose();}
 // ================= armor set looks =================
