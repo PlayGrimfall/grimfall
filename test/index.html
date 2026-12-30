@@ -3015,6 +3015,7 @@ function camVecs(){const y=CAM.yawC;return {rx:Math.cos(y),rz:-Math.sin(y),fx:-M
 function updHero(inp){buffTick();scrTick();healerTick();if(H.onShip){if(S.level!=='town'||!ship){H.onShip=false;Object.assign(H,{x:-42.5,z:2.2,y:0,vy:0});}else{ship.visible=true;if(ship.userData.lateen)ship.userData.lateen.visible=false;if(inp.mx||inp.my||inp.mv)H.shipMoved=true;inp.jump=inp.jumpP=false;if(!H.shipMoved){shipDeck();H.moving=false;H.fx=1;H.fz=0;return;}}}
 if(H.dance&&(inp.mx||inp.my||inp.mv||inp.attack||S.level!=='town'))H.dance=0;
   const h=H,d=HEROES[h.cls];h.anim++;
+  if(h.bowRel&&--h.bowRel.t<=0){const o=h.bowRel.o,bw=typeof RFIG!=='undefined'&&RFIG&&RFIG.wx&&RFIG.wx.L&&RFIG.wx.L.obj;h.bowRel=null;if(!(h.roll>0)&&h.state!=='down'){if(bw&&bw.visible){const q=bw.getWorldPosition(new THREE.Vector3());o.x=q.x;o.y=q.y;o.z=q.z;}else{o.x=h.x+h.fx*0.5;o.z=h.z+h.fz*0.5;}o.vx=h.fx*0.26;o.vz=h.fz*0.26;addProj(o);}} /* the drawn arrow leaves from the bow, the way she now faces */
   if(h.inv>0)h.inv--;if(h.noMpT>0)h.noMpT--;
   if(h.rage>0){h.rage--;if(h.anim%4===0)addPart({x:h.x+rnd(-.3,.3),y:rnd(.3,1.5),z:h.z+rnd(-.3,.3),vy:.03,g:0,life:22,size:.05,color:'#ff6a4a'});}
   if(h.y>0||h.vy>0){h.vy-=0.018;h.y+=h.vy;if(h.y<=0){h.y=0;h.vy=0;}}
@@ -3066,7 +3067,7 @@ function heroStrike(){
   const sx=H.x+H.fx*0.5,sz=H.z+H.fz*0.5,y=H.y+1.0;
   const wm=wxM(H);if(wm){const hand=wxDual(H)&&H.wxHand?wxO(H):wm;if(wxDual(H))dmg*=0.7;if(wxBuffOn(H))dmg*=1.5;if(hand.t==='rep'){wxBolt(dmg);return;}} /* studio weapons: each hand hits for 70% when dual wielding; Overcharge adds 50% */
   if(wm){}else if(H.cls==='archer'&&H.melee){dmg*=1.15;}
-  else if(H.cls==='archer'){addProj({kind:'arrow',x:sx,y,z:sz,vx:H.fx*0.26,vz:H.fz*0.26,dmg,life:60,pierce:(fin?1:0)+pr('pierce'),r:0.25});return;}
+  else if(H.cls==='archer'){const o={kind:'arrow',x:sx,y,z:sz,vx:H.fx*0.26,vz:H.fz*0.26,dmg,life:60,pierce:(fin?1:0)+pr('pierce'),r:0.25},bw=typeof RFIG!=='undefined'&&RFIG&&RFIG.wx&&RFIG.wx.L&&RFIG.wx.L.obj;if(bw&&bw.visible)H.bowRel={t:4,o};else addProj(o);return;} /* with the bow in her hand the arrow waits for full draw (the strike comes 6 steps into the swing and the bow peaks at step 10, measured) and leaves from the bow */
   if(!wm&&H.cls==='necromancer'){addProj({kind:'spark',x:sx,y:y+0.1,z:sz,vx:H.fx*0.2,vz:H.fz*0.2,dmg,life:24,pierce:0,r:0.25});return;}
   if(!wm&&H.cls==='healer'){addProj({kind:'ice',x:sx,y:y+0.15,z:sz,vx:H.fx*0.24,vz:H.fz*0.24,dmg:dmg*1.1,life:42,pierce:0,r:0.32,tint:spellTint()});sfx('magic');return;}
   if(!wm&&H.cls==='elf'&&!enemyNear(d.range*U+0.3)){
