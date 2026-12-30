@@ -113,6 +113,7 @@ body.phone .tb{display:block;width:176px;height:168px;pointer-events:none}.tb bu
 body.phone .tb button{position:absolute}
 body.phone .tb button[data-b="attack"]{right:0;bottom:0;margin:0;width:74px;height:74px}
 body.phone .tb button[data-b="jump"]{right:86px;bottom:0;width:50px;height:50px}
+body.phone .tb button[data-b="roll"]{right:142px;bottom:0;width:50px;height:50px;font:700 12px system-ui;background:rgba(30,70,50,.75)}
 body.phone .tb button[data-b="sp1"]{right:74px;bottom:58px;width:56px;height:56px;background:rgba(26,34,92,.8)}
 body.phone .tb button[data-b="sp2"]{right:6px;bottom:88px;width:60px;height:60px;background:rgba(80,50,10,.8);border-color:rgba(255,210,120,.6)}
 body.phone .tb button.low{opacity:.4}
@@ -330,7 +331,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
   <div class="strip">
     <div class="keys">
       <span><kbd>WASD</kbd> or <kbd>Arrows</kbd> move · hold <kbd>Shift</kbd> to run</span>
-      <span><kbd>J</kbd> attack / enter <kbd>K</kbd> jump <kbd>L</kbd> special <kbd>I</kbd> big special</span>
+      <span><kbd>J</kbd> attack / enter <kbd>K</kbd> jump <kbd>F</kbd> dodge roll <kbd>L</kbd> special <kbd>I</kbd> big special</span>
       <span><kbd>B</kbd> bag <kbd>H</kbd> hero <kbd>1</kbd> <kbd>2</kbd> potions <kbd>M</kbd> map <kbd>T</kbd> town</span>
       <span><kbd>Q</kbd> <kbd>E</kbd> or drag to turn camera · <kbd>C</kbd> switch camera</span>
       <span>Online: <kbd>Enter</kbd> chat · <kbd>V</kbd> mute mic</span>
@@ -396,6 +397,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
       <b>Mouse</b><span>Click the ground to walk (hold to follow the cursor). Click a monster to attack it, hold to keep fighting. Shift+click attacks where you point. Right-click uses your special</span>
       <b>J</b><span>Attack, or enter a door when its sign lights up</span>
       <b>K</b><span>Jump. Attack in the air for a heavy hit</span>
+      <b>F</b><span>Dodge roll in the direction you're moving. Nothing can hit you during the first half of the roll</span>
       <b>L / I</b><span>Special and big special (cost mana)</span>
       <b>Q / E, drag</b><span>Turn the free camera. Mouse wheel zooms</span>
       <b>C</b><span>Switch between free camera and side view</span>
@@ -425,7 +427,7 @@ body.phone .tm button[data-m="map"],body.phone .tm button[data-m="bag"],body.pho
   <div class="tp"><button data-m="hp" type="button" aria-label="Health potion">❤</button><button data-m="mp" type="button" aria-label="Mana potion">✦</button><button data-m="tps" type="button" aria-label="Town portal scroll">🌀</button></div>
   <div class="tb">
     <button data-b="sp2" type="button">BIG</button><button data-b="sp1" type="button">SPEC</button><button data-b="pow" type="button" hidden>POW</button><button data-b="sp3" type="button" hidden aria-label="Overcharge">x1.5</button>
-    <button data-b="jump" type="button">JUMP</button><button data-b="attack" type="button">HIT</button>
+    <button data-b="roll" type="button" aria-label="Dodge roll">ROLL</button><button data-b="jump" type="button">JUMP</button><button data-b="attack" type="button">HIT</button>
   </div>
 </div>
 
@@ -844,7 +846,8 @@ function drawMap(c){
 const TP=window.TEXPACK||null,PHOTO_IMGS=[];
 const SET={cam:'diablo',shadows:true,glow:true,style:'real',speed:'auto',v:5};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('hd3d-settings')||'{}'));}catch(e){}
-if(!(SET.v>=2)){SET.style='real';SET.v=2;}if(SET.v<5){SET.cam='diablo';SET.v=5;try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}} // a fixed camera above and behind the hero by default: same angle all the time, no zooming in when turning (C still switches)
+if(!(SET.v>=2)){SET.style='real';SET.v=2;}if(SET.v<5){SET.cam='diablo';SET.v=5;try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}}
+if(SET.v<6){let tch=false;try{tch=matchMedia('(pointer: coarse) and (hover: none)').matches;}catch(e){}if(!tch)SET.cam='behind';SET.v=6;try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}} /* computers start over the shoulder, phones keep the view from above; Settings still switches, and the choice is kept after this */ // a fixed camera above and behind the hero by default: same angle all the time, no zooming in when turning (C still switches)
 function saveSet(){try{localStorage.setItem('hd3d-settings',JSON.stringify(SET));}catch(e){}}
 
 // ================= sound =================
@@ -2721,7 +2724,7 @@ function screenFace(fx,fz,cur){const d=fx*Math.cos(CAM.yawC)-fz*Math.sin(CAM.yaw
 const S={floor:0,eproj:[],level:'town',state:'start',frame:0,enemies:[],npcs:[],pickups:[],props:[],proj:[],parts:[],texts:[],fx:[],timers:[],queue:[],
   wave:0,waves:[],gold:0,banner:null,boss:null,shake:0,hitStop:0,exitOpen:false,kills:0,near:null,cls:'barbarian'};
 let H=null;
-const CAM={yaw:0.35,pitch:0.48,dist:12.5,distD:14,distB:7.5,yawC:0,pitchC:0.4,distC:13,tx:0,ty:1.3,tz:0};
+const CAM={yaw:0.35,pitch:0.48,dist:12.5,distD:14,distB:(()=>{try{return matchMedia('(pointer: coarse) and (hover: none)').matches?7.5:9.5;}catch(e){return 9.5;}})(), /* a little further back on a computer */yawC:0,pitchC:0.4,distC:13,tx:0,ty:1.3,tz:0};
 function camMode(){return S.level==='dungeon'&&SET.cam!=='behind'?'diablo':SET.cam;}
 const U=0.019;
 const EN={
@@ -2838,14 +2841,14 @@ let prevIn={};
 function readInput(){
   const k=c=>!!keys[c];
   const r={mx:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),my:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0),
-    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),sp3:k('KeyU'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
-  if(touch.mx||touch.my){r.mx=touch.mx;r.my=touch.my;if(camMode()==='behind'&&!PREV&&!r.tn)r.tn=touch.tx||touch.mx;} /* behind the hero: stick left/right turns, up/down walks */r.attack=r.attack||touch.attack;r.jump=r.jump||touch.jump;r.run=r.run||!!touch.run;r.sp1=r.sp1||touch.sp1;r.sp2=r.sp2||touch.sp2;r.sp3=r.sp3||touch.sp3;
+    attack:k('KeyJ')||k('Comma')||k('Space'),jump:k('KeyK')||k('Period'),sp1:k('KeyL')||k('Slash'),sp2:k('KeyI')||k('Semicolon'),sp3:k('KeyU'),roll:k('KeyF')&&!k('AltLeft')&&!k('AltRight'),rot:(k('KeyE')?1:0)-(k('KeyQ')?1:0),run:k('ShiftLeft')||k('ShiftRight'),sx:(k('KeyD')?1:0)-(k('KeyA')?1:0),tn:(k('ArrowRight')?1:0)-(k('ArrowLeft')?1:0)};
+  if(touch.mx||touch.my){r.mx=touch.mx;r.my=touch.my;if(camMode()==='behind'&&!PREV&&!r.tn)r.tn=touch.tx||touch.mx;} /* behind the hero: stick left/right turns, up/down walks */r.attack=r.attack||touch.attack;r.jump=r.jump||touch.jump;r.run=r.run||!!touch.run;r.sp1=r.sp1||touch.sp1;r.sp2=r.sp2||touch.sp2;r.sp3=r.sp3||touch.sp3;r.roll=r.roll||!!touch.roll;
   try{const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0,b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
     if(Math.abs(ax)>0.35)r.mx=sgn(ax);if(Math.abs(ay)>0.35)r.my=sgn(ay);r.attack=r.attack||b(2);r.jump=r.jump||b(0);r.sp1=r.sp1||b(1);r.sp2=r.sp2||b(3);r.run=r.run||b(10);
     const rx=gp.axes[2]||0;if(Math.abs(rx)>0.3)r.rot=rx;if(b(4))r.rot=-1;if(b(5))r.rot=1;}}catch(e){}
   msInput(r);
   if(DOOR_HOLD){if(r.mx||r.my||r.mv||MS.down){r.mx=0;r.my=0;r.mv=null;}else DOOR_HOLD=false;} /* just came through a door: stand still until the key or stick is let go, so holding 'down' doesn't walk you straight back in */
-  const o={mx:r.mx,my:r.my,attack:r.attack,attackP:r.attack&&!prevIn.attack,jump:r.jump&&!prevIn.jump,sp1:r.sp1&&!prevIn.sp1,sp2:r.sp2&&!prevIn.sp2,sp3:r.sp3&&!prevIn.sp3,rot:r.rot,run:r.run,mv:r.mv,face:r.face,sx:r.sx||0,tn:r.tn||0};
+  const o={mx:r.mx,my:r.my,attack:r.attack,attackP:r.attack&&!prevIn.attack,jump:r.jump&&!prevIn.jump,sp1:r.sp1&&!prevIn.sp1,sp2:r.sp2&&!prevIn.sp2,sp3:r.sp3&&!prevIn.sp3,roll:r.roll&&!prevIn.roll,rot:r.rot,run:r.run,mv:r.mv,face:r.face,sx:r.sx||0,tn:r.tn||0};
   prevIn=r;return o;
 }
 // drag to turn, wheel to zoom
@@ -3017,11 +3020,12 @@ if(H.dance&&(inp.mx||inp.my||inp.mv||inp.attack||S.level!=='town'))H.dance=0;
   if(h.y>0||h.vy>0){h.vy-=0.018;h.y+=h.vy;if(h.y<=0){h.y=0;h.vy=0;}}
   if(h.state==='down')return;
   h.mp=Math.min(h.maxMp,h.mp+0.035+0.012*gemSum(h,'amethyst'));if(h.rune==='vigor'&&S.level==='dungeon')h.hp=Math.min(h.maxHp,h.hp+0.025);
-  if(h.atkCD>0)h.atkCD--;if(h.comboT>0)h.comboT--;else h.combo=0;if(h.castT>0)h.castT--;
+  if(h.atkCD>0)h.atkCD--;if(h.rollCD>0)h.rollCD--;if(h.comboT>0)h.comboT--;else h.combo=0;if(h.castT>0)h.castT--;
   if(h.swing>0){h.swing--;if(h.hitPending&&h.swing<=h.swingMax*0.55){h.hitPending=false;if(S.level!=='town')heroStrike();}}
   h.moving=false;
   if(h.state==='hurt'){h.x+=h.vx;h.z+=h.vz;h.vx*=0.85;h.vz*=0.85;if(--h.hurtT<=0)h.state='ok';}
   else if(h.state==='kd'){h.x+=h.vx;h.z+=h.vz;h.vx*=0.9;h.vz*=0.9;if(h.y<=0&&--h.kdT<=0){h.state='ok';h.inv=60;}}
+  else if(h.roll>0){h.roll--;const k=ROLL.T-h.roll;if(k<=ROLL.mv){const sp=ROLL.d/ROLL.mv*(k>ROLL.mv*0.7?(ROLL.mv-k)/(ROLL.mv*0.3)*1.2:1.08);h.x+=h.rdx*sp;h.z+=h.rdz*sp;}h.moving=false;} /* dodge roll: about 3.2 m, then back on your feet */
   else if(h.dash>0){
     h.dash--;h.x+=h.fx*0.25;h.z+=h.fz*0.25;
     addPart({x:h.x-h.fx*.3,y:rnd(.4,1.2),z:h.z-h.fz*.3,g:0,life:14,size:rnd(.05,.1),color:'#c9ffd4'});
@@ -3037,6 +3041,7 @@ if(H.dance&&(inp.mx||inp.my||inp.mv||inp.attack||S.level!=='town'))H.dance=0;
       if(h===H&&h.y<=0){h.stepD=(h.stepD||0)+spd;if(h.stepD>1.05){h.stepD=0;stepSnd();}}}
     else if(h.mk>0){h.mk=Math.max(0,h.mk-1/10);const sp2=(h.lbk?spd*0.6:spd)*h.mk*h.mk;h.x+=h.lvx*sp2;h.z+=h.lvz*sp2;if(h.mk>0)h.moving=true;} /* and slows to a stop over ~0.17 s */
     if(inp.jump&&h.y<=0&&h.castT<=0){h.vy=0.24;sfx('jump');}
+    if(inp.roll&&h.y<=0&&h.castT<=0&&!(h.rollCD>0)&&S.level!=='house'){let rx=vx,rz=vz;const rl=Math.hypot(rx,rz);if(rl>0.01){rx/=rl;rz/=rl;}else{rx=h.fx;rz=h.fz;}h.rdx=rx;h.rdz=rz;h.fx=rx;h.fz=rz;h.roll=ROLL.T;h.rollCD=ROLL.T+ROLL.cd;h.inv=Math.max(h.inv||0,ROLL.inv);h.swing=0;h.mk=0;sfx('jump');} /* F: roll the way you're going (or facing), can't be hit for the first part */
     if(inp.attack&&h.atkCD<=0&&h.castT<=0&&!S.near)heroAttack();
     if(S.level==='dungeon'){if(inp.sp1)special(1);else if(inp.sp2)special(2);else if(inp.sp3)special(3);}
   }
@@ -5038,7 +5043,7 @@ function step(){
   if(PREV){prevTick();if(S.state!=='play'||!H)return;}
   const inp=readInput();
   if(camMode()==='free'&&inp.rot)CAM.yaw-=inp.rot*0.035;
-  if(camMode()==='free'&&S.state==='play'){if(keys.KeyR)CAM.pitch=Math.min(1.15,CAM.pitch+0.012);if(keys.KeyF&&!keys.ShiftLeft&&!keys.ShiftRight)CAM.pitch=Math.max(0.06,CAM.pitch-0.012);} // R raises, F lowers
+  if(camMode()==='free'&&S.state==='play'){if(keys.KeyR)CAM.pitch=Math.min(1.15,CAM.pitch+0.012);if(keys.KeyV)CAM.pitch=Math.max(0.06,CAM.pitch-0.012);} // R raises, F lowers
   else if(camMode()==='behind'&&inp.rot&&H&&H.swing<=0){const a=-inp.rot*0.045,c=Math.cos(a),si=Math.sin(a),fx=H.fx*c+H.fz*si,fz=-H.fx*si+H.fz*c;H.fx=fx;H.fz=fz;}
   camUpdate(false);
   if(S.hitStop>0){S.hitStop--;return;}
@@ -5889,6 +5894,7 @@ function poseReal(R,h,blink){
   if(h.state==='down'&&inBedNow(h)){if(R.cur!=='idle')R.play('idle',false,0.6);} /* asleep in your bed at the start: still and calm, laid flat by bedLie */
   else if(h.state==='down'||h.state==='kd'){if(!R.dn){const D=h.state==='down'?['death','deathF','deathL'].filter(n=>R.act[n]):['death'];R.dn=D[Math.floor(Math.random()*D.length)];}if(R.cur!==R.dn)once(R.dn,h.state==='down'?1.6:0.9);} /* falls backward, forward or to the side */
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
+  else if(h.roll>0&&R.act.diveFwd){if(R.cur!=='diveFwd')once('diveFwd',ROLL.T/60);} /* the roll: your Dive Forward */
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
   else if(R.wx&&(wxM(h)||wxLook(h,'R'))&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h)||wxLook(h,'R'),wo=wxO(h)||wxLook(h,'L'),dl=!!wo,n=wm.t==='rep'||(dl&&h.wxHand&&wo.t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
@@ -6482,6 +6488,7 @@ function doorWalk(){if(!H||S.state!=='play'||INTRO||H.onShip)return;const D=door
   for(const d of DOORS)if(SHOP_IDS.includes(d.id)&&!walkable(d.id)){const k=Math.hypot(H.x-d.x,H.z-d.z);if(k<dm){dm=k;near={id:d.id,in:-1};}}
   for(const hd of HOUSES)if(!hd.shop&&!walkable(hd.id)){const k=Math.hypot(H.x-hd.x,H.z-12.5);if(k<dm){dm=k;near={id:hd.id,in:1};}}
   if(dm>2.2)D.arm=true;if(D.arm&&near&&dm<DOOR_IN&&mz*near.in>0.0005){D.arm=false;if(SHOP_IDS.includes(near.id)&&!shopOpen(near.id))shutMsg(near.id);else{doorHold();goHouse(near.id);}}}
+const ROLL={T:56,mv:44,d:3.2,inv:26,cd:12}; /* dodge roll, in game steps (60 a second): 56 long, moving for 44 of them over 3.2 m, safe for the first 26, then 12 more before the next roll */
 let DOOR_IN=0.9,DOOR_HOLD=false;function doorHold(){DOOR_HOLD=true;MS.tx=null;MS.foe=null;}
 function render3D(){
   const lv=S.level, emis=lv==='town'?0.55:0.5;
