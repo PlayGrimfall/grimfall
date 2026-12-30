@@ -5893,13 +5893,13 @@ function poseReal(R,h,blink){
   const once=(n,secs)=>{if(R.L&&locoUpper(R,h,n,clipLen(n)/secs,now,secs))return;R.play(n,true,clipLen(n)/secs);R.lock=now+secs*1000*0.92;};
   if(h.state==='down'&&inBedNow(h)){if(R.cur!=='idle')R.play('idle',false,0.6);} /* asleep in your bed at the start: still and calm, laid flat by bedLie */
   else if(h.state==='down'||h.state==='kd'){if(!R.dn){const D=h.state==='down'?['death','deathF','deathL'].filter(n=>R.act[n]):['death'];R.dn=D[Math.floor(Math.random()*D.length)];}if(R.cur!==R.dn)once(R.dn,h.state==='down'?1.6:0.9);} /* falls backward, forward or to the side */
-  else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
+  else if(h.state==='hurt'){if(!R.hn)R.hn=R.act.hitGut&&Math.random()<0.5?'hitGut':'hit';if(R.cur!==R.hn)once(R.hn,0.55);} /* two ways to flinch */
   else if(h.roll>0&&R.act.diveFwd){if(R.cur!=='diveFwd')once('diveFwd',ROLL.T/60);} /* the roll: your Dive Forward */
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
   else if(R.wx&&(wxM(h)||wxLook(h,'R'))&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h)||wxLook(h,'R'),wo=wxO(h)||wxLook(h,'L'),dl=!!wo,n=wm.t==='rep'||(dl&&h.wxHand&&wo.t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(R.L)locoPick(R,h);else if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
-  if(h.state!=='down'&&h.state!=='kd')R.dn=null;
+  if(h.state!=='down'&&h.state!=='kd')R.dn=null;if(h.state!=='hurt')R.hn=null;
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
   sheath(R,h);
   if(R.wRobj&&R.wBase!==undefined)R.wRobj.rotation.x=R.wBase;if(R.wLobj&&R.wBase!==undefined)R.wLobj.rotation.x=R.wBase;
