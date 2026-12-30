@@ -6086,8 +6086,8 @@ const BASE_BODY=!/[?&]body=0/.test(location.search), /* test: the new base bodie
 /* ---- the studio's weapons (test, base bodies): one-handed, held in either hand. Each model was stood upright (handle on top), cut to 1 unit long, and its grip measured: g = grip centre above the middle, in model lengths ---- */
 const WX={sw0:{n:'Crimson Fang',t:'sword',len:0.95,g:0.34},sw1:{n:'Gemguard Blade',t:'sword',len:0.95,g:0.335},sw2:{n:'Rubyhilt Sword',t:'sword',len:0.95,g:0.335},sw3:{n:'Duskiron Sword',t:'sword',len:0.95,g:0.355},
   sw4:{n:'Knight\'s Edge',t:'sword',len:0.95,g:0.335},sw5:{n:'Redwrap Sword',t:'sword',len:0.95,g:0.345},axe4:{n:'Four-Bladed Axe',t:'axe',len:0.8,g:0.27},ax1:{n:'Bloodied Axe',t:'axe',len:0.75,g:0.27},
-  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]},scep:{n:'Sunlantern Scepter',t:'mace',len:0.85,g:0.33},staff1:{n:'Skull Staff',t:'mace',len:1.2,g:0.15}},
-  WX_IDS=Object.keys(WX),WX_CLIPS={wxSlash:'Sword slash',wxCombo:'Sword combo',wxChop:'Heavy chop',wxSpin:'Spin slash',wxPistol:'Pistol shoot'},WXG={},WXP={};
+  ax2:{n:'Riveted War Axe',t:'axe',len:0.78,g:0.27},ax3:{n:'Striped Axe',t:'axe',len:0.75,g:0.27},ax4:{n:'Blackiron Axe',t:'axe',len:0.75,g:0.27},rep:{n:'Repeater',t:'rep',len:0.6,gp:[-0.32,-0.13,0]},scep:{n:'Sunlantern Scepter',t:'mace',len:0.85,g:0.33},staff1:{n:'Skull Staff',t:'mace',len:1.2,g:0.15},bow1:{n:'Black Recurve Bow',t:'bow',len:1.3,gp:[-0.051,0,0]}},
+  WX_IDS=Object.keys(WX).filter(k=>WX[k].t!=='bow'),WX_CLIPS={wxSlash:'Sword slash',wxCombo:'Sword combo',wxChop:'Heavy chop',wxSpin:'Spin slash',wxPistol:'Pistol shoot'},WXG={},WXP={};
 function wxModel(id){return WXP[id]||(WXP[id]=loadModelData('wx_'+id).then(gl=>{const g=new THREE.Group();gl.scene.updateMatrixWorld(true);gl.scene.traverse(q=>{if(q.isMesh){const m=new THREE.Mesh(q.geometry.clone().applyMatrix4(q.matrixWorld),q.material);m.castShadow=true;m.frustumCulled=false;g.add(m);}});WXG[id]=g;return g;}));} /* the file's upright turn is baked into the mesh */
 function wxOf(it){return it&&!it.none&&it.wx&&WX[it.wx]?Object.assign({id:it.wx},WX[it.wx]):null;}
 const wxM=h=>wxOf(h&&h.weapon),wxO=h=>wxOf(h&&h.off),wxDual=h=>!!(wxM(h)&&wxO(h)),wxHasRep=h=>{const a=wxM(h),b=wxO(h);return !!((a&&a.t==='rep')||(b&&b.t==='rep'));},wxBuffOn=h=>!!(h&&h.wxBuffEnd&&performance.now()<h.wxBuffEnd&&wxHasRep(h));
@@ -6095,13 +6095,13 @@ function wxGive(){for(const id of WX_IDS)addToBag({type:'gear',kind:'weapon',tie
 /* each frame: the weapon sits in the closed fist, measured from the finger bones (grip line from index to pinky knuckle, palm side), blade out of the thumb side.
    In everyday moves (standing, walking, running) it turns to point forward and down, pivoting on the grip; in attacks it follows the hand. */
 /* the regular class weapons have no model on the base bodies: draw a studio weapon that matches (looks only – the weapon still works as before). No staff or bow model yet */
-const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null],necromancer:['staff1',null]};
-function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.none&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.none&&!h.weapon.wx&&(!h.off||h.off.none)?wxOf({wx:L[1]}):null;} /* nothing shows while the weapon is still in the chest */
+const WX_LOOK={barbarian:['ax1','ax3'],healer:['scep',null],necromancer:['staff1',null],archer:[null,'bow1']};
+function wxLook(h,sd){if(!h||!BASE_BODY)return null;const L=WX_LOOK[h.cls];if(!L)return null;if(sd==='R')return h.weapon&&!h.weapon.none&&!h.weapon.wx?wxOf({wx:L[0]}):null;return L[1]&&h.weapon&&!h.weapon.none&&!h.weapon.wx&&(h.cls==='archer'||!h.off||h.off.none)?wxOf({wx:L[1]}):null;} /* the archer's quiver doesn't take the bow hand */ /* nothing shows while the weapon is still in the chest */
 function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'L')};
   for(const sd of ['R','L']){const w=want[sd],id=w?w.id:null,slot=R.wx[sd]||(R.wx[sd]={id:null,obj:null});
     if(slot.id!==id){if(slot.obj)R.root.remove(slot.obj);slot.obj=null;slot.id=id;if(id)wxModel(id).then(g=>{if(slot.id!==id||slot.obj)return;slot.obj=g.clone(true);R.root.add(slot.obj);});}}
   if(!R.wxB){const B={};R.model.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});R.wxB=B;}
-  const relaxed=/^(idle|walk|run|ownRun|strafeL|strafeR|jump)$/.test(R.cur||'');R.wxW=Math.max(0,Math.min(1,(R.wxW||0)+(relaxed?1:-1)*dt*6));
+  const relaxed=R.L?(!R.cur||/^(strafeL|strafeR|jump)$/.test(R.cur))&&!(R.L.up&&R.L.atk>0.05):/^(idle|walk|run|ownRun|strafeL|strafeR|jump)$/.test(R.cur||''); /* the moving layer plays standing and walking with no clip named, and swings on the upper body */R.wxW=Math.max(0,Math.min(1,(R.wxW||0)+(relaxed?1:-1)*dt*6));
   /* weapons on the back when not fighting: always in town and indoors; in the dungeon after 4 s with no attack and no enemy within 9 m. Drawn the moment you attack or a fight comes close */
   {const now=performance.now();if(!relaxed)R.lastFight=now;const near=S.level==='dungeon'&&S.enemies.some(e=>e.state!=='dead'&&Math.hypot(e.x-h.x,e.z-h.z)<9);if(near)R.lastFight=now;
    const sheath=S.level!=='dungeon'||(now-(R.lastFight||0)>4000);R.shW=Math.max(0,Math.min(1,(R.shW==null?1:R.shW)+(sheath?dt*3:-dt*10)));}
@@ -6110,7 +6110,7 @@ function wxPose(R,h,dt){const want={R:wxM(h)||wxLook(h,'R'),L:wxO(h)||wxLook(h,'
   for(const [sd,side] of [['R','Right'],['L','Left']]){const slot=R.wx[sd];if(!slot||!slot.obj)continue;const w=WX[slot.id],hb=B[side+'Hand'],i1b=B[side+'HandIndex1'],p1b=B[side+'HandPinky1'];if(!hb||!i1b||!p1b){slot.obj.visible=false;continue;}
     const [q,ctr,x,y]=wxFit(B,side,w);
     if(R.wxW>0){const cur=w.t==='rep'?x.clone():y.clone().negate(),tgt=f.clone().multiplyScalar(0.45).add(new T.Vector3(0,-0.89,0)).normalize(),dq=new T.Quaternion().setFromUnitVectors(cur,tgt);q.premultiply(new T.Quaternion().slerp(dq,R.wxW));}
-    const gl=w.t==='rep'?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.clone().multiplyScalar(w.len).applyQuaternion(q));
+    const gl=w.gp?new T.Vector3(...w.gp):new T.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.clone().multiplyScalar(w.len).applyQuaternion(q));
     if(R.shW>0&&B.Spine2){const s=sd==='R'?1:-1,two=!!(R.wx.R&&R.wx.R.obj&&R.wx.L&&R.wx.L.obj),up=new T.Vector3(0,1,0),rt=new T.Vector3().crossVectors(up,f).negate(),   /* rt: the hero's right */
         G=V(B.Spine2).addScaledVector(f,-0.2).addScaledVector(up,0.14).addScaledVector(rt,s*(two?0.18:0.12)),   /* the top end of the weapon sits just above that shoulder */
         dn=up.clone().negate().addScaledVector(rt,-s*(two?0.55:0.45)).normalize(),Z=f.clone().negate(),X=new T.Vector3().crossVectors(dn,Z).normalize(),Zb=new T.Vector3().crossVectors(X,dn),
@@ -6124,11 +6124,13 @@ function wxFit(B,side,w){const T=THREE,V=b=>b.getWorldPosition(new T.Vector3()),
   const h0=V(hb),i1=V(i1b),p1=V(p1b),m1=V(B[side+'HandMiddle1']||i1b),r1=V(B[side+'HandRing1']||p1b),kn=i1.clone().add(m1).add(r1).add(p1).multiplyScalar(0.25),fing=kn.clone().sub(h0).normalize(),grip=i1.clone().sub(p1).normalize(),
     palm=grip.clone().cross(fing).multiplyScalar(side==='Left'?-1:1).normalize(),ctr=kn.clone().addScaledVector(fing,0.012).addScaledVector(palm,0.03),
     y=w.t==='rep'?grip.clone():grip.clone().negate(),x=fing.clone().sub(y.clone().multiplyScalar(fing.dot(y))).normalize(),z=x.clone().cross(y);
+  if(w.t==='bow'){const fa=B[side+'ForeArm'],up=new T.Vector3(0,1,0);let bx=fa?V(fa).sub(h0):fing.clone().negate();bx.y=0;if(bx.lengthSq()<0.0025){bx=fing.clone().negate();bx.y=0;}if(bx.lengthSq()<1e-6)bx.set(0,0,1);bx.normalize(); /* a bow stands upright with its string toward the archer (back along the forearm), whichever way the fist turns */
+    return [new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(bx,up,bx.clone().cross(up))),ctr,bx,up];}
   return [new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),ctr,x,y];}
 /* the bag and paper-doll picture: the weapons ride on the hand bones (fitted once), so they follow the picture's idle */
 function wxCard(m,h){m.updateMatrixWorld(true);const B={};m.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'')]=o;});let miss=false;
   for(const [it,side] of [[h.weapon,'Right'],[h.off,'Left']]){const w=wxOf(it);if(!w)continue;const g=WXG[w.id];if(!g){wxModel(w.id);miss=true;continue;}const hb=B[side+'Hand'];if(!hb||!B[side+'HandIndex1']||!B[side+'HandPinky1'])continue;
-    const [q,ctr]=wxFit(B,side,w),gl=w.t==='rep'?new THREE.Vector3(...w.gp):new THREE.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q)),o=g.clone(true);
+    const [q,ctr]=wxFit(B,side,w),gl=w.gp?new THREE.Vector3(...w.gp):new THREE.Vector3(0,w.g,0),pos=ctr.clone().sub(gl.multiplyScalar(w.len).applyQuaternion(q)),o=g.clone(true);
     hb.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(pos,q,new THREE.Vector3(w.len,w.len,w.len))).decompose(o.position,o.quaternion,o.scale);hb.add(o);}
   return miss;}
 /* ---- armor sets from the character program (test, female base): every piece is rigged to the female base's own skeleton, so it is put straight on her bones.
