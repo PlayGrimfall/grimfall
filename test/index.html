@@ -5811,8 +5811,8 @@ function buildReal(h){
 /* human movement for the new bodies: walk and run blend by real ground speed with the steps timed to it (no sliding feet),
    smooth blends, turns that ease and lean into curves, and attacks on the upper body while the legs keep moving */
 const LOCO_UP=/(Spine|Neck|Head|Shoulder|Arm|Hand)/,LOCO_MEAS={},LOCO_ATK=new Set(['slash','chop','sss','aim','magic','wxSlash','wxChop','wxCombo','wxSpin','wxPistol']);
-const LOCO_ROOT={jog:[1.977,0.878],walkB:[1.133,0.887],walkSL:[1.732,0.880],walkSR:[1.732,0.879]}; /* travel speed (m/s) and hips-over-ankle height (m) in the Mixamo files, both measured */
-const LOCO_G=[['walk','f'],['run','f'],['walkB','b'],['walkSL','l'],['walkSR','r']],LOCO_I=['idle','wshift']; /* steps by direction, and the idles it drifts between (the jog is left out: measured, it made the feet slide more) */
+const LOCO_ROOT={jog:[1.977,0.878],walkB:[1.133,0.887],walkSL:[1.732,0.880],walkSR:[1.732,0.879],sprint:[5.919,0.825],runB:[3.169,0.801]}; /* travel speed (m/s) and hips-over-ankle height (m) in the Mixamo files, both measured */
+const LOCO_G=[['walk','f'],['run','f'],['walkB','b'],['runB','b'],['walkSL','l'],['walkSR','r']],LOCO_I=['idle','wshift','examine']; /* steps by direction, and the idles it drifts between (the jog and the fast sprint are left out: measured, they made the feet slide more) */
 function locoSplit(clip,part){return new THREE.AnimationClip(clip.name+'_'+part,clip.duration,clip.tracks.filter(t=>LOCO_UP.test(t.name.split('.')[0])===(part==='up')));}
 function locoMeasure(R,n,dir){const a0=R.act[n],clip=a0&&a0.getClip();if(!clip)return null;if(LOCO_MEAS[clip.uuid])return LOCO_MEAS[clip.uuid]; /* stride speed, step-cycle length and left-foot plant, measured from the clip on this body */
   const m=R.model,bone=nm=>{let b=null;m.traverse(o=>{if(!b&&o.isBone&&o.name.replace(/_\d+$/,'').replace(/^mixamorig:?/,'')===nm)b=o;});return b;},LF=bone('LeftFoot'),RF=bone('RightFoot'),HP=bone('Hips');if(!LF||!RF||!HP)return null;
@@ -5824,7 +5824,7 @@ function locoMeasure(R,n,dir){const a0=R.act[n],clip=a0&&a0.getClip();if(!clip)r
   const sp=[];for(let i=0;i<N;i++)for(let f=0;f<2;f++){const p=S[i][f],q=S[i+1][f];if(p.y<S[i][1-f].y-0.01)sp.push(Math.hypot(q.x-p.x,q.z-p.z)*N/dur);}
   let hh=0;for(let i=0;i<=N;i++)hh+=S[i][4]-Math.min(S[i][2],S[i][3]);hh/=N+1;const rt=LOCO_ROOT[n]; /* clips that came with their own travel: that speed, scaled from the Mixamo skeleton's hip height to this body's */
   sp.sort((a,b)=>a-b);if(!sp.length&&!rt)return null;return LOCO_MEAS[clip.uuid]={v:rt?rt[0]*hh/rt[1]:sp[sp.length>>1],dur:dur/cyc,off:(off*cyc)%1,cyc,hy:hh};} /* a clip with several strides is timed by one stride */
-function locoInit(R){if(!R.act.idle||!R.act.walk||!R.act.run)return;const M={};for(const [n,dr] of LOCO_G)if(R.act[n]){const q=locoMeasure(R,n,dr);if(q&&q.v>0.3)M[n]=q;}if(!M.walk||!M.run||!(M.run.v>M.walk.v))return;if(M.jog&&!(M.jog.v>M.walk.v&&M.jog.v<M.run.v))delete M.jog;
+function locoInit(R){if(!R.act.idle||!R.act.walk||!R.act.run)return;const M={};for(const [n,dr] of LOCO_G)if(R.act[n]){const q=locoMeasure(R,n,dr);if(q&&q.v>0.3)M[n]=q;}if(!M.walk||!M.run||!(M.run.v>M.walk.v))return;if(M.jog&&!(M.jog.v>M.walk.v&&M.jog.v<M.run.v))delete M.jog;if(M.sprint&&!(M.sprint.v>M.run.v))delete M.sprint;if(M.runB&&!(M.walkB&&M.runB.v>M.walkB.v))delete M.runB;
   const mk=(n,w)=>{for(const p of ['lo','up']){const x=R.mixer.clipAction(locoSplit(R.act[n].getClip(),p));x.play();x.setEffectiveWeight(w);R.act[n+'_'+p]=x;if(M[n])x.timeScale=0;}};
   for(const n of Object.keys(M))mk(n,0);const I=LOCO_I.filter(n=>R.act[n]);for(const n of I)mk(n,n==='idle'?1:0);
   R.act.idle.stop();R.cur=null;const P=R.play;R.play=(n,o,ts)=>{R.L.full=true;P(n,o,ts);};
@@ -5842,11 +5842,11 @@ function locoTick(R,h,dt,now){const L=R.L,M=L.M;if(!(dt>0))return;const E=t=>1-M
   const v=L.v,dc=L.dc===undefined?1:L.dc,ds=L.ds||0,mv=Math.min(1,v/(M.walk.v*0.35));
   let fw=Math.max(0,dc),bw=M.walkB?Math.max(0,-dc):0,lw=M.walkSL?Math.max(0,ds):0,rw=M.walkSR?Math.max(0,-ds):0;if(!M.walkB&&dc<0)fw=1;if(!M.walkSL&&ds>0)fw+=ds;if(!M.walkSR&&ds<0)fw-=ds;const dn=fw+bw+lw+rw||1;fw/=dn;bw/=dn;lw/=dn;rw/=dn;L.fw=fw;
   const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},T={};for(const n in L.W)T[n]=0;
-  if(M.jog){const a=sm(M.walk.v,M.jog.v,v),b=sm(M.jog.v,M.run.v*0.9,v);T.walk=(1-a);T.jog=a*(1-b);T.run=a*b;}else{const b=sm(M.walk.v,M.run.v*0.85,v);T.walk=1-b;T.run=b;} /* walk, jog, run by speed */
-  for(const n of ['walk','jog','run'])if(n in T)T[n]*=mv*fw;if(M.walkB)T.walkB=mv*bw;if(M.walkSL)T.walkSL=mv*lw;if(M.walkSR)T.walkSR=mv*rw;
-  L.imT-=dt;if(L.imT<=0){L.im=L.im?0:1;L.imT=L.im?7+Math.random()*3:6+Math.random()*6;} /* now and then shift weight, then settle back */
-  T.idle=(1-mv)*(L.W.wshift!==undefined?1-L.im:1);if(L.W.wshift!==undefined)T.wshift=(1-mv)*L.im;
-  let s=0;for(const n in L.W){L.W[n]+=(T[n]-L.W[n])*E(n==='wshift'||(n==='idle'&&mv<0.01)?0.6:0.12);s+=L.W[n];}s=s||1;
+  const ladder=(ns,k)=>{const G=ns.filter(n=>M[n]);if(!G.length)return;let i=0;while(i<G.length-1&&v>M[G[i+1]].v)i++;if(i===G.length-1||v<=M[G[0]].v){T[G[v<=M[G[0]].v?0:i]]+=k;return;}const t=sm(M[G[i]].v,M[G[i]].v+(M[G[i+1]].v-M[G[i]].v)*0.73,v);T[G[i]]+=k*(1-t);T[G[i+1]]+=k*t;}; /* the two gaits either side of the speed, blended */
+  ladder(['walk','jog','run','sprint'],mv*fw);ladder(['walkB','runB'],mv*bw);if(M.walkSL)T.walkSL=mv*lw;if(M.walkSR)T.walkSR=mv*rw;
+  L.imT-=dt;if(L.imT<=0){const V=L.I.filter(n=>n!=='idle');L.im=L.im||!V.length?0:1+Math.floor(Math.random()*V.length);L.imT=L.im?7+Math.random()*3:6+Math.random()*6;} /* now and then shift weight or look about, then settle back */
+  {const cur=L.im?L.I.filter(n=>n!=='idle')[L.im-1]:'idle';for(const n of L.I)T[n]=(1-mv)*(n===cur?1:0);}
+  let s=0;for(const n in L.W){L.W[n]+=(T[n]-L.W[n])*E(L.I.includes(n)&&mv<0.01?0.6:0.12);s+=L.W[n];}s=s||1;
   let fd=0,bd=0,ms=0;for(const n in M){const w=L.W[n]/s;fd+=w*M[n].v*M[n].dur;bd+=w*M[n].dur;ms+=w;}
   L.ph=(L.ph+(ms>0.001?Math.max(0.55/(bd/ms),Math.min(1.8/(bd/ms),v/(fd/ms))):0)*dt)%1; /* one step cycle for every gait, timed so the blended feet move exactly as fast as the ground goes by */
   for(const n in M){const t=((L.ph+M[n].off)%1)*M[n].dur;R.act[n+'_lo'].time=t;R.act[n+'_up'].time=t;}
@@ -5887,12 +5887,13 @@ function poseReal(R,h,blink){
   const now=performance.now(),cls=h.cls,clipLen=n=>R.act[n]?R.act[n].getClip().duration:1,bow=cls==='archer'&&!h.melee&&S.level==='dungeon'; // archers move with the longbow pack (bow-ready idle and runs) only in the dungeon; in town the bow is on the back, so they walk and stand like everyone else
   const once=(n,secs)=>{if(R.L&&locoUpper(R,h,n,clipLen(n)/secs,now,secs))return;R.play(n,true,clipLen(n)/secs);R.lock=now+secs*1000*0.92;};
   if(h.state==='down'&&inBedNow(h)){if(R.cur!=='idle')R.play('idle',false,0.6);} /* asleep in your bed at the start: still and calm, laid flat by bedLie */
-  else if(h.state==='down'||h.state==='kd'){if(R.cur!=='death')once('death',h.state==='down'?1.6:0.9);}
+  else if(h.state==='down'||h.state==='kd'){if(!R.dn){const D=h.state==='down'?['death','deathF','deathL'].filter(n=>R.act[n]):['death'];R.dn=D[Math.floor(Math.random()*D.length)];}if(R.cur!==R.dn)once(R.dn,h.state==='down'?1.6:0.9);} /* falls backward, forward or to the side */
   else if(h.state==='hurt'){if(R.cur!=='hit')once('hit',0.55);}
   else if(h.castT>0&&R.cur!=='area'&&R.cur!=='cast'&&R.cur!=='flip'){if(cls==='barbarian'&&h.spN===2&&R.act.flip)once('flip',1.7);else once(cls==='barbarian'?'area':'cast',cls==='barbarian'?1.1:0.9);}
   else if(R.wx&&(wxM(h)||wxLook(h,'R'))&&R.act.wxSlash&&h.atkSeq!==R.atkSeq){R.atkSeq=h.atkSeq;const wm=wxM(h)||wxLook(h,'R'),wo=wxO(h)||wxLook(h,'L'),dl=!!wo,n=wm.t==='rep'||(dl&&h.wxHand&&wo.t==='rep')?'wxPistol':dl?(h.combo%2?'wxSlash':'wxCombo'):(wm.t==='axe'||wm.t==='mace')?(h.combo%2?'wxChop':'wxSlash'):(h.combo===3?'wxSpin':'wxSlash');once(n,n==='wxPistol'?0.3:dl?0.45:0.6);}
   else if(h.swing>0&&h.swing===h.swingMax-1){const n=cls==='barbarian'?(h.combo%2?'chop':'slash'):cls==='elf'?'sss':cls==='archer'?(h.melee?'sss':'aim'):'magic';once(n,cls==='archer'&&!h.melee?0.45:0.7);}
   else if(now>R.lock){if(R.L)locoPick(R,h);else if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.moving)R.play((R.act.ownRun&&(S.level!=='dungeon'||(h.weapon&&h.weapon.none))?'ownRun':'run'),false,h.sprint?1.6:1.1);else if(h.onShip&&!h.shipMoved)R.play('idle');else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.play('idle');} /* the archer stands like everyone else, bow lowered at her side: the bow pack's idle held the drawing hand stiffly out */
+  if(h.state!=='down'&&h.state!=='kd')R.dn=null;
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
   sheath(R,h);
   if(R.wRobj&&R.wBase!==undefined)R.wRobj.rotation.x=R.wBase;if(R.wLobj&&R.wBase!==undefined)R.wLobj.rotation.x=R.wBase;
