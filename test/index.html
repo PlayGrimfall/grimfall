@@ -3315,7 +3315,7 @@ function bossThink(e,dist){
 const ARROW3={st:0,pool:[]};
 function loadArrow3(){if(ARROW3.st)return;ARROW3.st=1;loadModelData('arrow3').then(g=>{let me=null;g.scene.traverse(x=>{if(x.isMesh)me=x;});const geo=me.geometry.clone();
   geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-0.6505,-0.005,0.7594).normalize(),new THREE.Vector3(0,0,1))));geo.center();geo.scale(0.62,0.62,0.62);
-  const mat=me.material;mat.emissive=new THREE.Color(0x3a0c0c);ARROW3.geo=geo;ARROW3.mat=mat;ARROW3.st=2;}).catch(e=>{console.warn('arrow',e);ARROW3.st=3;});}
+  const mat=me.material;ARROW3.geo=geo; /* plain wood and steel now: no red glow */ARROW3.mat=mat;ARROW3.st=2;}).catch(e=>{console.warn('arrow',e);ARROW3.st=3;});}
 function arrow3Sync(){let k=0;if(ARROW3.st===2){for(const p of S.proj){if(p.kind!=='arrow'||p.dead)continue;let m=ARROW3.pool[k];if(!m){m=new THREE.Mesh(ARROW3.geo,ARROW3.mat);m.castShadow=true;ARROW3.pool.push(m);}if(!m.parent)scene.add(m);
     m.visible=true;m.position.set(p.x,p.y,p.z);m.lookAt(p.x+p.vx,p.y,p.z+p.vz);k++;}}
   else if(!ARROW3.st&&S.proj.some(p=>p.kind==='arrow'))loadArrow3();
