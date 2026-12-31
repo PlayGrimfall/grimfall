@@ -5840,9 +5840,14 @@ function locoInit(R){if(!R.act.idle||!R.act.walk||!R.act.run)return;const M={};f
   R.L={M,I,W,g:1,atk:0,ph:0,v:0,px:R.h.x,pz:R.h.z,lean:0,up:null,ulock:0,full:false,im:0,imT:6+Math.random()*4};}
 function locoTurn(R,h,dd,dt){const L=R.L,st=dd*(1-Math.exp(-dt*(Math.abs(dd)>1.6?16:10))),yr=dt>0?st/dt:0; /* eases round, quicker for sharp turns, the same on any computer */
   const tl=h.state==='down'||h.y>0.05?0:Math.max(-0.14,Math.min(0.14,-yr*L.v*0.035*(L.fw===undefined?1:L.fw)));L.lean+=(tl-L.lean)*(1-Math.exp(-dt/0.15));R.model.rotation.z=L.lean;return st;} /* leans into the curve */
-function locoUpper(R,h,n,ts,now,secs){const L=R.L;if(!LOCO_ATK.has(n)||L.v<0.35||h.y>0.05||L.full||!R.act[n])return false;
+function locoUpper(R,h,n,ts,now,secs){const L=R.L;if(!LOCO_ATK.has(n)||L.v<0.35||h.y>0.05||(L.full&&!LOCO_ATK.has(R.cur||''))||!R.act[n])return false;if(L.full){L.full=false;R.lock=0;} /* a standing shot still finishing doesn't keep the legs in the archer's stance once she walks: the next shot goes to the upper body */
   const k=n+'_up';if(!R.act[k])R.act[k]=R.mixer.clipAction(locoSplit(R.act[n].getClip(),'up'));const a=R.act[k];if(L.up&&L.up!==a)L.up.stop();
-  a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=ts;a.enabled=true;a.setEffectiveWeight(0);a.play();L.up=a;L.ulock=now+secs*1000*0.92;return true;}
+  a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=ts;a.enabled=true;a.setEffectiveWeight(0);a.play();L.up=a;L.ulock=now+secs*1000*0.92;
+  L.upH=null;if(n==='aim'){const tr=R.act[n].getClip().tracks.find(t=>/Hips\.quaternion$/.test(t.name)),hb=tr&&R.model.getObjectByName(tr.name.split('.')[0]),sb=hb&&hb.children.find(c=>/Spine/.test(c.name));if(sb)L.upH={tr,hb,sb,it:tr.createInterpolant(new Float32Array(4))};} /* the archer's stance turns her hips; walking, the spine takes that turn instead */
+  return true;}
+function locoTwist(R){const L=R.L;if(!L||!L.upH||!L.up||!(L.atk>0.01))return;const T=THREE,{tr,hb,sb,it}=L.upH,v=it.evaluate(Math.min(L.up.time,tr.times[tr.times.length-1]));
+  hb.parent.updateWorldMatrix(true,false);const pw=hb.parent.getWorldQuaternion(new T.Quaternion()),wc=pw.clone().multiply(new T.Quaternion(v[0],v[1],v[2],v[3])),wh=pw.clone().multiply(hb.quaternion),d=wc.multiply(wh.clone().invert());
+  const k=new T.Quaternion().slerp(d.normalize(),Math.min(1,L.atk));sb.quaternion.premultiply(wh.clone().invert().multiply(k).multiply(wh));} /* turns and tilts the spine by what the stance's hips do and the walking hips don't, so the upper body aims as it does standing */
 function locoPick(R,h){if(h.y>0.05&&!h.onShip)R.play('jump',false,1.6);else if(h.moving&&h.strafe&&R.act.strafeL&&!R.L.M.walkSL)R.play(h.strafe<0?'strafeL':'strafeR',false,h.sprint?1.7:1.15);else if(h.dance&&R.act.samba)R.play(h.dance===1?'samba':'gangnam');else R.L.full=false;}
 function locoTick(R,h,dt,now){const L=R.L,M=L.M;if(!(dt>0))return;const E=t=>1-Math.exp(-dt/t);
   const dx=h.x-L.px,dz=h.z-L.pz;let vr=Math.hypot(dx,dz)/dt;L.px=h.x;L.pz=h.z;if(vr>9)vr=0;L.v+=((h.moving&&h.y<=0.05&&!h.onShip?vr:0)-L.v)*E(0.1);
@@ -5906,7 +5911,7 @@ function poseReal(R,h,blink){
   if(R.knife)R.knife.visible=!!(h.melee&&(R.cur==='sss'));
   sheath(R,h);
   if(R.wRobj&&R.wBase!==undefined)R.wRobj.rotation.x=R.wBase;if(R.wLobj&&R.wBase!==undefined)R.wLobj.rotation.x=R.wBase;
-  if(R.L)locoTick(R,h,dt,now);R.mixer.update(dt);if(R.grip)for(const g of R.grip)g[0].rotateOnAxis(g[1],g[2]);
+  if(R.L)locoTick(R,h,dt,now);R.mixer.update(dt);if(R.L)locoTwist(R);if(R.grip)for(const g of R.grip)g[0].rotateOnAxis(g[1],g[2]);
   /* standing, walking or running, the archer holds her bow upright at her side (tips up and down, string toward her); in her bow moves it goes back to the drawn grip */
   if(R.bow&&R.bow.children[0]){const bw=R.bow.children[0];R.qBow=R.qBow||new THREE.Quaternion().setFromEuler(new THREE.Euler(WBOW[0],WBOW[1],WBOW[2]));let tq=R.qBow;
     const held=R.cur==='idle'||R.cur==='run'||R.cur==='walk'||R.cur==='strafeL'||R.cur==='strafeR'; /* she only raises the bow to shoot */
