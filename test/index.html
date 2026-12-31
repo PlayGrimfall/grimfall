@@ -3386,6 +3386,7 @@ function keyIcon(name){if(KEY_ICON[name])return KEY_ICON[name];const m=keyMesh(n
 // dropped gear shows the real thing from the weapons pack and the paladin armor: your class's weapon at that tier, or the helm / plate / gauntlets / boots, spinning
 function gearLoot(it){if(!it||!H)return null;const mats=[],g=new THREE.Group();
   if(it.wx&&WX[it.wx]){const m=WXG[it.wx];if(!m){wxModel(it.wx);return null;}const c=m.clone(true);c.rotation.z=-0.7;g.add(c);}
+  else if(it.as&&ASET[it.as]&&AS_SLOT[it.kind]){const Ps=AS_SLOT[it.kind].map(n=>asLoad(it.as+'_'+n));if(!Ps.every(P=>P.done))return null;let ox=0;for(const P of Ps){const pg=new THREE.Group();P.val.scene.updateMatrixWorld(true);P.val.scene.traverse(q=>{if(q.isMesh){const mm=new THREE.Mesh(q.geometry,q.material.clone());mm.material.skinning=false;mm.applyMatrix4(q.matrixWorld);pg.add(mm);}});if(Ps.length>1){const b0=new THREE.Box3().setFromObject(pg),c0=b0.getCenter(new THREE.Vector3()),w0=b0.max.x-b0.min.x;pg.position.set(ox-b0.min.x,-c0.y,-c0.z);ox+=w0*1.15;}g.add(pg);}} /* a pair (the two arm guards) lies side by side instead of an arm-span apart */ /* armor set pieces drop as the real piece, not the old flat shield */
   else if(it.kind==='weapon'){if(WPN_ST!=='ready'||!WPN_SET[H.cls]){loadWpn();return null;}const w=wpnMesh(H.cls,it.tier,mats);if(w.userData.tip)w.userData.tip.visible=false;w.rotation.x=-Math.PI/2;g.add(w);}
   else if(ARM_ICON[it.kind]){if(ARM_ST!=='ready'){loadArm();return null;}const mt=armMat(it.tier,mats);for(const [k,mir] of ARM_ICON[it.kind].p)g.add(new THREE.Mesh(armGeo(k,!!mir),mt));}
   else return null;
@@ -3466,8 +3467,9 @@ function dropPickup(kind,x,z,val=0,item=null){loadPotions();loadCoinBag();loadKe
   if(kind==='crystal'){s.material.dispose();s.material=new THREE.SpriteMaterial({map:TX.glow,color:GEMS[item.t].c,transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending});const gm=gemMesh(item.t);gm.scale.z=sz;s.add(gm);}
   if(kind==='scroll'){s.material.dispose();s.material=new THREE.SpriteMaterial({map:TX.glow,color:SCR_COL[item.tier],transparent:true,opacity:0.7,depthWrite:false,blending:THREE.AdditiveBlending});
     if(SCRL.st==='ready'){const sm=scrollModel(item.tier),k=0.8/sz;const hd=new THREE.Group();hd.scale.set(1,1,sz);hd.userData.spin=sm;sm.scale.set(k,k,k);hd.position.y=-0.2/sz;sm.rotation.x=0.4;const ms=[];sm.traverse(o=>{if(o.isMesh)ms.push(o);});ms[0].onBeforeRender=()=>{sm.rotation.y+=0.02;};hd.add(sm);s.add(hd);}else loadScroll();}
-  {const lm=lootMesh(kind,item);if(lm){s.material.opacity=0;s.material.alphaTest=0;s.material.transparent=true;const h=kind==='gold'?1.1:kind==='goods'?0.5:kind==='rkey'||kind==='gkey'?1.0:kind==='gear'?1.2:0.55,k=h/sz;/* the sprite is scaled (sz,sz,1): a holder evens that out so the spinning item keeps its true shape (coins stay round) */const hd=new THREE.Group();hd.scale.set(1,1,sz);hd.userData.spin=lm;lm.scale.set(k,k,k);hd.position.y=kind==='gold'?-0.2/sz:-0.5;lm.onBeforeRender=()=>{lm.rotation.y+=0.02;};hd.add(lm);s.add(hd);}}
-  S.pickups.push({kind,item,x:x+rnd(-.3,.3),z:z+rnd(-.3,.3),y:0.4,vy:rnd(.08,.13),vx:rnd(-.05,.05),vz:rnd(-.05,.05),val,age:0,dead:false,spr:s,sz});
+  const lmOk=lootAttach(s,kind,item,sz);
+  S.pickups.push({kind,item,x:x+rnd(-.3,.3),z:z+rnd(-.3,.3),y:0.4,vy:rnd(.08,.13),vx:rnd(-.05,.05),vz:rnd(-.05,.05),val,age:0,dead:false,spr:s,sz,lmOk});}
+function lootAttach(s,kind,item,sz){{const lm=lootMesh(kind,item);if(lm){s.material.opacity=0;s.material.alphaTest=0;s.material.transparent=true;const h=kind==='gold'?1.1:kind==='goods'?0.5:kind==='rkey'||kind==='gkey'?1.0:kind==='gear'?1.2:0.55,k=h/sz;/* the sprite is scaled (sz,sz,1): a holder evens that out so the spinning item keeps its true shape (coins stay round) */const hd=new THREE.Group();hd.scale.set(1,1,sz);hd.userData.spin=lm;lm.scale.set(k,k,k);hd.position.y=kind==='gold'?-0.2/sz:-0.5;lm.onBeforeRender=()=>{lm.rotation.y+=0.02;};hd.add(lm);s.add(hd);return true;}}return false; /* a model still downloading gets attached later, from the pickup loop */
 }
 let bagFullT=0;
 function collect(p){
@@ -6529,7 +6531,7 @@ function render3D(){
     if(realNpc(n,1.8)){}else if(syncFig(n.spr,()=>buildNpc(n))){poseNpc(n.spr.fig,Object.assign(n,{pause:1}));n.spr.fig.root.visible=!(n.rm&&realWaiting(n.rm));}else paintSprite(n.spr,g=>drawNpc(g,{pause:1,anim:n.anim,vx:n.face,col:n.col,skin:n.skin,hat:n.hat}));placeSprite(n.spr,n.x,0,n.z,0.36,emis);}
   if(lv==='dungeon')for(const n of [S.pris,S.gilp]){if(!n||n.gone)continue;n.anim++;const dx=H.x-n.x,dz=H.z-n.z;if(Math.hypot(dx,dz)<6){n.fx=dx;n.fz=dz;}n.face=screenFace(n.fx,n.fz,n.face);
     if(realNpc(n,1.76)){}else if(syncFig(n.spr,()=>buildNpc(n))){poseNpc(n.spr.fig,n);n.spr.fig.root.visible=!(n.rm&&realWaiting(n.rm));}else paintSprite(n.spr,g=>drawNpc(g,{pause:1,anim:n.anim,vx:n.face,col:n.col,skin:n.skin,hat:n.hat}));placeSprite(n.spr,n.x,0,n.z,0.36,emis);}
-  for(const p of S.pickups){p.spr.position.set(p.x,p.y+Math.sin((p.age+p.x*10)*0.12)*0.05+p.sz*0.35,p.z);{const c=p.spr.children[0];if(c)(c.userData.spin||c).rotation.y+=0.04;}}
+  for(const p of S.pickups){if(!p.lmOk&&p.kind==='gear'&&!p.dead&&p.age%15===0)p.lmOk=lootAttach(p.spr,p.kind,p.item,p.sz);p.spr.position.set(p.x,p.y+Math.sin((p.age+p.x*10)*0.12)*0.05+p.sz*0.35,p.z);{const c=p.spr.children[0];if(c)(c.userData.spin||c).rotation.y+=0.04;}}
   if(lv==='dungeon'&&SET.style==='real')for(const e of S.enemies)if(REALMON[e.type])loadReal(null,rmInfo(e).f);
   if(!heroLight){heroLight=new THREE.PointLight(0xffe2c4,0,9,1.6);scene.add(heroLight);}
   if(H){const cv=camVecs();heroLight.position.set(H.x-cv.fx*1.6,H.y+2.4,H.z-cv.fz*1.6);heroLight.intensity=lv==='dungeon'?1.25:lv==='house'?0.45:0;heroLight.distance=lv==='dungeon'?13:9;}
