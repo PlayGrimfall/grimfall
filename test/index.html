@@ -3336,7 +3336,7 @@ function aoe(cx,cz,r,dmg,kd){
 }
 function explodeAt(x,z,dmg){aoe(x,z,1.7,dmg,true);sfx('boom');S.shake=Math.max(S.shake,0.18);ring(x,z,'#ffb04a',0.3,0.12,20);
   for(let i=0;i<14;i++)addPart({x,y:rnd(.4,1.2),z,vx:rnd(-.08,.08),vy:rnd(.02,.1),vz:rnd(-.08,.08),life:ri(16,28),size:rnd(.08,.16),color:i%2?'#ffcf5a':'#ff6a2a',g:0.004});}
-const FBIMG=new Image();
+const FBIMG=new Image(),SKIMG=new Image(),ICIMG=new Image();
 function updProj(p){
   p.x+=p.vx;p.z+=p.vz;p.life--;
   if(p.kind==='spark')addPart({x:p.x,y:p.y+rnd(-.06,.06),z:p.z,vy:.014,g:0,life:13,size:rnd(.05,.1),color:Math.random()<.5?'#9dff8a':'#21b84a'});
@@ -6598,9 +6598,11 @@ function drawHUD(){
       case 'knife':{const k=s*PX*K*0.85;g.rotate(p.life*0.7*(b.x>=a.x?1:-1));g.scale(k,k);g.translate(0,12);dagger(g,TIER_COL[H.weapon.tier]);break;}
       case 'spark':{g.rotate(ang);const t=S.frame*0.6+p.life,fl=1+0.18*Math.sin(t*1.7),w=0.13*s;const lay=(L,W,glow)=>{g.shadowColor=glow||'transparent';g.shadowBlur=glow?18:0;g.beginPath();g.moveTo(0.14*s,0);g.quadraticCurveTo(0.1*s,-W,-0.05*s,-W*0.9);g.quadraticCurveTo(-L*0.55,-W*0.7+Math.sin(t)*W*0.3,-L,Math.sin(t*1.3)*W*0.4);g.quadraticCurveTo(-L*0.55,W*0.7+Math.sin(t+1)*W*0.3,-0.05*s,W*0.9);g.quadraticCurveTo(0.1*s,W,0.14*s,0);g.fill();};
         g.fillStyle='rgba(20,150,55,0.75)';lay(0.8*s*fl,w*1.25,'#3dff6a');g.fillStyle='#39e868';lay(0.58*s*fl,w*0.9);g.fillStyle='#b8ffb0';lay(0.32*s,w*0.5);g.fillStyle='#f4fff0';circ(g,0.05*s,0,0.045*s);g.fill();break;}
-      case 'soulfire':g.shadowColor='#5aff7a';g.shadowBlur=20;circ(g,0,0,0.3*s);g.fillStyle='#3fd16a';g.fill();circ(g,0.05*s,-0.05*s,0.16*s);g.fillStyle='#d8ffc8';g.fill();break;
+      case 'soulfire':if(!SKIMG.src)SKIMG.src='fx/soulskull.png';if(SKIMG.complete&&SKIMG.naturalWidth){const t=S.frame*0.5+p.life,d=1.05*s*(1+0.06*Math.sin(t*1.7));g.shadowBlur=0;g.drawImage(SKIMG,-d/2,-d/2+Math.sin(t*0.9)*0.03*s,d,d);break;} /* the user's studio flaming skull, upright so the face always reads, flickering and bobbing */
+        g.shadowColor='#5aff7a';g.shadowBlur=20;circ(g,0,0,0.3*s);g.fillStyle='#3fd16a';g.fill();circ(g,0.05*s,-0.05*s,0.16*s);g.fillStyle='#d8ffc8';g.fill();break;
       case 'bolt':{const T=SPELL_TINT[p.tint||'white'];g.rotate(ang);g.shadowColor=T.glow;g.shadowBlur=18;g.beginPath();g.moveTo(0.46*s,0);g.lineTo(0.02*s,-0.13*s);g.lineTo(-0.42*s,0);g.lineTo(0.02*s,0.13*s);g.closePath();g.fillStyle=T.b;g.fill();g.beginPath();g.moveTo(0.4*s,0);g.lineTo(0.02*s,-0.05*s);g.lineTo(-0.3*s,0);g.lineTo(0.02*s,0.05*s);g.closePath();g.fillStyle='#ffffff';g.fill();break;}
-      case 'ice':{const T=SPELL_TINT[p.tint||'white'],t=S.frame*0.12+p.life*0.05,r=0.24*s;g.shadowColor=T.glow;g.shadowBlur=26;
+      case 'ice':{if(!ICIMG.src)ICIMG.src='fx/holyice.png';if(ICIMG.complete&&ICIMG.naturalWidth){const t2=S.frame*0.5+p.life,d=0.95*s*(1+0.05*Math.sin(t2*1.6));g.shadowColor='#9fe0ff';g.shadowBlur=18;g.drawImage(ICIMG,-d/2,-d/2,d,d);break;} /* the user's studio holy ice ball, upright so the cross stands straight */
+        const T=SPELL_TINT[p.tint||'white'],t=S.frame*0.12+p.life*0.05,r=0.24*s;g.shadowColor=T.glow;g.shadowBlur=26;
         const gr=g.createRadialGradient(0,0,0,0,0,r*1.6);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.35,T.core);gr.addColorStop(0.7,T.halo);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;circ(g,0,0,r*1.6);g.fill();g.shadowBlur=0;
         for(let k=0;k<6;k++){g.save();g.rotate(t+k*Math.PI/3);const L=r*(1.25+0.25*Math.sin(t*2+k));g.beginPath();g.moveTo(r*0.35,0);g.lineTo(L,-r*0.09);g.lineTo(L+r*0.22,0);g.lineTo(L,r*0.09);g.closePath();g.fillStyle=k%2?T.b:'#ffffff';g.fill();g.restore();}
         circ(g,-r*0.18,-r*0.2,r*0.28);g.fillStyle='rgba(255,255,255,.95)';g.fill();break;}
