@@ -3336,6 +3336,7 @@ function aoe(cx,cz,r,dmg,kd){
 }
 function explodeAt(x,z,dmg){aoe(x,z,1.7,dmg,true);sfx('boom');S.shake=Math.max(S.shake,0.18);ring(x,z,'#ffb04a',0.3,0.12,20);
   for(let i=0;i<14;i++)addPart({x,y:rnd(.4,1.2),z,vx:rnd(-.08,.08),vy:rnd(.02,.1),vz:rnd(-.08,.08),life:ri(16,28),size:rnd(.08,.16),color:i%2?'#ffcf5a':'#ff6a2a',g:0.004});}
+const FBIMG=new Image();
 function updProj(p){
   p.x+=p.vx;p.z+=p.vz;p.life--;
   if(p.kind==='spark')addPart({x:p.x,y:p.y+rnd(-.06,.06),z:p.z,vy:.014,g:0,life:13,size:rnd(.05,.1),color:Math.random()<.5?'#9dff8a':'#21b84a'});
@@ -6605,10 +6606,15 @@ function drawHUD(){
         circ(g,-r*0.18,-r*0.2,r*0.28);g.fillStyle='rgba(255,255,255,.95)';g.fill();break;}
       case 'fireball':{const t=S.frame*0.5+p.life,r=0.26*s*(1+0.08*Math.sin(t*1.9));g.rotate(ang);g.shadowColor='#ff7a2a';g.shadowBlur=26;
         g.beginPath();g.moveTo(r*0.6,-r*0.8);g.quadraticCurveTo(-r*1.6,-r*0.9+Math.sin(t)*r*0.3,-r*2.6,Math.sin(t*1.3)*r*0.35);g.quadraticCurveTo(-r*1.6,r*0.9+Math.sin(t+1)*r*0.3,r*0.6,r*0.8);g.closePath();g.fillStyle='rgba(255,110,30,.7)';g.fill();
+        if(!FBIMG.src)FBIMG.src='fx/fireball.png';if(FBIMG.complete&&FBIMG.naturalWidth){g.save();g.shadowBlur=0;g.rotate(-t*0.12);const d=r*3.1;g.drawImage(FBIMG,-d/2,-d/2,d,d);g.restore();break;} /* the user's studio fireball, spinning; its black turned see-through */
         const gr=g.createRadialGradient(r*0.15,0,0,0,0,r*1.15);gr.addColorStop(0,'#fff6d0');gr.addColorStop(0.35,'#ffc24a');gr.addColorStop(0.75,'#ff6a1a');gr.addColorStop(1,'rgba(200,40,10,0)');g.fillStyle=gr;circ(g,0,0,r*1.15);g.fill();break;}
     }
     g.restore();}
-  for(const p of S.eproj){const a=toScreen(p.x,p.y,p.z);if(!a)continue;const s=a.s;if(p.kind==='cbolt'){const b2=toScreen(p.x-p.vx*3.2,p.y,p.z-p.vz*3.2);if(b2){g.strokeStyle='#4a3a2a';g.lineWidth=Math.max(2,0.05*s);g.beginPath();g.moveTo(b2.x,b2.y);g.lineTo(a.x,a.y);g.stroke();g.fillStyle='#b8c0c8';circ(g,a.x,a.y,Math.max(2,0.05*s));g.fill();g.fillStyle='#8a2a2a';circ(g,b2.x,b2.y,Math.max(1.5,0.04*s));g.fill();}continue;}g.save();g.translate(a.x,a.y);g.shadowColor=p.kind==='lbolt'?'#9dff8a':'#ff5a2a';g.shadowBlur=14;
+  for(const p of S.eproj){const a=toScreen(p.x,p.y,p.z);if(!a)continue;const s=a.s;if(p.kind==='cbolt'){const b2=toScreen(p.x-p.vx*3.2,p.y,p.z-p.vz*3.2);if(b2){g.strokeStyle='#4a3a2a';g.lineWidth=Math.max(2,0.05*s);g.beginPath();g.moveTo(b2.x,b2.y);g.lineTo(a.x,a.y);g.stroke();g.fillStyle='#b8c0c8';circ(g,a.x,a.y,Math.max(2,0.05*s));g.fill();g.fillStyle='#8a2a2a';circ(g,b2.x,b2.y,Math.max(1.5,0.04*s));g.fill();}continue;}
+    if(p.kind==='efire'){if(!FBIMG.src)FBIMG.src='fx/fireball.png';if(FBIMG.complete&&FBIMG.naturalWidth){const b3=toScreen(p.x+p.vx*4,p.y,p.z+p.vz*4),ang=b3?Math.atan2(b3.y-a.y,b3.x-a.x):0,t=S.frame*0.5+p.life,r=0.24*s*(1+0.08*Math.sin(t*1.9));g.save();g.translate(a.x,a.y);g.rotate(ang);g.shadowColor='#ff7a2a';g.shadowBlur=20;
+      g.beginPath();g.moveTo(r*0.6,-r*0.8);g.quadraticCurveTo(-r*1.6,-r*0.9+Math.sin(t)*r*0.3,-r*2.6,Math.sin(t*1.3)*r*0.35);g.quadraticCurveTo(-r*1.6,r*0.9+Math.sin(t+1)*r*0.3,r*0.6,r*0.8);g.closePath();g.fillStyle='rgba(255,110,30,.6)';g.fill();
+      g.shadowBlur=0;g.rotate(-t*0.12);const d=r*3.1;g.drawImage(FBIMG,-d/2,-d/2,d,d);g.restore();continue;}} /* enemy casters throw the user's studio fireball, with a flame tail showing which way it flies */
+    g.save();g.translate(a.x,a.y);g.shadowColor=p.kind==='lbolt'?'#9dff8a':'#ff5a2a';g.shadowBlur=14;
     circ(g,0,0,0.22*s);g.fillStyle=p.kind==='lbolt'?'#5fd16a':p.kind==='frost'?'#5ab8f0':'#ff6a3a';g.fill();circ(g,0,0,0.1*s);g.fillStyle=p.kind==='lbolt'?'#e6ffd8':p.kind==='frost'?'#f0fbff':'#ffd88a';g.fill();g.restore();}
   // enemy bars and wind-up marks
   for(const e of S.enemies){if(e.state==='dead')continue;
